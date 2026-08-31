@@ -1,0 +1,3 @@
+enum TipoModalidad {
+    PRESENCIAL,VIRTUAL
+}

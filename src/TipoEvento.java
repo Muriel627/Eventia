@@ -1,0 +1,3 @@
+enum TipoEvento {
+    TALLER,CHARLA,CONGRESO,FERIA
+}
