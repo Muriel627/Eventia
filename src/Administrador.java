@@ -1,16 +1,17 @@
-public class Administrador extends Usuario{
+public class Administrador extends Usuario {
     private String cargo;
-    private Facultad facultadRelacionado;
-    private UnidadAcademica unidadAcademica;
+    private Facultad facultadRelacionada;
+    private UnidadAcademica unidadRelacionada;
 
-    public Administrador(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,String apellidoMaterno,
-                         String correoElectronico,Estado esActivo, TipoUsuario tipoUsuario,String cargo,Facultad facultadRelacionado,
-                         UnidadAcademica unidadRelacionado){
-        super(documentoIdentidad,codigoPUCP, nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo, tipoUsuario);
-        this.cargo=cargo;
-        this.facultadRelacionado=facultadRelacionado;
-        this.unidadAcademica = unidadRelacionado;
+    public Administrador(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno, String apellidoMaterno,
+                         String correoElectronico, Estado esActivo, TipoUsuario tipoUsuario, String cargo, Facultad facultadRelacionada,
+                         UnidadAcademica unidadRelacionada) {
+        super(documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno, correoElectronico, esActivo, tipoUsuario);
+        this.cargo = cargo;
+        this.facultadRelacionada = facultadRelacionada;
+        this.unidadRelacionada = unidadRelacionada;
     }
+
     public String getCargo() {
         return cargo;
     }
@@ -20,20 +21,37 @@ public class Administrador extends Usuario{
         return this;
     }
 
-    public Facultad getFacultadRelacionado() {
-        return facultadRelacionado;
+    public Facultad getFacultadRelacionada() {
+        return facultadRelacionada;
     }
 
-    public Administrador setFacultadRelacionado(Facultad facultadRelacionado) {
-        this.facultadRelacionado = facultadRelacionado;
+    public Facultad getFacultadRelacionado() {
+        return facultadRelacionada;
+    }
+
+    public Administrador setFacultadRelacionada(Facultad facultadRelacionada) {
+        this.facultadRelacionada = facultadRelacionada;
         return this;
     }
 
+    public Administrador setFacultadRelacionado(Facultad facultadRelacionado) {
+        this.facultadRelacionada = facultadRelacionado;
+        return this;
+    }
+
+    public UnidadAcademica getUnidadRelacionada() {
+        return unidadRelacionada;
+    }
+
     public UnidadAcademica getUnidadAcademica() {
-        return unidadAcademica;
+        return unidadRelacionada;
+    }
+
+    public void setUnidadRelacionada(UnidadAcademica unidadRelacionada) {
+        this.unidadRelacionada = unidadRelacionada;
     }
 
     public void setUnidadAcademica(UnidadAcademica unidadAcademica) {
-        this.unidadAcademica = unidadAcademica;
+        this.unidadRelacionada = unidadAcademica;
     }
 }

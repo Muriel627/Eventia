@@ -1,4 +1,4 @@
-public enum Modalidad {
+public enum TipoModalidad {
     PRESENCIAL,
     HIBRIDO,
     VIRTUAL

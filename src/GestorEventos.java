@@ -11,6 +11,10 @@ public class GestorEventos implements IConsultaEventos {
         System.out.println("Evento solicitado con éxito. Estado actual: " + evento.getEstadoEvento());
     }
 
+    public void anadirEvento(Evento evento) {
+        añadirEvento(evento);
+    }
+
     public void actualizarEvento(Evento eventoModificado) {
         // Como Java pasa objetos por referencia, el evento ya está modificado en la lista.
         // Aquí solo disparamos lógicas secundarias basadas en su nuevo estado.

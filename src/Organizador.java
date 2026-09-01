@@ -9,6 +9,15 @@ public class Organizador extends Usuario{
         super(documentoIdentidad,codigoPUCP, nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo, tipoUsuario);
         this.cargo=cargo;
     }
+    public String getCargo() {
+        return cargo;
+    }
+
+    public Organizador setCargo(String cargo) {
+        this.cargo = cargo;
+        return this;
+    }
+
     public String getAreaOCargo() {
         return cargo;
     }
@@ -17,5 +26,4 @@ public class Organizador extends Usuario{
         this.cargo = cargo;
         return this;
     }
-
 }
