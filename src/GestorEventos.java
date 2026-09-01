@@ -34,7 +34,7 @@ public class GestorEventos implements IConsultaEventos {
             System.out.println("Actualmente no hay eventos registrados.");
         } else {
             for (Evento e : this.baseDatosEventos) {
-                System.out.println("- [" + e.getIdentificador() + "] " + e.getNombre() +
+                System.out.println("- [" + e.getIdEvento() + "] " + e.getNombre() +
                         " | Estado: " + e.getEstadoEvento() +
                         " | Modalidad: " + e.getModalidad());
             }
@@ -48,7 +48,7 @@ public class GestorEventos implements IConsultaEventos {
         boolean eventoEncontrado = false;
 
         for (Evento e : this.baseDatosEventos) {
-            if (e.getIdentificador().equals(identificadorEvento)) {
+            if (e.getIdEvento().equals(identificadorEvento)) {
                 eventoEncontrado = true;
                 // Verificamos si la lista de inscritos está vacía
                 if (e.getListaInscritos().isEmpty()) {
