@@ -1,59 +1,21 @@
 import java.util.ArrayList;
 
 public class Organizador extends Usuario{
-    private TipoOrganizador tipo;
-    private String areaOCargo;
-    private ArrayList<Usuario> listaUsuarioOrganizacion;
 
-    public Organizador(String documentoIdentidad,String nombres,String apellidoPaterno,String apellidoMaterno,
-                       String correoElectronico,Boolean esActivo,TipoOrganizador tipo,String areaOCargo){
-        super(documentoIdentidad,nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo);
-        this.tipo=tipo;
-        this.areaOCargo=areaOCargo;
-        this.listaUsuarioOrganizacion=new ArrayList<>();
-    }
-    public TipoOrganizador getTipo() {
-        return tipo;
-    }
+    private String cargo;
 
-    public Organizador setTipo(TipoOrganizador tipo) {
-        this.tipo = tipo;
-        return this;
+    public Organizador(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,String apellidoMaterno,
+                       String correoElectronico,Estado esActivo, TipoUsuario tipoUsuario,String cargo){
+        super(documentoIdentidad,codigoPUCP, nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo, tipoUsuario);
+        this.cargo=cargo;
     }
-
     public String getAreaOCargo() {
-        return areaOCargo;
+        return cargo;
     }
 
-    public Organizador setAreaOCargo(String areaOCargo) {
-        this.areaOCargo = areaOCargo;
+    public Organizador setAreaOCargo(String cargo) {
+        this.cargo = cargo;
         return this;
-    }
-
-    public ArrayList<Usuario> getListaUsuarioOrganizacion() {
-        return listaUsuarioOrganizacion;
-    }
-
-    public void addUsuarioOrganizacion(Usuario usuario){
-        if (this.tipo == TipoOrganizador.AGRUPACION_ESTUDIANTIL) {
-            if (!this.listaUsuarioOrganizacion.contains(usuario)) {
-                this.listaUsuarioOrganizacion.add(usuario);
-                System.out.println("Usuario añadido con éxito a la organización.");
-            } else {
-                System.out.println("Error: El usuario ya pertenece a esta organización.");
-            }
-        } else {
-            System.out.println("Error: Solo las Agrupaciones Estudiantiles pueden tener miembros.");
-        }
-    }
-
-    public void eliminarUsuarioOrganizacion(Usuario usuario){
-        boolean eliminado = this.listaUsuarioOrganizacion.remove(usuario);
-        if (eliminado) {
-            System.out.println("Usuario eliminado de la organización.");
-        } else {
-            System.out.println("Error: El usuario no se encontró en esta organización.");
-        }
     }
 
 }

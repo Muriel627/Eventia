@@ -1,24 +1,36 @@
 
 public abstract class Usuario {
     private String documentoIdentidad;
+    private String codigoPUCP;
     private String nombres;
     private String apellidoPaterno;
     private String apellidoMaterno;
     private String correoElectronico;
-    private Boolean esActivo;
+    private Estado esActivo;
+    private TipoUsuario tipoUsuario;
 
-    public Usuario(String documentoIdentidad,String nombres,String apellidoPaterno,String apellidoMaterno,
-                   String correoElectronico,Boolean esActivo){
+    public Usuario(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,String apellidoMaterno,
+                   String correoElectronico,Estado esActivo, TipoUsuario tipoUsuario){
         this.documentoIdentidad=documentoIdentidad;
+        this.codigoPUCP = codigoPUCP;
         this.nombres=nombres;
         this.apellidoPaterno=apellidoPaterno;
         this.apellidoMaterno=apellidoMaterno;
         this.correoElectronico=correoElectronico;
         this.esActivo=esActivo;
+        this.tipoUsuario = tipoUsuario;
     }
 
     public String getDocumentoIdentidad() {
         return documentoIdentidad;
+    }
+
+    public String getCodigoPUCP() {
+        return codigoPUCP;
+    }
+
+    public void setCodigoPUCP(String codigoPUCP) {
+        this.codigoPUCP = codigoPUCP;
     }
 
     public Usuario setDocumentoIdentidad(String documentoIdentidad) {
@@ -62,13 +74,19 @@ public abstract class Usuario {
         return this;
     }
 
-    public Boolean getEsActivo() {
+    public Estado getEsActivo() {
         return esActivo;
     }
 
-    public Usuario setEsActivo(Boolean esActivo) {
+    public void setEsActivo(Estado esActivo) {
         this.esActivo = esActivo;
-        return this;
     }
 
+    public TipoUsuario getTipoUsuario() {
+        return tipoUsuario;
+    }
+
+    public void setTipoUsuario(TipoUsuario tipoUsuario) {
+        this.tipoUsuario = tipoUsuario;
+    }
 }
