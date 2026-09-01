@@ -1,6 +1,7 @@
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Date;
 
 public class Evento {
     private String identificador;
@@ -9,14 +10,15 @@ public class Evento {
     private TipoEvento tipoEvento;
     private TipoModalidad modalidad;
     private TipoEstadoEvento estadoEvento;
-    private LocalDate fecha;
+    private Date fecha;
     private LocalTime horaInicio;
     private LocalTime horaFin;
-    private int capacidadMaxima;
+    private ArrayList<String> requisitos;
+    private int cantidadInscritos;
     private ArrayList<Inscripcion> listaInscritos;
 
     public Evento(String identificador,String nombre,String descripcion,TipoEvento tipoEvento,TipoModalidad modalidad,TipoEstadoEvento estadoEvento,
-                  LocalDate fecha,LocalTime horaInicio,LocalTime horaFin,int capacidadMaxima){
+                  Date fecha,LocalTime horaInicio,LocalTime horaFin,int cantidadInscritos){
         this.identificador=identificador;
         this.nombre=nombre;
         this.descripcion=descripcion;
@@ -26,7 +28,7 @@ public class Evento {
         this.fecha=fecha;
         this.horaInicio=horaInicio;
         this.horaFin=horaFin;
-        this.capacidadMaxima=capacidadMaxima;
+        this.cantidadInscritos = cantidadInscritos;
         this.listaInscritos=new ArrayList<>();
     }
     public String getIdentificador() {
