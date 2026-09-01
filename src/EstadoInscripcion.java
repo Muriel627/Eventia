@@ -1,3 +1,5 @@
 enum EstadoInscripcion {
-    CONFIRMADA,EN_ESPERA,CANCELADA
+    CONFIRMADA,
+    REPROGRAMADA,
+    CANCELADA
 }
