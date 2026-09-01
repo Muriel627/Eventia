@@ -9,8 +9,8 @@ public class UnidadAcademica {
     private TipoUnidad tipoUnidad;
     private Estado estado;
 
-    private ArrayList <Facultad> facultades;
-    private ArrayList <Espacio> espacios;
+    private ArrayList<Facultad> facultades;
+    private ArrayList<Espacio> listaEspacios;
     private Administrador encargadoAprobacion;
 
     private String telefonoAnexo;
@@ -19,14 +19,14 @@ public class UnidadAcademica {
 
     public UnidadAcademica(int idUnidadAcademica, String nombre,
             TipoUnidad tipoUnidad, Estado estado, ArrayList<Facultad> facultades,
-            ArrayList<Espacio> espacios, Administrador encargadoAprobacion,
+            ArrayList<Espacio> listaEspacios, Administrador encargadoAprobacion,
             String telefonoAnexo, String sitioWebURL, String correoElectronico) {
         this.idUnidadAcademica = idUnidadAcademica;
         this.nombre = nombre;
         this.tipoUnidad = tipoUnidad;
         this.estado = estado;
         this.facultades = facultades;
-        this.espacios = espacios;
+        this.listaEspacios = listaEspacios;
         this.encargadoAprobacion = encargadoAprobacion;
         this.telefonoAnexo = telefonoAnexo;
         this.sitioWebURL = sitioWebURL;
@@ -73,11 +73,19 @@ public class UnidadAcademica {
         return this;
     }
 
+    public ArrayList<Espacio> getListaEspacios() {
+        return listaEspacios;
+    }
+    public UnidadAcademica setListaEspacios(ArrayList<Espacio> listaEspacios) {
+        this.listaEspacios = listaEspacios;
+        return this;
+    }
+
     public ArrayList<Espacio> getEspacios() {
-        return espacios;
+        return listaEspacios;
     }
     public UnidadAcademica setEspacios(ArrayList<Espacio> espacios) {
-        this.espacios = espacios;
+        this.listaEspacios = espacios;
         return this;
     }
 

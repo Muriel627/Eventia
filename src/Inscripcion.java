@@ -10,8 +10,8 @@ public class Inscripcion {
     public Inscripcion(Date fechaInscripcion,Asistente asistente){
         this.idInscripcion=contador;
         this.fechaInscripcion=fechaInscripcion;
-        this.estadoInscripcion=EstadoInscripcion.EN_ESPERA;
-        this.asistente=asistente;
+        this.estadoInscripcion = EstadoInscripcion.CONFIRMADA;
+        this.asistente = asistente;
         contador++;
     }
 

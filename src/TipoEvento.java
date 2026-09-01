@@ -1,4 +1,4 @@
-enum TipoEvento {
+public enum TipoEvento {
     TALLER,
     CHARLA,
     CONGRESO,

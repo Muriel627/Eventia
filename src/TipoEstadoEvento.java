@@ -1,4 +1,4 @@
-public enum EstadoEvento {
+public enum TipoEstadoEvento {
     PENDIENTE,
     APROBADO,
     RECHAZADO,

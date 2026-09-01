@@ -25,14 +25,50 @@ public class GestorEspacios implements IConsultaEspacios {
         return true;
     }
 
-    public Organizador resolverConflictoPrioridad(Organizador org1, Organizador org2) {
-        // Implementación de tu regla de negocio: Institucional > Estudiantil
-        if (org1.getTipo() == TipoOrganizador.DOCENTE || org1.getTipo() == TipoOrganizador.COORDINADOR) {
-            return org1;
-        } else if (org2.getTipo() == TipoOrganizador.DOCENTE || org2.getTipo() == TipoOrganizador.COORDINADOR) {
-            return org2;
+    public void anadirEspacio(Espacio espacio) {
+        añadirEspacio(espacio);
+    }
+
+    public Organizador resolverConflictoPrioridad(ArrayList<Organizador> organizadores) {
+        if (organizadores == null || organizadores.isEmpty()) {
+            return null;
         }
-        return org1; // Si ambos son del mismo tipo, gana el primero que lo pidió
+        Organizador ganador = organizadores.get(0);
+        int mejorPrioridad = obtenerNivelPrioridad(ganador);
+
+        for (int i = 1; i < organizadores.size(); i++) {
+            Organizador actual = organizadores.get(i);
+            int prioridadActual = obtenerNivelPrioridad(actual);
+            if (prioridadActual < mejorPrioridad) {
+                ganador = actual;
+                mejorPrioridad = prioridadActual;
+            }
+        }
+        return ganador;
+    }
+
+    public Organizador resolverConflictoPrioridad(Organizador org1, Organizador org2) {
+        ArrayList<Organizador> lista = new ArrayList<>();
+        if (org1 != null) lista.add(org1);
+        if (org2 != null) lista.add(org2);
+        return resolverConflictoPrioridad(lista);
+    }
+
+    private int obtenerNivelPrioridad(Organizador org) {
+        if (org == null || org.getTipoUsuario() == null) return 3;
+        switch (org.getTipoUsuario()) {
+            case ALTAS_AUTORIDADES:
+            case AUTORIDADES_UNIDAD_ACADEMICA:
+                return 1; // Prioridad.ALTA_INSTITUCIONAL
+            case CARGOS_ACADEMICOS:
+            case CARGOS_ADMINISTRATIVOS:
+            case PERSONAL_ADMINISTRATIVO:
+                return 2; // Prioridad.MEDIA_ACADEMICA
+            case AGRUPACION_ESTUDIANTIL:
+            case ESTUDIANTE:
+            default:
+                return 3; // Prioridad.BAJA_ESTUDIANTIL
+        }
     }
 
     @Override

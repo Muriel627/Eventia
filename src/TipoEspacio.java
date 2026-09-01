@@ -1,4 +1,4 @@
-enum TipoEspacio {
+public enum TipoEspacio {
     SALON,
     LABORATORIO,
     SALA_USOS_MULTIPLES,
