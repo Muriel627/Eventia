@@ -1,12 +1,15 @@
 public class Administrador extends Usuario{
     private String cargo;
     private Facultad facultadRelacionado;
+    private UnidadAcademica unidadAcademica;
 
-    public Administrador(String documentoIdentidad,String nombres,String apellidoPaterno,String apellidoMaterno,
-                         String correoElectronico,Boolean esActivo,String cargo,Facultad facultadRelacionado){
-        super(documentoIdentidad,nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo);
+    public Administrador(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,String apellidoMaterno,
+                         String correoElectronico,Estado esActivo, TipoUsuario tipoUsuario,String cargo,Facultad facultadRelacionado,
+                         UnidadAcademica unidadRelacionado){
+        super(documentoIdentidad,codigoPUCP, nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo, tipoUsuario);
         this.cargo=cargo;
         this.facultadRelacionado=facultadRelacionado;
+        this.unidadAcademica = unidadRelacionado;
     }
     public String getCargo() {
         return cargo;
@@ -24,5 +27,13 @@ public class Administrador extends Usuario{
     public Administrador setFacultadRelacionado(Facultad facultadRelacionado) {
         this.facultadRelacionado = facultadRelacionado;
         return this;
+    }
+
+    public UnidadAcademica getUnidadAcademica() {
+        return unidadAcademica;
+    }
+
+    public void setUnidadAcademica(UnidadAcademica unidadAcademica) {
+        this.unidadAcademica = unidadAcademica;
     }
 }
