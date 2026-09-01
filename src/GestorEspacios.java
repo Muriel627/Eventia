@@ -16,7 +16,7 @@ public class GestorEspacios implements IConsultaEspacios {
     }
 
     public void eliminarEspacio(String identificadorEspacio) {
-        this.baseDatosEspacios.removeIf(e -> e.getIdentificador().equals(identificadorEspacio));
+        this.baseDatosEspacios.removeIf(e -> e.getIdEspacio().equals(identificadorEspacio));
         System.out.println("Espacio eliminado del catálogo.");
     }
 
@@ -43,7 +43,7 @@ public class GestorEspacios implements IConsultaEspacios {
         } else {
             for (Espacio e : this.baseDatosEspacios) {
                 // Imprime los datos clave de cada espacio
-                System.out.println("- [" + e.getIdentificador() + "] " + e.getNombre() +
+                System.out.println("- [" + e.getIdEspacio() + "] " + e.getNombre() +
                         " | Tipo: " + e.getTipoEspacio() +
                         " | Capacidad: " + e.getCapacidadMaxima());
             }
