@@ -1,0 +1,5 @@
+public enum Prioridad {
+    ALTA_INSTITUCIONAL,
+    MEDIA_ACADEMICA,
+    BAJA_ESTUDIANTIL
+}
