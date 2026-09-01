@@ -1,25 +1,25 @@
 public class Espacio {
-    private String identificador;
+    private String idEspacio;
     private String nombre;
     private TipoEspacio tipoEspacio;
     private String ubicacion;
     private int capacidadMaxima;
     private String equipamiento;
-    public Espacio(String identificador,String nombre,TipoEspacio tipoEspacio,String ubicacion,
+    public Espacio(String idEspacio,String nombre,TipoEspacio tipoEspacio,String ubicacion,
                    int capacidadMaxima,String equipamiento){
-        this.identificador=identificador;
+        this.idEspacio= idEspacio;
         this.nombre=nombre;
         this.tipoEspacio=tipoEspacio;
         this.ubicacion=ubicacion;
         this.capacidadMaxima=capacidadMaxima;
         this.equipamiento=equipamiento;
     }
-    public String getIdentificador() {
-        return identificador;
+    public String getIdEspacio() {
+        return idEspacio;
     }
 
-    public Espacio setIdentificador(String identificador) {
-        this.identificador = identificador;
+    public Espacio setIdEspacio(String idEspacio) {
+        this.idEspacio = idEspacio;
         return this;
     }
 
