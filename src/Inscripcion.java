@@ -1,16 +1,17 @@
 import java.time.LocalDate;
+import java.util.Date;
 
 public class Inscripcion {
     private static int contador=1;
     private int idInscripcion;
-    private LocalDate fechaInscripcion;
+    private Date fechaInscripcion;
     private EstadoInscripcion estadoInscripcion;
-    private Usuario usuario;
-    public Inscripcion(LocalDate fechaInscripcion,Usuario usuario){
+    private Asistente asistente;
+    public Inscripcion(Date fechaInscripcion,Asistente asistente){
         this.idInscripcion=contador;
         this.fechaInscripcion=fechaInscripcion;
         this.estadoInscripcion=EstadoInscripcion.EN_ESPERA;
-        this.usuario=usuario;
+        this.asistente=asistente;
         contador++;
     }
 
@@ -23,11 +24,11 @@ public class Inscripcion {
         return this;
     }
 
-    public LocalDate getFechaInscripcion() {
+    public Date getFechaInscripcion() {
         return fechaInscripcion;
     }
 
-    public Inscripcion setFechaInscripcion(LocalDate fechaInscripcion) {
+    public Inscripcion setFechaInscripcion(Date fechaInscripcion) {
         this.fechaInscripcion = fechaInscripcion;
         return this;
     }
@@ -41,12 +42,12 @@ public class Inscripcion {
         return this;
     }
 
-    public Usuario getUsuario() {
-        return usuario;
+    public Asistente getAsistente() {
+        return asistente;
     }
 
-    public Inscripcion setUsuario(Usuario usuario) {
-        this.usuario = usuario;
+    public Inscripcion setAsistente(Asistente asistente) {
+        this.asistente = asistente;
         return this;
     }
 }

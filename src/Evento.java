@@ -4,39 +4,60 @@ import java.util.ArrayList;
 import java.util.Date;
 
 public class Evento {
-    private String identificador;
+    private String idEvento; // En el diagrama figura como idEvento
     private String nombre;
     private String descripcion;
     private TipoEvento tipoEvento;
-    private TipoModalidad modalidad;
-    private TipoEstadoEvento estadoEvento;
+    private TipoModalidad tipoModalidad;
+    private TipoEstadoEvento tipoEstadoEvento;
     private Date fecha;
     private LocalTime horaInicio;
     private LocalTime horaFin;
+    private UnidadAcademica unidadAcademica; // FALTABA
+    private Facultad facultad;               // FALTABA
     private ArrayList<String> requisitos;
     private int cantidadInscritos;
-    private ArrayList<Inscripcion> listaInscritos;
+    private byte[] imagen;                   // FALTABA
+    private String url;                      // FALTABA
+    private Espacio espacioEvento;           // FALTABA
+    private Organizador organizador;         // FALTABA
+    private ArrayList<Inscripcion> listaInscritas;
 
-    public Evento(String identificador,String nombre,String descripcion,TipoEvento tipoEvento,TipoModalidad modalidad,TipoEstadoEvento estadoEvento,
-                  Date fecha,LocalTime horaInicio,LocalTime horaFin,int cantidadInscritos){
-        this.identificador=identificador;
-        this.nombre=nombre;
-        this.descripcion=descripcion;
-        this.tipoEvento=tipoEvento;
-        this.modalidad=modalidad;
-        this.estadoEvento=estadoEvento;
-        this.fecha=fecha;
-        this.horaInicio=horaInicio;
-        this.horaFin=horaFin;
+
+    public Evento() {
+        this.requisitos = new ArrayList<>();
+        this.listaInscritas = new ArrayList<>();
+    }
+
+
+    public Evento(String idEvento,String nombre,String descripcion,TipoEvento tipoEvento,TipoModalidad modalidad,TipoEstadoEvento estadoEvento,
+                  Date fecha,LocalTime horaInicio,LocalTime horaFin,UnidadAcademica unidadAcademica,Facultad facultad,int cantidadInscritos,
+                  ArrayList<String> requisitos,byte[] imagen,String url,Espacio espacioEvento , Organizador organizador,ArrayList<Inscripcion> listaInscritas){
+        this.idEvento = idEvento;
+        this.nombre = nombre;
+        this.descripcion = descripcion;
+        this.tipoEvento = tipoEvento;
+        this.tipoModalidad = tipoModalidad;
+        this.tipoEstadoEvento = tipoEstadoEvento;
+        this.fecha = fecha;
+        this.horaInicio = horaInicio;
+        this.horaFin = horaFin;
+        this.unidadAcademica = unidadAcademica;
+        this.facultad = facultad;
+        this.requisitos = (requisitos != null) ? requisitos : new ArrayList<>();
         this.cantidadInscritos = cantidadInscritos;
-        this.listaInscritos=new ArrayList<>();
+        this.imagen = imagen;
+        this.url = url;
+        this.espacioEvento = espacioEvento;
+        this.organizador = organizador;
+        this.listaInscritas = (listaInscritas != null) ? listaInscritas : new ArrayList<>();
     }
-    public String getIdentificador() {
-        return identificador;
+    public String getIdEvento() {
+        return idEvento;
     }
 
-    public Evento setIdentificador(String identificador) {
-        this.identificador = identificador;
+    public Evento setIdEvento(String idEvento) {
+        this.idEvento = idEvento;
         return this;
     }
 
@@ -68,28 +89,28 @@ public class Evento {
     }
 
     public TipoModalidad getModalidad() {
-        return modalidad;
+        return tipoModalidad;
     }
 
-    public Evento setModalidad(TipoModalidad modalidad) {
-        this.modalidad = modalidad;
+    public Evento setModalidad(TipoModalidad tipoModalidad) {
+        this.tipoModalidad = tipoModalidad;
         return this;
     }
 
     public TipoEstadoEvento getEstadoEvento() {
-        return estadoEvento;
+        return tipoEstadoEvento;
     }
 
-    public Evento setEstadoEvento(TipoEstadoEvento estadoEvento) {
-        this.estadoEvento = estadoEvento;
+    public Evento setEstadoEvento(TipoEstadoEvento tipoEstadoEvento) {
+        this.tipoEstadoEvento = tipoEstadoEvento;
         return this;
     }
 
-    public LocalDate getFecha() {
+    public Date getFecha() {
         return fecha;
     }
 
-    public Evento setFecha(LocalDate fecha) {
+    public Evento setFecha(Date fecha) {
         this.fecha = fecha;
         return this;
     }
@@ -112,21 +133,98 @@ public class Evento {
         return this;
     }
 
-    public int getCapacidadMaxima() {
-        return capacidadMaxima;
+    public ArrayList<Inscripcion> getListaInscritos() {
+        return listaInscritas;
     }
 
-    public Evento setCapacidadMaxima(int capacidadMaxima) {
-        this.capacidadMaxima = capacidadMaxima;
+
+    public UnidadAcademica getUnidadAcademica() {
+        return unidadAcademica;
+    }
+
+    public Evento setUnidadAcademica(UnidadAcademica unidadAcademica) {
+        this.unidadAcademica = unidadAcademica;
         return this;
     }
 
-    public ArrayList<Inscripcion> getListaInscritos() {
-        return listaInscritos;
+    public Facultad getFacultad() {
+        return facultad;
+    }
+
+    public Evento setFacultad(Facultad facultad) {
+        this.facultad = facultad;
+        return this;
+    }
+
+    public ArrayList<String> getRequisitos() {
+        return requisitos;
+    }
+
+    public Evento setRequisitos(ArrayList<String> requisitos) {
+        this.requisitos = requisitos;
+        return this;
+    }
+
+    public int getCantidadInscritos() {
+        return cantidadInscritos;
+    }
+
+    public Evento setCantidadInscritos(int cantidadInscritos) {
+        this.cantidadInscritos = cantidadInscritos;
+        return this;
+    }
+
+    public byte[] getImagen() {
+        return imagen;
+    }
+
+    public Evento setImagen(byte[] imagen) {
+        this.imagen = imagen;
+        return this;
+    }
+
+    public String getUrl() {
+        return url;
+    }
+
+    public Evento setUrl(String url) {
+        this.url = url;
+        return this;
+    }
+
+    public Espacio getEspacioEvento() {
+        return espacioEvento;
+    }
+
+    public Evento setEspacioEvento(Espacio espacioEvento) {
+        this.espacioEvento = espacioEvento;
+        return this;
+    }
+
+    public Organizador getOrganizador() {
+        return organizador;
+    }
+
+    public Evento setOrganizador(Organizador organizador) {
+        this.organizador = organizador;
+        return this;
+    }
+
+    public ArrayList<Inscripcion> getListaInscritas() {
+        return listaInscritas;
+    }
+
+    public Evento setListaInscritas(ArrayList<Inscripcion> listaInscritas) {
+        this.listaInscritas = listaInscritas;
+        return this;
     }
 
     public void addInscripcion(Inscripcion inscripcion) {
-        this.listaInscritos.add(inscripcion);
+        if (this.listaInscritas == null) {
+            this.listaInscritas = new ArrayList<>();
+        }
+        this.listaInscritas.add(inscripcion);
+        this.cantidadInscritos++;
         System.out.println("Inscripción registrada en el evento.");
     }
 
