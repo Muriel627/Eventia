@@ -8,7 +8,11 @@ public class GestorEspacios implements IConsultaEspacios {
         this.baseDatosEspacios = new ArrayList<>();
     }
 
-    public void añadirEspacio(Espacio espacio) {
+    public GestorEspacios(ArrayList<Espacio> baseDatosEspacios) {
+        this.baseDatosEspacios = (baseDatosEspacios != null) ? baseDatosEspacios : new ArrayList<>();
+    }
+
+    public void anadirEspacio(Espacio espacio) {
         if (!this.baseDatosEspacios.contains(espacio)) {
             this.baseDatosEspacios.add(espacio);
             System.out.println("Espacio registrado en el sistema: " + espacio.getNombre());
@@ -20,14 +24,40 @@ public class GestorEspacios implements IConsultaEspacios {
         System.out.println("Espacio eliminado del catálogo.");
     }
 
-    public boolean consultarDisponibilidad(Espacio espacio, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin) {
-        System.out.println("Consultando disponibilidad de: " + espacio.getNombre());
+    public boolean consultarDisponibilidad(Espacio espacio, LocalDate fecha, LocalTime horaInicio, LocalTime horaFin, ArrayList<Evento> listaEventos) {
+        if (espacio == null || fecha == null || horaInicio == null || horaFin == null) {
+            System.out.println("Error: El espacio o los datos de fecha/hora son nulos.");
+            return false;
+        }
+        if (horaInicio.isAfter(horaFin) || horaInicio.equals(horaFin)) {
+            System.out.println("Error: La hora de inicio debe ser anterior a la hora de fin.");
+            return false;
+        }
+        if (listaEventos != null) {
+            for (Evento evento : listaEventos) {
+                // Verificamos si el evento está asignado a este mismo espacio
+                if (evento.getEspacioEvento() != null &&
+                        evento.getEspacioEvento().getIdEspacio().equals(espacio.getIdEspacio())) {
+                    // NOTA: Si en tu clase Evento la fecha es tipo Date o LocalDate, asegúrate de comparar correctamente.
+                    // Si evento.getFecha() retorna Date, lo puedes convertir a LocalDate o comparar directamente si usas LocalDate en Evento.
+
+                    // Verificamos si hay cruce de horario: (horaInicio < horaFinEvento) Y (horaFin > horaInicioEvento)
+                    boolean hayCruceHorario = horaInicio.isBefore(evento.getHoraFin()) && horaFin.isAfter(evento.getHoraInicio());
+                    if (hayCruceHorario) {
+                        System.out.println("El espacio '" + espacio.getNombre() + "' ya está ocupado por el evento: " + evento.getNombre());
+                        return false; // No está disponible
+                    }
+                }
+            }
+        }
+
+        System.out.println("El espacio '" + espacio.getNombre() + "' está disponible para la fecha y horario ingresados.");
         return true;
     }
 
-    public void anadirEspacio(Espacio espacio) {
-        añadirEspacio(espacio);
-    }
+//    public void anadirEspacio(Espacio espacio) {
+//        anadirEspacio(espacio);
+//    }
 
     public Organizador resolverConflictoPrioridad(ArrayList<Organizador> organizadores) {
         if (organizadores == null || organizadores.isEmpty()) {
@@ -85,5 +115,16 @@ public class GestorEspacios implements IConsultaEspacios {
             }
         }
         System.out.println("============================");
+    }
+
+    // --- GETTERS Y SETTERS (Estilo Fluent) ---
+
+    public ArrayList<Espacio> getBaseDatosEspacios() {
+        return baseDatosEspacios;
+    }
+
+    public GestorEspacios setBaseDatosEspacios(ArrayList<Espacio> baseDatosEspacios) {
+        this.baseDatosEspacios = (baseDatosEspacios != null) ? baseDatosEspacios : new ArrayList<>();
+        return this;
     }
 }
