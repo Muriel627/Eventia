@@ -11,10 +11,10 @@ public class Main {
         Espacio auditorio = new Espacio("ESP01", "Auditorio Principal", TipoEspacio.AUDITORIO, "Pabellón V", 200, "Proyector, Sistema de Sonido");
 
         // 2. Crear Administrador, Organizador y Asistente
-        Administrador admin = new Administrador("12345678", "20201234", "Carlos", "Perez", "Gomez", "carlos@pucp.edu.pe", Estado.ACTIVO, TipoUsuario.CARGOS_ADMINISTRATIVOS, "Jefe de Eventos", null, null);
-        Organizador orgDocente = new Organizador("87654321", "20195678", "Ana", "Torres", "Lopez", "ana@pucp.edu.pe", Estado.ACTIVO, TipoUsuario.AUTORIDADES_UNIDAD_ACADEMICA, "Decana");
-        Organizador orgEstudiante = new Organizador("11223344", "20229988", "Luis", "Ruiz", "Diaz", "luis@pucp.edu.pe", Estado.ACTIVO, TipoUsuario.ESTUDIANTE, "Presidente CF");
-        Asistente asistente = new Asistente("99887766", "20230001", "Maria", "Ramos", "Vega", "maria@pucp.edu.pe", Estado.ACTIVO, TipoUsuario.ESTUDIANTE);
+        Administrador admin = new Administrador("12345678", "20201234", "Carlos", "Perez", "Gomez", "carlos@pucp.edu.pe", TipoEstado.ACTIVO, TipoUsuario.CARGOS_ADMINISTRATIVOS, "Jefe de Eventos", null, null);
+        Organizador orgDocente = new Organizador("87654321", "20195678", "Ana", "Torres", "Lopez", "ana@pucp.edu.pe", TipoEstado.ACTIVO, TipoUsuario.AUTORIDADES_UNIDAD_ACADEMICA, "Decana");
+        Organizador orgEstudiante = new Organizador("11223344", "20229988", "Luis", "Ruiz", "Diaz", "luis@pucp.edu.pe", TipoEstado.ACTIVO, TipoUsuario.ESTUDIANTE, "Presidente CF");
+        Asistente asistente = new Asistente("99887766", "20230001", "Maria", "Ramos", "Vega", "maria@pucp.edu.pe", TipoEstado.ACTIVO, TipoUsuario.ESTUDIANTE);
 
         // 3. Crear Facultad y Unidad Académica
         ArrayList<Espacio> listaEspaciosFacultad = new ArrayList<>();
@@ -23,7 +23,7 @@ public class Main {
 
         ArrayList<Facultad> listaFacultades = new ArrayList<>();
         listaFacultades.add(facultadCiencias);
-        UnidadAcademica unidadAcademica = new UnidadAcademica(1, "Estudios Generales Ciencias", TipoUnidad.ESTUDIOS_GENERALES, Estado.ACTIVO, listaFacultades, listaEspaciosFacultad, admin, "555-4321", "https://eeggcc.pucp.edu.pe", "eeggcc@pucp.edu.pe");
+        UnidadAcademica unidadAcademica = new UnidadAcademica(1, "Estudios Generales Ciencias", TipoUnidad.ESTUDIOS_GENERALES, TipoEstado.ACTIVO, listaFacultades, listaEspaciosFacultad, admin, "555-4321", "https://eeggcc.pucp.edu.pe", "eeggcc@pucp.edu.pe");
 
         admin.setFacultadRelacionada(facultadCiencias);
         admin.setUnidadRelacionada(unidadAcademica);

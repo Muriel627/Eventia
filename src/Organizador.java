@@ -5,7 +5,7 @@ public class Organizador extends Usuario{
     private String cargo;
 
     public Organizador(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,String apellidoMaterno,
-                       String correoElectronico,Estado esActivo, TipoUsuario tipoUsuario,String cargo){
+                       String correoElectronico,TipoEstado esActivo, TipoUsuario tipoUsuario,String cargo){
         super(documentoIdentidad,codigoPUCP, nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo, tipoUsuario);
         this.cargo=cargo;
     }

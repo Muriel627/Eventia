@@ -1,7 +1,7 @@
 public enum TipoEstadoEvento {
-    PENDIENTE,
     APROBADO,
     RECHAZADO,
+    CANCELADO,
     REPROGRAMADO,
-    CANCELADO
+    PENDIENTE
 }

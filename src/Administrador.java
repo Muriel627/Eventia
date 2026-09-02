@@ -4,7 +4,7 @@ public class Administrador extends Usuario {
     private UnidadAcademica unidadRelacionada;
 
     public Administrador(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno, String apellidoMaterno,
-                         String correoElectronico, Estado esActivo, TipoUsuario tipoUsuario, String cargo, Facultad facultadRelacionada,
+                         String correoElectronico, TipoEstado esActivo, TipoUsuario tipoUsuario, String cargo, Facultad facultadRelacionada,
                          UnidadAcademica unidadRelacionada) {
         super(documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno, correoElectronico, esActivo, tipoUsuario);
         this.cargo = cargo;

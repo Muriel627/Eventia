@@ -5,12 +5,12 @@ public class Inscripcion {
     private static int contador=1;
     private int idInscripcion;
     private Date fechaInscripcion;
-    private EstadoInscripcion estadoInscripcion;
+    private TipoEstadoInscripcion estadoInscripcion;
     private Asistente asistente;
     public Inscripcion(Date fechaInscripcion,Asistente asistente){
         this.idInscripcion=contador;
         this.fechaInscripcion=fechaInscripcion;
-        this.estadoInscripcion = EstadoInscripcion.CONFIRMADA;
+        this.estadoInscripcion = TipoEstadoInscripcion.CONFIRMADA;
         this.asistente = asistente;
         contador++;
     }
@@ -33,11 +33,11 @@ public class Inscripcion {
         return this;
     }
 
-    public EstadoInscripcion getEstadoInscripcion() {
+    public TipoEstadoInscripcion getEstadoInscripcion() {
         return estadoInscripcion;
     }
 
-    public Inscripcion setEstadoInscripcion(EstadoInscripcion estadoInscripcion) {
+    public Inscripcion setEstadoInscripcion(TipoEstadoInscripcion estadoInscripcion) {
         this.estadoInscripcion = estadoInscripcion;
         return this;
     }
