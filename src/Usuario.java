@@ -6,11 +6,11 @@ public abstract class Usuario {
     private String apellidoPaterno;
     private String apellidoMaterno;
     private String correoElectronico;
-    private Estado esActivo;
+    private TipoEstado esActivo;
     private TipoUsuario tipoUsuario;
 
     public Usuario(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,String apellidoMaterno,
-                   String correoElectronico,Estado esActivo, TipoUsuario tipoUsuario){
+                   String correoElectronico,TipoEstado esActivo, TipoUsuario tipoUsuario){
         this.documentoIdentidad=documentoIdentidad;
         this.codigoPUCP = codigoPUCP;
         this.nombres=nombres;
@@ -74,11 +74,11 @@ public abstract class Usuario {
         return this;
     }
 
-    public Estado getEsActivo() {
+    public TipoEstado getEsActivo() {
         return esActivo;
     }
 
-    public void setEsActivo(Estado esActivo) {
+    public void setEsActivo(TipoEstado esActivo) {
         this.esActivo = esActivo;
     }
 

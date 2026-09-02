@@ -1,4 +1,4 @@
-public enum EstadoInscripcion {
+public enum TipoEstadoInscripcion {
     CONFIRMADA,
     REPROGRAMADA,
     CANCELADA

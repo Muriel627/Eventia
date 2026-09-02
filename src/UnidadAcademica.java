@@ -7,7 +7,7 @@ public class UnidadAcademica {
     private String nombre;
     /* faltan los enums */
     private TipoUnidad tipoUnidad;
-    private Estado estado;
+    private TipoEstado estado;
 
     private ArrayList<Facultad> facultades;
     private ArrayList<Espacio> listaEspacios;
@@ -18,7 +18,7 @@ public class UnidadAcademica {
     private String correoElectronico;
 
     public UnidadAcademica(int idUnidadAcademica, String nombre,
-            TipoUnidad tipoUnidad, Estado estado, ArrayList<Facultad> facultades,
+            TipoUnidad tipoUnidad, TipoEstado estado, ArrayList<Facultad> facultades,
             ArrayList<Espacio> listaEspacios, Administrador encargadoAprobacion,
             String telefonoAnexo, String sitioWebURL, String correoElectronico) {
         this.idUnidadAcademica = idUnidadAcademica;
@@ -57,10 +57,10 @@ public class UnidadAcademica {
         return this;
     }
 
-    public Estado getEstado() {
+    public TipoEstado getEstado() {
         return estado;
     }
-    public UnidadAcademica setEstado(Estado estado) {
+    public UnidadAcademica setEstado(TipoEstado estado) {
         this.estado = estado;
         return this;
     }

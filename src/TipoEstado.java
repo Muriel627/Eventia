@@ -1,4 +1,4 @@
-public enum Estado {
+public enum TipoEstado {
     ACTIVO,
     INACTIVO
 }
