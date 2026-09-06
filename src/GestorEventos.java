@@ -106,3 +106,6 @@ public class GestorEventos implements IConsultaEventos {
         return this;
     }
 }
+
+ //hola//
+ //comentario publicado//
