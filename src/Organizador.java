@@ -1,13 +1,21 @@
 import java.util.ArrayList;
 
-public class Organizador extends Usuario{
+public class Organizador{
 
     private String cargo;
-
-    public Organizador(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,String apellidoMaterno,
-                       String correoElectronico,TipoEstado esActivo, TipoUsuario tipoUsuario,String cargo){
-        super(documentoIdentidad,codigoPUCP, nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo, tipoUsuario);
+    private Usuario usuarioOrganizador;
+    private double rating;
+    private ArrayList<Evento>listaEvento;
+    private int telefonoContacto;
+    private String descripcion;
+    public Organizador(String cargo,Usuario usuarioOrganizador,double rating,int telefonoContacto,
+                       String descripcion){
         this.cargo=cargo;
+        this.usuarioOrganizador=usuarioOrganizador;
+        this.rating=rating;
+        this.telefonoContacto=telefonoContacto;
+        this.descripcion=descripcion;
+        this.listaEvento=new ArrayList<>();
     }
     public String getCargo() {
         return cargo;
@@ -24,6 +32,15 @@ public class Organizador extends Usuario{
 
     public Organizador setAreaOCargo(String cargo) {
         this.cargo = cargo;
+        return this;
+    }
+
+    public Usuario getUsuarioOrganizador() {
+        return usuarioOrganizador;
+    }
+
+    public Organizador setUsuarioOrganizador(Usuario usuarioOrganizador) {
+        this.usuarioOrganizador = usuarioOrganizador;
         return this;
     }
 }

@@ -1,5 +1,5 @@
 
-public abstract class Usuario {
+public class Usuario {
     private String documentoIdentidad;
     private String codigoPUCP;
     private String nombres;
@@ -8,6 +8,8 @@ public abstract class Usuario {
     private String correoElectronico;
     private TipoEstado esActivo;
     private TipoUsuario tipoUsuario;
+    private Organizador perfilOrganizador;
+    private Administrador perfilAdministrador;
 
     public Usuario(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,String apellidoMaterno,
                    String correoElectronico,TipoEstado esActivo, TipoUsuario tipoUsuario){
@@ -19,6 +21,8 @@ public abstract class Usuario {
         this.correoElectronico=correoElectronico;
         this.esActivo=esActivo;
         this.tipoUsuario = tipoUsuario;
+        this.perfilAdministrador=null;
+        this.perfilOrganizador=null;
     }
 
     public String getDocumentoIdentidad() {
@@ -88,5 +92,37 @@ public abstract class Usuario {
 
     public void setTipoUsuario(TipoUsuario tipoUsuario) {
         this.tipoUsuario = tipoUsuario;
+    }
+
+    public Organizador getPerfilOrganizador() {
+        return perfilOrganizador;
+    }
+
+    public Usuario setOrganizador(Organizador org) {
+        this.perfilOrganizador = org;
+        if (org != null && org.getUsuarioOrganizador() != this) {
+            org.setUsuarioOrganizador(this);
+        }
+        return this;
+    }
+
+    public Administrador getPerfilAdministrador() {
+        return perfilAdministrador;
+    }
+
+    public Usuario setAdministrador(Administrador admin) {
+        this.perfilAdministrador = admin;
+        if (admin != null && admin.getUsuario() != this) {
+            admin.setUsuario(this);
+        }
+        return this;
+    }
+
+    public boolean esOrganizador() {
+        return perfilOrganizador != null;
+    }
+
+    public boolean esAdministrador() {
+        return perfilAdministrador != null;
     }
 }

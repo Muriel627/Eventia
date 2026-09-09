@@ -4,14 +4,16 @@ public class Espacio {
     private TipoEspacio tipoEspacio;
     private String ubicacion;
     private int capacidadMaxima;
+    private Oficina oficinaResponsable;
     private String equipamiento;
-    public Espacio(String idEspacio,String nombre,TipoEspacio tipoEspacio,String ubicacion,
-                   int capacidadMaxima,String equipamiento){
+    public Espacio(String idEspacio,String nombre,TipoEspacio tipoEspacio,Oficina oficinaResponsable,
+                   String ubicacion,int capacidadMaxima,String equipamiento){
         this.idEspacio= idEspacio;
         this.nombre=nombre;
         this.tipoEspacio=tipoEspacio;
         this.ubicacion=ubicacion;
         this.capacidadMaxima=capacidadMaxima;
+        this.oficinaResponsable=oficinaResponsable;
         this.equipamiento=equipamiento;
     }
     public String getIdEspacio() {
@@ -68,4 +70,12 @@ public class Espacio {
         return this;
     }
 
+    public Oficina getOficinaResponsable() {
+        return oficinaResponsable;
+    }
+
+    public Espacio setOficinaResponsable(Oficina oficinaResponsable) {
+        this.oficinaResponsable = oficinaResponsable;
+        return this;
+    }
 }

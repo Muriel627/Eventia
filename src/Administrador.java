@@ -1,15 +1,16 @@
-public class Administrador extends Usuario {
-    private String cargo;
-    private Facultad facultadRelacionada;
-    private UnidadAcademica unidadRelacionada;
+import java.util.ArrayList;
 
-    public Administrador(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno, String apellidoMaterno,
-                         String correoElectronico, TipoEstado esActivo, TipoUsuario tipoUsuario, String cargo, Facultad facultadRelacionada,
-                         UnidadAcademica unidadRelacionada) {
-        super(documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno, correoElectronico, esActivo, tipoUsuario);
+public class Administrador {
+    private String cargo;
+    private Usuario usuarioAdministrador;
+    private Oficina oficinaRelacionada;
+    private ArrayList<RegistroAprobacion>listaSolcitudes;
+
+    public Administrador(String cargo,Usuario usuarioAdministrador,Oficina oficinaRelacionada) {
         this.cargo = cargo;
-        this.facultadRelacionada = facultadRelacionada;
-        this.unidadRelacionada = unidadRelacionada;
+        this.oficinaRelacionada = oficinaRelacionada;
+        this.usuarioAdministrador=usuarioAdministrador;
+        this.listaSolcitudes=new ArrayList<>();
     }
 
     public String getCargo() {
@@ -21,37 +22,44 @@ public class Administrador extends Usuario {
         return this;
     }
 
-    public Facultad getFacultadRelacionada() {
-        return facultadRelacionada;
+    public Usuario getUsuarioAdministrador() {
+        return usuarioAdministrador;
     }
 
-    public Facultad getFacultadRelacionado() {
-        return facultadRelacionada;
-    }
-
-    public Administrador setFacultadRelacionada(Facultad facultadRelacionada) {
-        this.facultadRelacionada = facultadRelacionada;
+    public Administrador setUsuarioAdministrador(Usuario usuarioAdministrador) {
+        this.usuarioAdministrador = usuarioAdministrador;
         return this;
     }
 
-    public Administrador setFacultadRelacionado(Facultad facultadRelacionado) {
-        this.facultadRelacionada = facultadRelacionado;
+    public Oficina getOficinaRelacionada() {
+        return oficinaRelacionada;
+    }
+
+    public Administrador setOficinaRelacionada(Oficina oficinaRelacionada) {
+        this.oficinaRelacionada = oficinaRelacionada;
         return this;
     }
 
-    public UnidadAcademica getUnidadRelacionada() {
-        return unidadRelacionada;
+    public void agregarRegistroAprobacion(RegistroAprobacion solicitud){
+        this.listaSolcitudes.add(solicitud);
     }
 
-    public UnidadAcademica getUnidadAcademica() {
-        return unidadRelacionada;
+    public void agregarSolicitud(RegistroAprobacion solicitud) {
+        this.listaSolcitudes.add(solicitud); // única vez que se toca la lista
     }
 
-    public void setUnidadRelacionada(UnidadAcademica unidadRelacionada) {
-        this.unidadRelacionada = unidadRelacionada;
+    public boolean aprobarSolicitud(RegistroAprobacion solicitud) {
+        if (!listaSolcitudes.contains(solicitud)) {
+            return false;
+        }
+        return solicitud.aprobar(); // solo cambia estado interno, la lista queda igual
     }
 
-    public void setUnidadAcademica(UnidadAcademica unidadAcademica) {
-        this.unidadRelacionada = unidadAcademica;
+    public boolean rechazarSolicitud(RegistroAprobacion solicitud, String motivo) {
+        if (!listaSolcitudes.contains(solicitud)) {
+            return false;
+        }
+        return solicitud.rechazar(motivo); // solo cambia estado interno, la lista queda igual
     }
+
 }

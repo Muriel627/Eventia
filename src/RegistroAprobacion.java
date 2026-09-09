@@ -1,0 +1,119 @@
+import java.time.LocalDateTime;
+
+public class RegistroAprobacion {
+    private static int contador=1;
+    private int idAprobacion;
+    private EstadoAprobacion estadoAprobacion;
+    private LocalDateTime fechaEmision;
+    private LocalDateTime fechaRespuesta;
+    private String motivoRechazo;
+    private Boolean esObligatoria;
+    private Evento eventoRelacionado;
+
+    public RegistroAprobacion(Evento eventoRelacionado, LocalDateTime fechaEmision,
+                              Boolean esObligatoria){
+        this.idAprobacion=contador;
+        this.estadoAprobacion=EstadoAprobacion.PENDIENTE;
+        this.fechaEmision=fechaEmision;
+        this.fechaRespuesta=null;
+        this.eventoRelacionado=eventoRelacionado;
+        this.motivoRechazo=null;
+        this.esObligatoria=esObligatoria;
+        contador++;
+    }
+
+    public int getIdAprobacion() {
+        return idAprobacion;
+    }
+
+    public RegistroAprobacion setIdAprobacion(int idAprobacion) {
+        this.idAprobacion = idAprobacion;
+        return this;
+    }
+
+    public LocalDateTime getFechaEmision() {
+        return fechaEmision;
+    }
+
+    public RegistroAprobacion setFechaEmision(LocalDateTime fechaEmision) {
+        this.fechaEmision = fechaEmision;
+        return this;
+    }
+
+    public LocalDateTime getFechaRespuesta() {
+        return fechaRespuesta;
+    }
+
+    public RegistroAprobacion setFechaRespuesta(LocalDateTime fechaRespuesta) {
+        this.fechaRespuesta = fechaRespuesta;
+        return this;
+    }
+
+    public String getMotivoRechazo() {
+        return motivoRechazo;
+    }
+
+    public RegistroAprobacion setMotivoRechazo(String motivoRechazo) {
+        this.motivoRechazo = motivoRechazo;
+        return this;
+    }
+
+    public Boolean getEsObligatoria() {
+        return esObligatoria;
+    }
+
+    public RegistroAprobacion setEsObligatoria(Boolean esObligatoria) {
+        this.esObligatoria = esObligatoria;
+        return this;
+    }
+
+    public EstadoAprobacion getEstadoAprobacion() {
+        return estadoAprobacion;
+    }
+
+    public boolean aprobar() {
+        if (this.estadoAprobacion != EstadoAprobacion.PENDIENTE) {
+            // Ya fue resuelta antes, no se puede volver a aprobar
+            return false;
+        }
+        this.estadoAprobacion = EstadoAprobacion.APROBADO;
+        this.motivoRechazo = null; // por si acaso, limpiamos cualquier motivo previo
+        this.fechaRespuesta = LocalDateTime.now();
+        return true;
+    }
+
+    public boolean rechazar(String motivo) {
+        if (this.estadoAprobacion != EstadoAprobacion.PENDIENTE) {
+            return false;
+        }
+        if (motivo == null || motivo.isBlank()) {
+            throw new IllegalArgumentException("Debe indicar un motivo de rechazo.");
+        }
+        this.estadoAprobacion = EstadoAprobacion.RECHAZADO;
+        this.motivoRechazo = motivo;
+        this.fechaRespuesta = LocalDateTime.now();
+        return true;
+    }
+
+    public boolean estaResuelta() {
+        return this.estadoAprobacion != EstadoAprobacion.PENDIENTE;
+    }
+
+    public String obtenerDetalleDecision() {
+        return switch (this.estadoAprobacion) {
+            case PENDIENTE -> "Aprobación pendiente desde " + fechaEmision;
+            case APROBADO -> "Aprobado el " + fechaRespuesta;
+            case RECHAZADO -> "Rechazado el " + fechaRespuesta + ". Motivo: " + motivoRechazo;
+        };
+    }
+
+    public Evento getEventoRelacionado() {
+        return eventoRelacionado;
+    }
+
+    public RegistroAprobacion setEventoRelacionado(Evento eventoRelacionado) {
+        this.eventoRelacionado = eventoRelacionado;
+        return this;
+    }
+
+}
