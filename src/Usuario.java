@@ -112,8 +112,8 @@ public class Usuario {
 
     public Usuario setAdministrador(Administrador admin) {
         this.perfilAdministrador = admin;
-        if (admin != null && admin.getUsuario() != this) {
-            admin.setUsuario(this);
+        if (admin != null && admin.getUsuarioAdministrador() != this) {
+            admin.setUsuarioAdministrador(this);
         }
         return this;
     }
