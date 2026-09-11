@@ -1,4 +1,6 @@
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.ArrayList;
 import java.util.Date;
 
@@ -12,44 +14,30 @@ public class Evento {
     private Date fecha;
     private LocalTime horaInicio;
     private LocalTime horaFin;
-    private UnidadAcademica unidadAcademica;
-    private Facultad facultad;
-    private ArrayList<String> requisitos;
+    private List<String> requisitos;
     private int cantidadInscritos;
-    private byte[] imagen;
-    private String url;
     private Espacio espacioEvento;
     private Organizador organizador;
     private ArrayList<Inscripcion> listaInscritos;
-
-
-    public Evento() {
-        this.requisitos = new ArrayList<>();
-        this.listaInscritos = new ArrayList<>();
-    }
-
-
-    public Evento(String idEvento,String nombre,String descripcion,TipoEvento tipoEvento,TipoModalidad modalidad,TipoEstadoEvento estadoEvento,
-                  Date fecha,LocalTime horaInicio,LocalTime horaFin,UnidadAcademica unidadAcademica,Facultad facultad,int cantidadInscritos,
-                  ArrayList<String> requisitos,byte[] imagen,String url,Espacio espacioEvento , Organizador organizador,ArrayList<Inscripcion> listaInscritos){
+    private ArrayList<RegistroAprobacion> listaAprobaciones;
+    public Evento(String idEvento,String nombre,String descripcion,TipoEvento tipoEvento,TipoModalidad modalidad,
+                  Date fecha,LocalTime horaInicio,LocalTime horaFin,int cantidadInscritos, List<String> requisitos,
+                  Espacio espacioEvento , Organizador organizador){
         this.idEvento = idEvento;
         this.nombre = nombre;
         this.descripcion = descripcion;
         this.tipoEvento = tipoEvento;
         this.tipoModalidad = modalidad;
-        this.tipoEstadoEvento = estadoEvento;
+        this.tipoEstadoEvento = TipoEstadoEvento.PENDIENTE;
         this.fecha = fecha;
         this.horaInicio = horaInicio;
         this.horaFin = horaFin;
-        this.unidadAcademica = unidadAcademica;
-        this.facultad = facultad;
-        this.requisitos = (requisitos != null) ? requisitos : new ArrayList<>();
+        this.requisitos = requisitos;
         this.cantidadInscritos = cantidadInscritos;
-        this.imagen = imagen;
-        this.url = url;
         this.espacioEvento = espacioEvento;
         this.organizador = organizador;
-        this.listaInscritos = (listaInscritos != null) ? listaInscritos : new ArrayList<>();
+        this.listaInscritos = new ArrayList<>();
+        this.listaAprobaciones= new ArrayList<>();
     }
     public String getIdEvento() {
         return idEvento;
@@ -155,28 +143,6 @@ public class Evento {
     }
 
 
-    public UnidadAcademica getUnidadAcademica() {
-        return unidadAcademica;
-    }
-
-    public Evento setUnidadAcademica(UnidadAcademica unidadAcademica) {
-        this.unidadAcademica = unidadAcademica;
-        return this;
-    }
-
-    public Facultad getFacultad() {
-        return facultad;
-    }
-
-    public Evento setFacultad(Facultad facultad) {
-        this.facultad = facultad;
-        return this;
-    }
-
-    public ArrayList<String> getRequisitos() {
-        return requisitos;
-    }
-
     public Evento setRequisitos(ArrayList<String> requisitos) {
         this.requisitos = requisitos;
         return this;
@@ -188,24 +154,6 @@ public class Evento {
 
     public Evento setCantidadInscritos(int cantidadInscritos) {
         this.cantidadInscritos = cantidadInscritos;
-        return this;
-    }
-
-    public byte[] getImagen() {
-        return imagen;
-    }
-
-    public Evento setImagen(byte[] imagen) {
-        this.imagen = imagen;
-        return this;
-    }
-
-    public String getUrl() {
-        return url;
-    }
-
-    public Evento setUrl(String url) {
-        this.url = url;
         return this;
     }
 
@@ -227,27 +175,60 @@ public class Evento {
         return this;
     }
 
-    public ArrayList<Inscripcion> getListaInscritas() {
-        return listaInscritos;
+    public boolean hayCupoDisponible() {
+        return this.cantidadInscritos < this.espacioEvento.getCapacidadMaxima();
     }
 
-    public Evento setListaInscritas(ArrayList<Inscripcion> listaInscritas) {
-        this.listaInscritos = listaInscritas;
-        return this;
-    }
-
-    public Evento setListaInscritos(ArrayList<Inscripcion> listaInscritos) {
-        this.listaInscritos = listaInscritos;
-        return this;
-    }
-
-    public void addInscripcion(Inscripcion inscripcion) {
-        if (this.listaInscritos == null) {
-            this.listaInscritos = new ArrayList<>();
+    public boolean addInscripcion(Inscripcion inscripcion) {
+        if (!hayCupoDisponible()) {
+            inscripcion.setEstadoInscripcion(TipoEstadoInscripcion.CANCELADA);
+            return false;
         }
+        inscripcion.setEstadoInscripcion(TipoEstadoInscripcion.CONFIRMADA);
         this.listaInscritos.add(inscripcion);
         this.cantidadInscritos++;
-        System.out.println("Inscripción registrada en el evento.");
+        return true;
+    }
+
+    public RegistroAprobacion iniciarFlujoAprobacion(Autoridad autoridad) {
+        RegistroAprobacion primerPaso = new RegistroAprobacion(this, LocalDateTime.now(), true, TipoAprobacion.AUTORIDAD);
+        listaAprobaciones.add(primerPaso);
+        autoridad.agregarSolicitud(primerPaso);
+        return primerPaso;
+    }
+
+    public boolean primerPasoFueAprobado() {
+        for (RegistroAprobacion r : listaAprobaciones) {
+            if (r.getTipoAprobacion() == TipoAprobacion.AUTORIDAD) {
+                return r.getEstadoAprobacion() == EstadoAprobacion.APROBADO;
+            }
+        }
+        return false;
+    }
+
+    public RegistroAprobacion avanzarASegundoPaso(Administrador adminEspacio) {
+        if (!primerPasoFueAprobado()) {
+            throw new IllegalStateException("No se puede avanzar sin la aprobación de la autoridad.");
+        }
+        RegistroAprobacion segundoPaso = new RegistroAprobacion(this, LocalDateTime.now(), true, TipoAprobacion.ADMINISTRADOR_ESPACIO);
+        listaAprobaciones.add(segundoPaso);
+        adminEspacio.agregarSolicitud(segundoPaso);
+        return segundoPaso;
+    }
+
+    public void finalizarAprobacion() {
+        if (existeAprobado(TipoAprobacion.AUTORIDAD) && existeAprobado(TipoAprobacion.ADMINISTRADOR_ESPACIO)) {
+            this.tipoEstadoEvento = TipoEstadoEvento.APROBADO;
+        }
+    }
+
+    private boolean existeAprobado(TipoAprobacion tipo) {
+        for (RegistroAprobacion r : listaAprobaciones) {
+            if (r.getTipoAprobacion() == tipo && r.getEstadoAprobacion() == EstadoAprobacion.APROBADO) {
+                return true;
+            }
+        }
+        return false;
     }
 
 }

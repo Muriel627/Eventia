@@ -1,3 +1,7 @@
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Date;
+
 public class Espacio {
     private String idEspacio;
     private String nombre;
@@ -6,6 +10,7 @@ public class Espacio {
     private int capacidadMaxima;
     private Oficina oficinaResponsable;
     private String equipamiento;
+    private ArrayList<Evento> eventosAgendados;
     public Espacio(String idEspacio,String nombre,TipoEspacio tipoEspacio,Oficina oficinaResponsable,
                    String ubicacion,int capacidadMaxima,String equipamiento){
         this.idEspacio= idEspacio;
@@ -15,6 +20,7 @@ public class Espacio {
         this.capacidadMaxima=capacidadMaxima;
         this.oficinaResponsable=oficinaResponsable;
         this.equipamiento=equipamiento;
+        this.eventosAgendados= new ArrayList<>();
     }
     public String getIdEspacio() {
         return idEspacio;
@@ -77,5 +83,35 @@ public class Espacio {
     public Espacio setOficinaResponsable(Oficina oficinaResponsable) {
         this.oficinaResponsable = oficinaResponsable;
         return this;
+    }
+
+    public boolean estaDisponible(Date fecha, LocalTime horaInicio, LocalTime horaFin) {
+        for (Evento e : eventosAgendados) {
+            if (e.getFecha().equals(fecha) && seSuperponen(horaInicio, horaFin, e.getHoraInicio(), e.getHoraFin())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean seSuperponen(LocalTime inicio1, LocalTime fin1, LocalTime inicio2, LocalTime fin2) {
+        return inicio1.isBefore(fin2) && inicio2.isBefore(fin1);
+    }
+
+    public void agendarEvento(Evento evento) {
+        eventosAgendados.add(evento);
+    }
+
+    public Evento buscarEventoQueChoca(Date fecha, LocalTime horaInicio, LocalTime horaFin) {
+        for (Evento e : eventosAgendados) {
+            if (e.getFecha().equals(fecha) && seSuperponen(horaInicio, horaFin, e.getHoraInicio(), e.getHoraFin())) {
+                return e;
+            }
+        }
+        return null;
+    }
+
+    public ArrayList<Evento> getEventosAgendados() {
+        return eventosAgendados;
     }
 }

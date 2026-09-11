@@ -7,11 +7,13 @@ public class Inscripcion {
     private Date fechaInscripcion;
     private TipoEstadoInscripcion estadoInscripcion;
     private Asistente asistente;
-    public Inscripcion(Date fechaInscripcion,Asistente asistente){
+    private Evento evento;
+    public Inscripcion(Date fechaInscripcion,Asistente asistente,Evento evento){
         this.idInscripcion=contador;
         this.fechaInscripcion=fechaInscripcion;
-        this.estadoInscripcion = TipoEstadoInscripcion.CONFIRMADA;
+        this.estadoInscripcion = TipoEstadoInscripcion.PENDIENTE;
         this.asistente = asistente;
+        this.evento=evento;
         contador++;
     }
 
@@ -49,5 +51,9 @@ public class Inscripcion {
     public Inscripcion setAsistente(Asistente asistente) {
         this.asistente = asistente;
         return this;
+    }
+
+    public Evento getEvento() {
+        return evento;
     }
 }

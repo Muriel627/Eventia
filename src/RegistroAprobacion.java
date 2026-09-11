@@ -9,9 +9,10 @@ public class RegistroAprobacion {
     private String motivoRechazo;
     private Boolean esObligatoria;
     private Evento eventoRelacionado;
+    private TipoAprobacion tipoAprobacion;
 
     public RegistroAprobacion(Evento eventoRelacionado, LocalDateTime fechaEmision,
-                              Boolean esObligatoria){
+                              Boolean esObligatoria,TipoAprobacion tipoAprobacion){
         this.idAprobacion=contador;
         this.estadoAprobacion=EstadoAprobacion.PENDIENTE;
         this.fechaEmision=fechaEmision;
@@ -19,11 +20,8 @@ public class RegistroAprobacion {
         this.eventoRelacionado=eventoRelacionado;
         this.motivoRechazo=null;
         this.esObligatoria=esObligatoria;
+        this.tipoAprobacion=tipoAprobacion;
         contador++;
-    }
-
-    public int getIdAprobacion() {
-        return idAprobacion;
     }
 
     public RegistroAprobacion setIdAprobacion(int idAprobacion) {
@@ -44,19 +42,10 @@ public class RegistroAprobacion {
         return fechaRespuesta;
     }
 
-    public RegistroAprobacion setFechaRespuesta(LocalDateTime fechaRespuesta) {
-        this.fechaRespuesta = fechaRespuesta;
-        return this;
-    }
-
     public String getMotivoRechazo() {
         return motivoRechazo;
     }
 
-    public RegistroAprobacion setMotivoRechazo(String motivoRechazo) {
-        this.motivoRechazo = motivoRechazo;
-        return this;
-    }
 
     public Boolean getEsObligatoria() {
         return esObligatoria;
@@ -114,6 +103,10 @@ public class RegistroAprobacion {
     public RegistroAprobacion setEventoRelacionado(Evento eventoRelacionado) {
         this.eventoRelacionado = eventoRelacionado;
         return this;
+    }
+
+    public TipoAprobacion getTipoAprobacion() {
+        return tipoAprobacion;
     }
 
 }

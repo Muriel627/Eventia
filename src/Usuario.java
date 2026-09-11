@@ -1,128 +1,51 @@
+import java.util.UUID;
 
 public class Usuario {
-    private String documentoIdentidad;
-    private String codigoPUCP;
-    private String nombres;
-    private String apellidoPaterno;
-    private String apellidoMaterno;
-    private String correoElectronico;
-    private TipoEstado esActivo;
-    private TipoUsuario tipoUsuario;
-    private Organizador perfilOrganizador;
-    private Administrador perfilAdministrador;
+    private String idUsuario;
+    private String correoPucp;
+    private String contrasenia;
+    private String tokenSession;
 
-    public Usuario(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,String apellidoMaterno,
-                   String correoElectronico,TipoEstado esActivo, TipoUsuario tipoUsuario){
-        this.documentoIdentidad=documentoIdentidad;
-        this.codigoPUCP = codigoPUCP;
-        this.nombres=nombres;
-        this.apellidoPaterno=apellidoPaterno;
-        this.apellidoMaterno=apellidoMaterno;
-        this.correoElectronico=correoElectronico;
-        this.esActivo=esActivo;
-        this.tipoUsuario = tipoUsuario;
-        this.perfilAdministrador=null;
-        this.perfilOrganizador=null;
+    public Usuario(String idUsuario,String correoPucp,String contrasenia){
+        this.idUsuario=idUsuario;
+        this.correoPucp=correoPucp;
+        this.contrasenia=contrasenia;
+        this.tokenSession= UUID.randomUUID().toString(); //genera un cadena String aleatoria//
     }
 
-    public String getDocumentoIdentidad() {
-        return documentoIdentidad;
+    public String getIdUsuario() {
+        return idUsuario;
     }
 
-    public String getCodigoPUCP() {
-        return codigoPUCP;
-    }
-
-    public void setCodigoPUCP(String codigoPUCP) {
-        this.codigoPUCP = codigoPUCP;
-    }
-
-    public Usuario setDocumentoIdentidad(String documentoIdentidad) {
-        this.documentoIdentidad = documentoIdentidad;
+    public Usuario setIdUsuario(String idUsuario) {
+        this.idUsuario = idUsuario;
         return this;
     }
 
-    public String getNombres() {
-        return nombres;
+    public String getCorreoPucp() {
+        return correoPucp;
     }
 
-    public Usuario setNombres(String nombres) {
-        this.nombres = nombres;
+    public Usuario setCorreoPucp(String correoPucp) {
+        this.correoPucp = correoPucp;
         return this;
     }
 
-    public String getApellidoPaterno() {
-        return apellidoPaterno;
+    public String getContrasenia() {
+        return contrasenia;
     }
 
-    public Usuario setApellidoPaterno(String apellidoPaterno) {
-        this.apellidoPaterno = apellidoPaterno;
+    public Usuario setContrasenia(String contrasenia) {
+        this.contrasenia = contrasenia;
         return this;
     }
 
-    public String getApellidoMaterno() {
-        return apellidoMaterno;
+    public String getTokenSession() {
+        return tokenSession;
     }
 
-    public Usuario setApellidoMaterno(String apellidoMaterno) {
-        this.apellidoMaterno = apellidoMaterno;
+    public Usuario setTokenSession(String tokenSession) {
+        this.tokenSession = tokenSession;
         return this;
-    }
-
-    public String getCorreoElectronico() {
-        return correoElectronico;
-    }
-
-    public Usuario setCorreoElectronico(String correoElectronico) {
-        this.correoElectronico = correoElectronico;
-        return this;
-    }
-
-    public TipoEstado getEsActivo() {
-        return esActivo;
-    }
-
-    public void setEsActivo(TipoEstado esActivo) {
-        this.esActivo = esActivo;
-    }
-
-    public TipoUsuario getTipoUsuario() {
-        return tipoUsuario;
-    }
-
-    public void setTipoUsuario(TipoUsuario tipoUsuario) {
-        this.tipoUsuario = tipoUsuario;
-    }
-
-    public Organizador getPerfilOrganizador() {
-        return perfilOrganizador;
-    }
-
-    public Usuario setOrganizador(Organizador org) {
-        this.perfilOrganizador = org;
-        if (org != null && org.getUsuarioOrganizador() != this) {
-            org.setUsuarioOrganizador(this);
-        }
-        return this;
-    }
-
-    public Administrador getPerfilAdministrador() {
-        return perfilAdministrador;
-    }
-
-    public Usuario setAdministrador(Administrador admin) {
-        this.perfilAdministrador = admin;
-        if (admin != null && admin.getUsuarioAdministrador() != this) {
-            admin.setUsuarioAdministrador(this);
-        }
-        return this;
-    }
-
-    public boolean esOrganizador() {
-        return perfilOrganizador != null;
-    }
-
-    public boolean esAdministrador() {
-        return perfilAdministrador != null;
     }
 }

@@ -1,15 +1,16 @@
 import java.util.ArrayList;
 
-public class Administrador {
+public class Administrador extends Asistente {
     private String cargo;
-    private Usuario usuarioAdministrador;
     private Oficina oficinaRelacionada;
     private ArrayList<RegistroAprobacion>listaSolcitudes;
 
-    public Administrador(String cargo,Usuario usuarioAdministrador,Oficina oficinaRelacionada) {
+    public Administrador(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,
+                         String apellidoMaterno, String correoElectronico,TipoEstado esActivo,
+                         TipoUsuario tipoUsuario,String cargo,Oficina oficinaRelacionada) {
+        super(documentoIdentidad,codigoPUCP,nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo,tipoUsuario);
         this.cargo = cargo;
         this.oficinaRelacionada = oficinaRelacionada;
-        this.usuarioAdministrador=usuarioAdministrador;
         this.listaSolcitudes=new ArrayList<>();
     }
 
@@ -22,15 +23,6 @@ public class Administrador {
         return this;
     }
 
-    public Usuario getUsuarioAdministrador() {
-        return usuarioAdministrador;
-    }
-
-    public Administrador setUsuarioAdministrador(Usuario usuarioAdministrador) {
-        this.usuarioAdministrador = usuarioAdministrador;
-        return this;
-    }
-
     public Oficina getOficinaRelacionada() {
         return oficinaRelacionada;
     }
@@ -40,12 +32,8 @@ public class Administrador {
         return this;
     }
 
-    public void agregarRegistroAprobacion(RegistroAprobacion solicitud){
+    public void agregarSolicitud(RegistroAprobacion solicitud){
         this.listaSolcitudes.add(solicitud);
-    }
-
-    public void agregarSolicitud(RegistroAprobacion solicitud) {
-        this.listaSolcitudes.add(solicitud); // única vez que se toca la lista
     }
 
     public boolean aprobarSolicitud(RegistroAprobacion solicitud) {
@@ -61,5 +49,6 @@ public class Administrador {
         }
         return solicitud.rechazar(motivo); // solo cambia estado interno, la lista queda igual
     }
+
 
 }

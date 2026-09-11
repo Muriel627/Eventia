@@ -2,59 +2,67 @@ import java.util.ArrayList;
 
 public class GestorEventos implements IConsultaEventos {
     private ArrayList<Evento> baseDatosEventos;
+
     public GestorEventos() {
         this.baseDatosEventos = new ArrayList<>();
     }
 
-    public GestorEventos(ArrayList<Evento> baseDatosEventos) {
-        this.baseDatosEventos = (baseDatosEventos != null) ? baseDatosEventos : new ArrayList<>();
+
+    // --- Registro con flujo de aprobación ---
+    public boolean registrarEvento(Organizador organizador, Evento evento, Autoridad autoridad) {
+        if (organizador == null || evento == null || autoridad == null) {
+            return false;
+        }
+        boolean registrado = organizador.registrarEvento(evento);
+        if (!registrado) {
+            return false;
+        }
+        this.baseDatosEventos.add(evento);
+        evento.iniciarFlujoAprobacion(autoridad);
+        return true;
     }
 
-    public void anadirEvento(Evento evento) {
+    public boolean avanzarAprobacion(Evento evento) {
+        if (evento == null || !evento.primerPasoFueAprobado()) {
+            return false;
+        }
+        Administrador adminDelEspacio = evento.getEspacioEvento()
+                .getOficinaResponsable()
+                .getEncargadoAdministrador();
+        evento.avanzarASegundoPaso(adminDelEspacio);
+        return true;
+    }
+
+    public void finalizarSiCorresponde(Evento evento) {
         if (evento != null) {
-            this.baseDatosEventos.add(evento);
-            System.out.println("Evento registrado con éxito: " + evento.getNombre());
-        } else {
-            System.out.println("No se puede registrar un evento nulo.");
+            evento.finalizarAprobacion();
         }
     }
-
-//    public void anadirEvento(Evento evento) {
-//        añadirEvento(evento);
-//    }
 
     public void actualizarEvento(Evento eventoModificado) {
         if (eventoModificado == null) {
-            System.out.println("Error: El evento proporcionado es nulo.");
             return;
         }
-
-        // Se busca el evento existente en la lista y se reemplaza si coincide el ID
         for (int i = 0; i < baseDatosEventos.size(); i++) {
             if (baseDatosEventos.get(i).getIdEvento().equals(eventoModificado.getIdEvento())) {
                 baseDatosEventos.set(i, eventoModificado);
-                System.out.println("Evento actualizado exitosamente en el sistema.");
                 break;
             }
         }
-        if (eventoModificado.getTipoEstadoEvento() == TipoEstadoEvento.CANCELADO) {
-            System.out.println("Lógica disparada: Notificando a inscritos sobre la cancelación.");
-        } else if (eventoModificado.getTipoEstadoEvento() == TipoEstadoEvento.APROBADO) {
-            System.out.println("Lógica disparada: El evento ahora es público.");
-        }
     }
 
-
-    public void registrarInscripcion(Evento evento, Inscripcion inscripcion) {
-        if (evento != null && inscripcion != null) {
-            evento.addInscripcion(inscripcion);
-            System.out.println("Inscripción #" + inscripcion.getIdInscripcion() +
-                    " registrada exitosamente en el evento: " + evento.getNombre());
-        } else {
-            System.out.println("Error: El evento o la inscripción son nulos.");
-        }
+    // --- Inscripción: delega SIEMPRE a Asistente, nunca toca Evento directo ---
+    public boolean inscribirAsistente(Asistente asistente, String idEvento) {
+        Evento evento = buscarEventoPorId(idEvento);
+        return evento != null && asistente.inscribirseAEvento(evento);
     }
 
+    public boolean cancelarInscripcion(Asistente asistente, String idEvento) {
+        Evento evento = buscarEventoPorId(idEvento);
+        return evento != null && asistente.cancelarInscripcion(evento);
+    }
+
+    // --- Consultas (interfaz IConsultaEventos) ---
     @Override
     public void mostrarEventos() {
         System.out.println("=== LISTA DE EVENTOS ===");
@@ -63,8 +71,8 @@ public class GestorEventos implements IConsultaEventos {
         } else {
             for (Evento e : this.baseDatosEventos) {
                 System.out.println("- [" + e.getIdEvento() + "] " + e.getNombre() +
-                        " | Estado: " + e.getEstadoEvento() +
-                        " | Modalidad: " + e.getModalidad());
+                        " | Estado: " + e.getTipoEstadoEvento() +
+                        " | Modalidad: " + e.getTipoModalidad());
             }
         }
         System.out.println("========================");
@@ -72,40 +80,39 @@ public class GestorEventos implements IConsultaEventos {
 
     @Override
     public void mostrarAsistentes(String identificadorEvento) {
+        Evento evento = buscarEventoPorId(identificadorEvento);
+        if (evento == null) {
+            System.out.println("Error: No se encontró ningún evento con ese identificador.");
+            return;
+        }
         System.out.println("=== ASISTENTES DEL EVENTO: " + identificadorEvento + " ===");
-        boolean eventoEncontrado = false;
-
-        for (Evento e : this.baseDatosEventos) {
-            if (e.getIdEvento().equals(identificadorEvento)) {
-                eventoEncontrado = true;
-                // Verificamos si la lista de inscritos está vacía
-                if (e.getListaInscritos().isEmpty()) {
-                    System.out.println("Aún no hay asistentes inscritos en este evento.");
-                } else {
-                    for (Inscripcion i : e.getListaInscritos()) {
-                        System.out.println("- Inscripción #" + i.getIdInscripcion() +
-                                " | Estado: " + i.getEstadoInscripcion());
-                    }
-                }
-                break; // Rompe el bucle porque ya encontramos el evento
+        if (evento.getListaInscritos().isEmpty()) {
+            System.out.println("Aún no hay asistentes inscritos en este evento.");
+        } else {
+            for (Inscripcion i : evento.getListaInscritos()) {
+                System.out.println("- Inscripción #" + i.getIdInscripcion() +
+                        " | Estado: " + i.getEstadoInscripcion());
             }
         }
-        if (!eventoEncontrado) {
-            System.out.println("Error: No se encontró ningún evento con ese identificador.");
+    }
+
+    public ArrayList<Evento> mostrarEventosPorEstado(TipoEstadoEvento estado) {
+        ArrayList<Evento> resultado = new ArrayList<>();
+        for (Evento e : baseDatosEventos) {
+            if (e.getTipoEstadoEvento() == estado) {
+                resultado.add(e);
+            }
         }
-        System.out.println("======================================");
+        return resultado;
     }
 
-    // Getters y Setters
-    public ArrayList<Evento> getBaseDatosEventos() {
-        return baseDatosEventos;
+    private Evento buscarEventoPorId(String idEvento) {
+        for (Evento e : baseDatosEventos) {
+            if (e.getIdEvento().equals(idEvento)) {
+                return e;
+            }
+        }
+        return null;
     }
 
-    public GestorEventos setBaseDatosEventos(ArrayList<Evento> baseDatosEventos) {
-        this.baseDatosEventos = baseDatosEventos;
-        return this;
-    }
 }
-
- //hola//
- //comentario publicado//
