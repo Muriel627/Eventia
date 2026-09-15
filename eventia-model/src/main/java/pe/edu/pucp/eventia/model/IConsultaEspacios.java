@@ -10,5 +10,4 @@ public interface IConsultaEspacios {
     boolean consultarDisponibilidad(int idEspacio, LocalDateTime inicio, LocalDateTime fin) throws Exception;
 
     ArrayList<Espacio> listarEspaciosDisponibles(LocalDateTime inicio, LocalDateTime fin) throws Exception;
-    void mostrarEspacios();
 }
