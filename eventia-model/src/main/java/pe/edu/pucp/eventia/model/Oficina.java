@@ -13,16 +13,19 @@ public class Oficina {
     private String correoElectronico;
     private TipoEstado tipoEstado;
 
+    public Oficina() {
+        this.listaEspacios = new ArrayList<>();
+        this.tipoEstado = TipoEstado.ACTIVO;
+    }
     public Oficina(int idOficina,String nombre,Administrador encargadoAdministrador,String telefonoAnexo,String sitioWebUrl,
                    String correoElectronico,TipoEstado tipoEstado){
+        this();
         this.idOficina=idOficina;
         this.nombre=nombre;
         this.encargadoAdministrador=encargadoAdministrador;
         this.telefonoAnexo=telefonoAnexo;
         this.sitioWebUrl=sitioWebUrl;
         this.correoElectronico=correoElectronico;
-        this.tipoEstado=tipoEstado;
-        this.listaEspacios=new ArrayList<>();
     }
 
     public int getIdOficina() {
@@ -95,5 +98,38 @@ public class Oficina {
     public Oficina setTipoEstado(TipoEstado tipoEstado) {
         this.tipoEstado = tipoEstado;
         return this;
+    }
+    public void agregarEspacio(Espacio espacio) {
+        if (espacio != null) {
+            this.listaEspacios.add(espacio);
+        }
+    }
+    public void removerEspacio(int idEspacio) {
+        this.listaEspacios.removeIf(e -> e.getIdEspacio() == idEspacio);
+    }
+
+    public ArrayList<Espacio> obtenerEspaciosDisponibles() {
+        ArrayList<Espacio> disponibles = new ArrayList<>();
+        for (Espacio e : this.listaEspacios) {
+            if (e.getEstado() == TipoEstadoEspacio.DISPONIBLE) {
+                disponibles.add(e);
+            }
+        }
+        return disponibles;
+    }
+    public int obtenerCantidadEspaciosDisponibles() {
+        return obtenerEspaciosDisponibles().size();
+    }
+
+    public void habilitar() {
+        this.tipoEstado = TipoEstado.ACTIVO;
+    }
+
+    public void darDeBaja() {
+        this.tipoEstado = TipoEstado.INACTIVO;
+    }
+
+    public void removerAdministrador() {
+        this.encargadoAdministrador = null;
     }
 }

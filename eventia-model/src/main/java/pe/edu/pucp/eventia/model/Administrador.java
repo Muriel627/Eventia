@@ -6,6 +6,7 @@ import pe.edu.pucp.eventia.model.enums.TipoUsuario;
 import java.util.ArrayList;
 
 public class Administrador extends Asistente {
+    private int contadorActas = 1;
     private String cargo;
     private Oficina oficinaRelacionada;
     private ArrayList<RegistroAprobacion>listaSolcitudes;
@@ -53,6 +54,36 @@ public class Administrador extends Asistente {
             return false;
         }
         return solicitud.rechazar(motivo); // solo cambia estado interno, la lista queda igual
+    }
+
+    public ActaDeRecepcion generarActaRecepcion(Evento evento, ArrayList<ItemInventario> inventarioInicial,
+                                                boolean mobiliarioCompleto, String observacionesEntrega) {
+        if (evento == null || evento.getEspacioEvento() == null) {
+            return null;
+        }
+        String idActa = "ACT-REC-" + evento.getIdEvento();
+
+        ActaDeRecepcion acta = new ActaDeRecepcion(idActa, "RECIBIDO", evento, evento.getEspacioEvento(),
+                inventarioInicial, mobiliarioCompleto, observacionesEntrega
+        );
+        evento.setActaRecepcion(acta);
+        return acta;
+    }
+
+    public ActaDeSalida generarActaSalida(Evento evento, ArrayList<ItemInventario> inventarioFinal,
+                                          String estadoEquipamientoFinal, boolean huboDanios, String detalleDanios) {
+        if (evento == null || evento.getActaRecepcion() == null) {
+            return null;
+        }
+        String idActa = "ACT-SAL-" + evento.getIdEvento();
+
+        ActaDeSalida acta = new ActaDeSalida(
+                idActa,
+                "ENTREGADO", evento,
+                evento.getEspacioEvento(), inventarioFinal, estadoEquipamientoFinal, huboDanios, detalleDanios,
+                evento.getActaRecepcion());
+        evento.setActaSalida(acta);
+        return acta;
     }
 
 

@@ -4,9 +4,9 @@ import pe.edu.pucp.eventia.model.enums.*;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.Date;
 
 public class Evento {
     private String idEvento;
@@ -15,7 +15,7 @@ public class Evento {
     private TipoEvento tipoEvento;
     private TipoModalidad tipoModalidad;
     private TipoEstadoEvento tipoEstadoEvento;
-    private Date fecha;
+    private LocalDate fecha; // puse LocalDate porque es mas facil trabajar con los Local.
     private LocalTime horaInicio;
     private LocalTime horaFin;
     private List<String> requisitos;
@@ -24,8 +24,10 @@ public class Evento {
     private Organizador organizador;
     private ArrayList<Inscripcion> listaInscritos;
     private ArrayList<RegistroAprobacion> listaAprobaciones;
+    private ActaDeRecepcion actaDeRecepcion;
+    private ActaDeSalida actaDeSalida;
     public Evento(String idEvento,String nombre,String descripcion,TipoEvento tipoEvento,TipoModalidad modalidad,
-                  Date fecha,LocalTime horaInicio,LocalTime horaFin,int cantidadInscritos, List<String> requisitos,
+                  LocalDate fecha,LocalTime horaInicio,LocalTime horaFin,int cantidadInscritos, List<String> requisitos,
                   Espacio espacioEvento , Organizador organizador){
         this.idEvento = idEvento;
         this.nombre = nombre;
@@ -115,11 +117,11 @@ public class Evento {
         return this;
     }
 
-    public Date getFecha() {
+    public LocalDate getFecha() {
         return fecha;
     }
 
-    public Evento setFecha(Date fecha) {
+    public Evento setFecha(LocalDate fecha) {
         this.fecha = fecha;
         return this;
     }
@@ -158,6 +160,24 @@ public class Evento {
 
     public Evento setCantidadInscritos(int cantidadInscritos) {
         this.cantidadInscritos = cantidadInscritos;
+        return this;
+    }
+
+    public ActaDeRecepcion getActaRecepcion() {
+        return actaDeRecepcion;
+    }
+
+    public Evento setActaRecepcion(ActaDeRecepcion actaRecepcion) {
+        this.actaDeRecepcion = actaRecepcion;
+        return this;
+    }
+
+    public ActaDeSalida getActaSalida() {
+        return actaDeSalida;
+    }
+
+    public Evento setActaSalida(ActaDeSalida actaSalida) {
+        this.actaDeSalida = actaSalida;
         return this;
     }
 

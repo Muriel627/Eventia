@@ -1,0 +1,69 @@
+package pe.edu.pucp.eventia.model;
+
+import java.util.ArrayList;
+
+public class ActaDeSalida extends Acta {
+    private String estadoEquipamientoFinal;
+    private boolean huboDanios;
+    private String detalleDanios;
+    private ActaDeRecepcion actaRecepcion;
+
+    public ActaDeSalida(String idActa, String estadoEspacio, Evento evento, Espacio espacio,
+                        ArrayList<ItemInventario> inventarioFinal, String estadoEquipamientoFinal,
+                        boolean huboDanios, String detalleDanios, ActaDeRecepcion actaRecepcion) {
+        super(idActa, estadoEspacio, evento, espacio, inventarioFinal);
+        this.estadoEquipamientoFinal = estadoEquipamientoFinal;
+        this.huboDanios = huboDanios;
+        this.detalleDanios = detalleDanios;
+        this.actaRecepcion = actaRecepcion;
+    }
+
+    public String getEstadoEquipamientoFinal() {
+        return estadoEquipamientoFinal;
+    }
+
+    public boolean isHuboDanios() {
+        return huboDanios;
+    }
+
+    public String getDetalleDanios() {
+        return detalleDanios;
+    }
+
+    public ActaDeRecepcion getActaRecepcion() {
+        return actaRecepcion;
+    }
+
+    public boolean verificarConformidadDevolucion() {
+        if (actaRecepcion == null || huboDanios) {
+            return false;
+        }
+        ArrayList<ItemInventario> inventarioInicial = actaRecepcion.getInventarioRegistrado();
+        ArrayList<ItemInventario> inventarioFinal = getInventarioRegistrado();
+
+        for (ItemInventario original : inventarioInicial) {
+            ItemInventario actual = buscarPorNombre(inventarioFinal, original.getNombre());
+            if (actual == null || actual.getCantidad() < original.getCantidad()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private ItemInventario buscarPorNombre(ArrayList<ItemInventario> lista, String nombre) {
+        for (ItemInventario c : lista) {
+            if (c.getNombre().equals(nombre)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public String generarConstancia() {
+        return "Acta de Salida #" + getIdActa()
+                + " | Evento: " + getEvento().getNombre()
+                + " | Hubo daños: " + huboDanios
+                + " | Conforme: " + verificarConformidadDevolucion();
+    }
+}
