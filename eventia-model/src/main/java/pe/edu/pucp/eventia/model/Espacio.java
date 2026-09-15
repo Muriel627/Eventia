@@ -1,4 +1,6 @@
 package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.enums.TipoEspacio;
+
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Date;

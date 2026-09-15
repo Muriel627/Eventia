@@ -1,4 +1,7 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.servicios;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
+
 import java.util.ArrayList;
 
 public class GestorEventos implements IConsultaEventos {

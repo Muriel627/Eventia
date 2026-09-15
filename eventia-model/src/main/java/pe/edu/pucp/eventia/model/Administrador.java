@@ -1,5 +1,8 @@
 package pe.edu.pucp.eventia.model;
 
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
+import pe.edu.pucp.eventia.model.enums.TipoUsuario;
+
 import java.util.ArrayList;
 
 public class Administrador extends Asistente {
@@ -7,9 +10,9 @@ public class Administrador extends Asistente {
     private Oficina oficinaRelacionada;
     private ArrayList<RegistroAprobacion>listaSolcitudes;
 
-    public Administrador(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,
-                         String apellidoMaterno, String correoElectronico,TipoEstado esActivo,
-                         TipoUsuario tipoUsuario,String cargo,Oficina oficinaRelacionada) {
+    public Administrador(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
+                         String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
+                         TipoUsuario tipoUsuario, String cargo, Oficina oficinaRelacionada) {
         super(documentoIdentidad,codigoPUCP,nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo,tipoUsuario);
         this.cargo = cargo;
         this.oficinaRelacionada = oficinaRelacionada;

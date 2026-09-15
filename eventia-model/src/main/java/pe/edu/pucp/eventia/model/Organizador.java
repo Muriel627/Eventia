@@ -1,4 +1,8 @@
 package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
+import pe.edu.pucp.eventia.model.enums.TipoUsuario;
+
 import java.util.ArrayList;
 
 public class Organizador extends Asistente{
@@ -8,9 +12,9 @@ public class Organizador extends Asistente{
     private ArrayList<Evento>listaEvento;
     private int telefonoContacto;
     private String descripcion;
-    public Organizador(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,
-                       String apellidoMaterno, String correoElectronico,TipoEstado esActivo,
-                       TipoUsuario tipoUsuario,String cargo,int telefonoContacto,
+    public Organizador(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
+                       String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
+                       TipoUsuario tipoUsuario, String cargo, int telefonoContacto,
                        String descripcion){
         super(documentoIdentidad,codigoPUCP,nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo,
                 tipoUsuario);
