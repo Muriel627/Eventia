@@ -7,6 +7,14 @@
     <groupId>pe.edu.pucp.eventia</groupId>
     <artifactId>eventia</artifactId>
     <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <modules>
+        <module>eventia-app</module>
+        <module>eventia-dbmanager</module>
+        <module>eventia-dao</module>
+        <module>eventia-model</module>
+        <module>eventia-bl</module>
+    </modules>
 
     <properties>
         <maven.compiler.source>25</maven.compiler.source>
