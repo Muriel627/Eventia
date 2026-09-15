@@ -1,9 +1,9 @@
 package pe.edu.pucp.eventia.model;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.ArrayList;
-import java.util.Date;
 
 public class Evento {
     private String idEvento;
@@ -12,7 +12,7 @@ public class Evento {
     private TipoEvento tipoEvento;
     private TipoModalidad tipoModalidad;
     private TipoEstadoEvento tipoEstadoEvento;
-    private Date fecha;
+    private LocalDate fecha; // puse LocalDate porque es mas facil trabajar con los Local.
     private LocalTime horaInicio;
     private LocalTime horaFin;
     private List<String> requisitos;
@@ -22,7 +22,7 @@ public class Evento {
     private ArrayList<Inscripcion> listaInscritos;
     private ArrayList<RegistroAprobacion> listaAprobaciones;
     public Evento(String idEvento,String nombre,String descripcion,TipoEvento tipoEvento,TipoModalidad modalidad,
-                  Date fecha,LocalTime horaInicio,LocalTime horaFin,int cantidadInscritos, List<String> requisitos,
+                  LocalDate fecha,LocalTime horaInicio,LocalTime horaFin,int cantidadInscritos, List<String> requisitos,
                   Espacio espacioEvento , Organizador organizador){
         this.idEvento = idEvento;
         this.nombre = nombre;
@@ -112,11 +112,11 @@ public class Evento {
         return this;
     }
 
-    public Date getFecha() {
+    public LocalDate getFecha() {
         return fecha;
     }
 
-    public Evento setFecha(Date fecha) {
+    public Evento setFecha(LocalDate fecha) {
         this.fecha = fecha;
         return this;
     }

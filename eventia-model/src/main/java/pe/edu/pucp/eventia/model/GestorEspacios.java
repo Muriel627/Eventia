@@ -1,7 +1,7 @@
 package pe.edu.pucp.eventia.model;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Date;
+
 
 public class GestorEspacios implements IConsultaEspacios {
     private ArrayList<Espacio> baseDatosEspacios;
@@ -16,65 +16,17 @@ public class GestorEspacios implements IConsultaEspacios {
         }
     }
 
-    public void eliminarEspacio(String identificadorEspacio) {
-        this.baseDatosEspacios.removeIf(e -> e.getIdEspacio().equals(identificadorEspacio));
+
+    @Override
+    public boolean consultarDisponibilidad(int idEspacio, LocalDateTime inicio, LocalDateTime fin) throws Exception {
+        Espacio espacio = obtenerEspacioPorId(idEspacio);
+        if (espacio == null) {
+            throw new Exception("Espacio no encontrado");
+        }
+        return espacio.estaTotalmenteLibre(inicio, fin);
     }
 
-    // Ya no reimplementa el choque de horario: delega a Espacio, única fuente de verdad
-    public boolean consultarDisponibilidad(Espacio espacio, Date fecha, LocalTime horaInicio, LocalTime horaFin) {
-        if (espacio == null || fecha == null || horaInicio == null || horaFin == null) {
-            return false;
-        }
-        if (!horaInicio.isBefore(horaFin)) {
-            return false;
-        }
-        return espacio.estaDisponible(fecha, horaInicio, horaFin);
-    }
 
-    public String solicitarReserva(Espacio espacio, Evento nuevoEvento) {
-        if (espacio == null || nuevoEvento == null) {
-            return "Datos inválidos.";
-        }
-        if (espacio.estaDisponible(nuevoEvento.getFecha(), nuevoEvento.getHoraInicio(), nuevoEvento.getHoraFin())) {
-            espacio.agendarEvento(nuevoEvento);
-            return "Reserva confirmada.";
-        }
-
-        Evento eventoExistente = espacio.buscarEventoQueChoca(
-                nuevoEvento.getFecha(), nuevoEvento.getHoraInicio(), nuevoEvento.getHoraFin());
-
-        Organizador ganador = resolverConflictoPrioridad(nuevoEvento.getOrganizador(), eventoExistente.getOrganizador());
-
-        if (ganador == nuevoEvento.getOrganizador()) {
-            eventoExistente.setTipoEstadoEvento(TipoEstadoEvento.REPROGRAMADO);
-            espacio.getEventosAgendados().remove(eventoExistente);
-            espacio.agendarEvento(nuevoEvento);
-            return "Reserva confirmada. El evento anterior fue movido a reprogramación por menor prioridad.";
-        } else {
-            return "No se pudo reservar: el horario ya está ocupado por un evento de igual o mayor prioridad.";
-        }
-    }
-
-    // Usa DIRECTO el enum enriquecido, ya no reimplementa el switch de prioridad
-    public Organizador resolverConflictoPrioridad(ArrayList<Organizador> organizadores) {
-        if (organizadores == null || organizadores.isEmpty()) {
-            return null;
-        }
-        Organizador ganador = organizadores.get(0);
-        for (Organizador actual : organizadores) {
-            if (actual.getTipoUsuario().getNivelPrioridad() < ganador.getTipoUsuario().getNivelPrioridad()) {
-                ganador = actual;
-            }
-        }
-        return ganador;
-    }
-
-    public Organizador resolverConflictoPrioridad(Organizador org1, Organizador org2) {
-        ArrayList<Organizador> lista = new ArrayList<>();
-        if (org1 != null) lista.add(org1);
-        if (org2 != null) lista.add(org2);
-        return resolverConflictoPrioridad(lista);
-    }
 
     @Override
     public void mostrarEspacios() {
@@ -93,4 +45,17 @@ public class GestorEspacios implements IConsultaEspacios {
         this.baseDatosEspacios = (baseDatosEspacios != null) ? baseDatosEspacios : new ArrayList<>();
         return this;
     }
+    @Override
+    public ArrayList<Espacio> listarEspaciosDisponibles(LocalDateTime inicio, LocalDateTime fin) {
+        ArrayList<Espacio> disponibles = new ArrayList<>();
+
+        for (Espacio e : this.baseDatosEspacios) {
+            if (e.estaTotalmenteLibre(inicio, fin)) {
+                disponibles.add(e);
+            }
+        }
+
+        return disponibles;
+    }
+
 }
