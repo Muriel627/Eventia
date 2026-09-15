@@ -21,6 +21,8 @@ public class Evento {
     private Organizador organizador;
     private ArrayList<Inscripcion> listaInscritos;
     private ArrayList<RegistroAprobacion> listaAprobaciones;
+    private ActaDeRecepcion actaDeRecepcion;
+    private ActaDeSalida actaDeSalida;
     public Evento(String idEvento,String nombre,String descripcion,TipoEvento tipoEvento,TipoModalidad modalidad,
                   LocalDate fecha,LocalTime horaInicio,LocalTime horaFin,int cantidadInscritos, List<String> requisitos,
                   Espacio espacioEvento , Organizador organizador){
@@ -155,6 +157,24 @@ public class Evento {
 
     public Evento setCantidadInscritos(int cantidadInscritos) {
         this.cantidadInscritos = cantidadInscritos;
+        return this;
+    }
+
+    public ActaDeRecepcion getActaRecepcion() {
+        return actaDeRecepcion;
+    }
+
+    public Evento setActaRecepcion(ActaDeRecepcion actaRecepcion) {
+        this.actaDeRecepcion = actaRecepcion;
+        return this;
+    }
+
+    public ActaDeSalida getActaSalida() {
+        return actaDeSalida;
+    }
+
+    public Evento setActaSalida(ActaDeSalida actaSalida) {
+        this.actaDeSalida = actaSalida;
         return this;
     }
 

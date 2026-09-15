@@ -1,0 +1,47 @@
+package pe.edu.pucp.eventia.model;
+
+import java.util.ArrayList;
+
+public class ActaDeRecepcion extends Acta {
+    private boolean mobiliarioCompleto;
+    private String observacionesEntrega;
+
+    public ActaDeRecepcion(String idActa, String estadoEspacio, Evento evento, Espacio espacio,
+                           ArrayList<ItemInventario> inventarioInicial,
+                           boolean mobiliarioCompleto, String observacionesEntrega) {
+        super(idActa, estadoEspacio, evento, espacio, inventarioInicial);
+        this.mobiliarioCompleto = mobiliarioCompleto;
+        this.observacionesEntrega = observacionesEntrega;
+    }
+
+    public boolean isMobiliarioCompleto() {
+        return mobiliarioCompleto;
+    }
+
+    public ActaDeRecepcion setMobiliarioCompleto(boolean mobiliarioCompleto) {
+        this.mobiliarioCompleto = mobiliarioCompleto;
+        return this;
+    }
+
+    public String getObservacionesEntrega() {
+        return observacionesEntrega;
+    }
+
+    public ActaDeRecepcion setObservacionesEntrega(String observacionesEntrega) {
+        this.observacionesEntrega = observacionesEntrega;
+        return this;
+    }
+
+    public boolean validarEstadoInicial() {
+        return mobiliarioCompleto && !getInventarioRegistrado().isEmpty();
+    }
+
+    @Override
+    public String generarConstancia() {
+        return "Acta de Recepción #" + getIdActa()
+                + " | Evento: " + getEvento().getNombre()
+                + " | Espacio: " + getEspacio().getNombre()
+                + " | Mobiliario completo: " + mobiliarioCompleto
+                + " | Registrada: " + getFechaHoraRegistro();
+    }
+}

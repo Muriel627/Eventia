@@ -11,13 +11,13 @@ public class Espacio {
     private String ubicacion;
     private int capacidadMaxima;
     private Oficina oficinaResponsable;
-    private ArrayList<Caracteristica> listaCaracteristicas;
+    private ArrayList<ItemInventario> listaInventario;
     private TipoEstadoEspacio estado;
     private ArrayList<Evento> eventosAgendados;
     private ArrayList<BloqueoMantenimiento> listaMantenimientos;
-
+    private ArrayList<Acta> historialActas;
     public Espacio(){
-        this.listaCaracteristicas = new ArrayList<>();
+        this.listaInventario = new ArrayList<>();
         this.eventosAgendados = new ArrayList<>();
         this.listaMantenimientos = new ArrayList<>();
     }
@@ -29,10 +29,9 @@ public class Espacio {
         this.ubicacion = ubicacion;
         this.capacidadMaxima = capacidadMaxima;
         this.oficinaResponsable = oficinaResponsable;
-
+        this.historialActas=new ArrayList<>();
         this.estado = TipoEstadoEspacio.DISPONIBLE;
-
-        this.listaCaracteristicas = new ArrayList<>();
+        this.listaInventario = new ArrayList<>();
         this.eventosAgendados = new ArrayList<>();
         this.listaMantenimientos = new ArrayList<>();
     }
@@ -91,12 +90,12 @@ public class Espacio {
         return this;
     }
 
-    public ArrayList<Caracteristica> getListaCaracteristicas() {
-        return listaCaracteristicas;
+    public ArrayList<ItemInventario> getListaInventario() {
+        return listaInventario;
     }
 
-    public void setListaCaracteristicas(ArrayList<Caracteristica> listaCaracteristicas) {
-        this.listaCaracteristicas = listaCaracteristicas;
+    public void setListaInventario(ArrayList<ItemInventario> listaInventario) {
+        this.listaInventario = listaInventario;
     }
 
     public TipoEstadoEspacio getEstado() {
@@ -117,6 +116,14 @@ public class Espacio {
 
     public void setListaMantenimientos(ArrayList<BloqueoMantenimiento> listaMantenimientos) {
         this.listaMantenimientos = listaMantenimientos;
+    }
+    
+    public void registrarActa(Acta acta) {
+        historialActas.add(acta);
+    }
+
+    public ArrayList<Acta> getHistorialActas() {
+        return new ArrayList<>(historialActas);
     }
 
     public boolean estaDisponible(LocalDate fecha, LocalTime horaInicio, LocalTime horaFin) {
@@ -160,11 +167,11 @@ public class Espacio {
         this.listaMantenimientos.add(nuevoMantenimiento);
     }
 
-    public void agregarCaracteristica(Caracteristica caracteristica){
-        this.listaCaracteristicas.add(caracteristica);
+    public void agregarCaracteristica(ItemInventario caracteristica){
+        this.listaInventario.add(caracteristica);
     }
     public void removerCaracteristica(int idCaracteristica){
-        this.listaCaracteristicas.removeIf(c -> c.getIdCaracteristica() == idCaracteristica);
+        this.listaInventario.removeIf(c -> c.getIdItem() == idCaracteristica);
     }
     public boolean estaEnMantenimiento(LocalDateTime inicio, LocalDateTime fin) {
         for (BloqueoMantenimiento mant : this.listaMantenimientos) {
