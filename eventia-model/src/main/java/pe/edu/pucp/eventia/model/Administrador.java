@@ -79,3 +79,4 @@ public class Administrador extends Asistente {
         return acta;
     }
 }
+

@@ -1,6 +1,5 @@
 package pe.edu.pucp.eventia.model;
 
-
 import java.util.ArrayList;
 
 public class ActaDeSalida extends Acta {

@@ -1,4 +1,5 @@
 package pe.edu.pucp.eventia.model;
+
 import pe.edu.pucp.eventia.model.enums.TipoEstadoInscripcion;
 import java.util.Date;
 

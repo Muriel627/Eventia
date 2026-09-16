@@ -1,6 +1,11 @@
 package pe.edu.pucp.eventia.service;
-import pe.edu.pucp.eventia.dao.IConsultaEventos;
-import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.interfaces.IConsultaEventos;
+import pe.edu.pucp.eventia.model.Asistente;
+import pe.edu.pucp.eventia.model.Administrador;
+import pe.edu.pucp.eventia.model.Autoridad;
+import pe.edu.pucp.eventia.model.Inscripcion;
+import pe.edu.pucp.eventia.model.Evento;
+import pe.edu.pucp.eventia.model.Organizador;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
 
 import java.util.ArrayList;

@@ -1,5 +1,7 @@
 package pe.edu.pucp.eventia.model;
+
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
+
 import java.time.LocalDateTime;
 
 public class BloqueoMantenimiento {

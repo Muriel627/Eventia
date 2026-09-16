@@ -24,4 +24,6 @@ public enum CategoriaUsuario {
     public boolean isPuedeReservar() {
         return puedeReservar;
     }
+
+
 }

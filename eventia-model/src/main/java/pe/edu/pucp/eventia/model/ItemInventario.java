@@ -1,5 +1,6 @@
 package pe.edu.pucp.eventia.model;
 
+
 public class ItemInventario {
     private int idItem;
     private String nombre;

@@ -1,6 +1,6 @@
-package pe.edu.pucp.eventia.dao;
+package pe.edu.pucp.eventia.interfaces;
 import pe.edu.pucp.eventia.model.*;
-import pe.edu.pucp.eventia.model.enums.*;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 
