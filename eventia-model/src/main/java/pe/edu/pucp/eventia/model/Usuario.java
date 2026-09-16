@@ -1,6 +1,7 @@
 package pe.edu.pucp.eventia.model;
 
 import java.time.LocalDateTime;
+import pe.edu.pucp.eventia.model.enums.TipoUsuario;
 
 public class Usuario {
     private String idUsuario;

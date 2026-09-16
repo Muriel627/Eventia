@@ -1,16 +1,5 @@
-<<<<<<< HEAD:eventia-model/src/main/java/pe/edu/pucp/eventia/model/TipoUsuario.java
-﻿package pe.edu.pucp.eventia.model;
-=======
 package pe.edu.pucp.eventia.model.enums;
-public enum TipoUsuario {
-    ALTAS_AUTORIDADES(1, true),
-    AUTORIDADES_UNIDAD_ACADEMICA(2, true),
-    CARGOS_ACADEMICOS(3, true),
-    CARGOS_ADMINISTRATIVOS(3, true),
-    AGRUPACION_ESTUDIANTIL(4, true),
-    PERSONAL_ADMINISTRATIVO(4, true),
-    ESTUDIANTE(5, false); // el único que no puede reservar directamente
->>>>>>> origin/main:eventia-model/src/main/java/pe/edu/pucp/eventia/model/enums/TipoUsuario.java
+import pe.edu.pucp.eventia.model.CategoriaUsuario;
 
 
 
@@ -60,4 +49,3 @@ public class TipoUsuario {
         return tipoUsuario.getNivelPrioridad() <= this.nivelPrioridad;
     }
 }
-
