@@ -1,4 +1,6 @@
 package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
+
 import java.util.ArrayList;
 
 public class Oficina {
@@ -9,7 +11,7 @@ public class Oficina {
     private String telefonoAnexo;
     private String sitioWebUrl;
     private String correoElectronico;
-    private  TipoEstado tipoEstado;
+    private TipoEstado tipoEstado;
 
     public Oficina() {
         this.listaEspacios = new ArrayList<>();

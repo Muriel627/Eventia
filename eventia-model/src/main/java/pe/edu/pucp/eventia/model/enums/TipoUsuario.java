@@ -1,4 +1,4 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.enums;
 public enum TipoUsuario {
     ALTAS_AUTORIDADES(1, true),
     AUTORIDADES_UNIDAD_ACADEMICA(2, true),
