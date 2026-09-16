@@ -1,7 +1,8 @@
-﻿package pe.edu.pucp.eventia.service;
+package pe.edu.pucp.eventia.service;
 
 import pe.edu.pucp.eventia.model.Usuario;
-import pe.edu.pucp.eventia.model.TipoUsuario;
+import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
+
 import java.util.ArrayList;
 
 public class GestorAutenticacion {
@@ -57,9 +58,9 @@ public class GestorAutenticacion {
         return false;
     }
 
-    public TipoUsuario obtenerRolActual() {
+    public CategoriaUsuario obtenerRolActual() {
         if (usuarioLogueadoActual != null && validarSesionActiva()) {
-            return usuarioLogueadoActual.getTipoUsuario();
+            return usuarioLogueadoActual.getCategoriaUsuario();
         }
         return null;
     }

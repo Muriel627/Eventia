@@ -1,104 +1,80 @@
-﻿package pe.edu.pucp.eventia.model;
-import pe.edu.pucp.eventia.model.*;
-import pe.edu.pucp.eventia.model.enums.*;
+package pe.edu.pucp.eventia.model;
+
+import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
 
 import java.time.LocalDateTime;
-import pe.edu.pucp.eventia.model.enums.TipoUsuario;
+import java.util.UUID;
 
 public class Usuario {
-    private String idUsuario;
+    private int idUsuario;
     private String correoPUCP;
-    private String contrasenaHash;
+    private String contrasena;
     private String tokenSesion;
-    private LocalDateTime fechaUltimaActividad;
-    private TipoUsuario tipoUsuario;
+    private LocalDateTime fechaExpiracionSesion;
+    private Asistente asistente;
 
-    public Usuario() {}
-
-    public Usuario(String idUsuario, String correoPUCP, String contrasenaHash, TipoUsuario tipoUsuario) {
-        this.idUsuario = idUsuario;
-        this.correoPUCP = correoPUCP;
-        this.contrasenaHash = contrasenaHash;
-        this.tipoUsuario = tipoUsuario;
-    }
-
-    public String getIdUsuario() {
+    public int getIdUsuario() {
         return idUsuario;
     }
 
-    public void setIdUsuario(String idUsuario) {
+    public Usuario setIdUsuario(int idUsuario) {
         this.idUsuario = idUsuario;
+        return this;
     }
 
     public String getCorreoPUCP() {
         return correoPUCP;
     }
 
-    public void setCorreoPUCP(String correoPUCP) {
+    public Usuario setCorreoPUCP(String correoPUCP) {
         this.correoPUCP = correoPUCP;
+        return this;
     }
 
-    public String getContrasenaHash() {
-        return contrasenaHash;
+    public Usuario setContrasena(String contrasena) {
+        this.contrasena = contrasena; // pendiente: aplicar hash antes de guardar
+        return this;
     }
 
-    public void setContrasenaHash(String contrasenaHash) {
-        this.contrasenaHash = contrasenaHash;
+    public boolean validarContrasena(String contrasenaIngresada) {
+        return this.contrasena != null && this.contrasena.equals(contrasenaIngresada);
     }
 
     public String getTokenSesion() {
         return tokenSesion;
     }
 
-    public void setTokenSesion(String tokenSesion) {
-        this.tokenSesion = tokenSesion;
-    }
-
-    public LocalDateTime getFechaUltimaActividad() {
-        return fechaUltimaActividad;
-    }
-
-    public void setFechaUltimaActividad(LocalDateTime fechaUltimaActividad) {
-        this.fechaUltimaActividad = fechaUltimaActividad;
-    }
-
-    public TipoUsuario getTipoUsuario() {
-        return tipoUsuario;
-    }
-
-    public void setTipoUsuario(TipoUsuario tipoUsuario) {
-        this.tipoUsuario = tipoUsuario;
-    }
-
-    public String encriptarContrasena(String contrasenaPlano) {
-        return "hash_" + contrasenaPlano;
-    }
-
-    public boolean validarContrasena(String contrasenaIngresada) {
-        String hashIngresado = encriptarContrasena(contrasenaIngresada);
-        return hashIngresado.equals(this.contrasenaHash);
-    }
-
     public String generarTokenSesion() {
-        return "token_" + System.currentTimeMillis();
+        return UUID.randomUUID().toString();
     }
 
     public void actualizarToken(String nuevoToken) {
         this.tokenSesion = nuevoToken;
-        this.fechaUltimaActividad = LocalDateTime.now();
+        this.fechaExpiracionSesion = (nuevoToken != null) ? LocalDateTime.now().plusHours(2) : null;
     }
 
     public void invalidarSesion() {
         this.tokenSesion = null;
+        this.fechaExpiracionSesion = null;
     }
 
     public boolean sesionExpirada() {
-        if (fechaUltimaActividad == null) return true;
-        return fechaUltimaActividad.plusMinutes(30).isBefore(LocalDateTime.now());
+        if (tokenSesion == null || fechaExpiracionSesion == null) {
+            return true;
+        }
+        return LocalDateTime.now().isAfter(fechaExpiracionSesion);
     }
 
-    public void registrarActividad() {
-        this.fechaUltimaActividad = LocalDateTime.now();
+    public Asistente getAsistente() {
+        return asistente;
+    }
+
+    public Usuario setAsistente(Asistente asistente) {
+        this.asistente = asistente;
+        return this;
+    }
+
+    public CategoriaUsuario getCategoriaUsuario() {
+        return (asistente != null) ? asistente.getCategoriaUsuario() : null;
     }
 }
-

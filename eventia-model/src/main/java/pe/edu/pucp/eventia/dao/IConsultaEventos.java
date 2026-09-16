@@ -1,4 +1,4 @@
-﻿package pe.edu.pucp.eventia.dao;
+package pe.edu.pucp.eventia.dao;
 import pe.edu.pucp.eventia.model.*;
 import pe.edu.pucp.eventia.model.enums.*;
 import java.util.List;
