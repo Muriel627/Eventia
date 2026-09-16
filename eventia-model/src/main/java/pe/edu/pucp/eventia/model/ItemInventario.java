@@ -1,4 +1,6 @@
-package pe.edu.pucp.eventia.model;
+﻿package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 
 public class ItemInventario {
     private int idItem;

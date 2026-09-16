@@ -1,4 +1,6 @@
 ﻿package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 
 import pe.edu.pucp.eventia.service.GestorEspacios;
 import java.time.LocalDateTime;
@@ -25,3 +27,4 @@ public class ReporteOcupacionEspacios extends ReporteEstadistico {
         return (horasReservadas / horasDisponibles) * 100;
     }
 }
+

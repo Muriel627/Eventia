@@ -1,4 +1,6 @@
-package pe.edu.pucp.eventia.model.enums;
+﻿package pe.edu.pucp.eventia.model.enums;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 public enum TipoEspacio {
     SALON,
     LABORATORIO,
@@ -6,3 +8,4 @@ public enum TipoEspacio {
     AUDITORIO,
     AREA_VERDE
 }
+

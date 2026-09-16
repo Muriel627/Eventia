@@ -1,4 +1,6 @@
-package pe.edu.pucp.eventia.model;
+﻿package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 
 import pe.edu.pucp.eventia.model.enums.*;
 
@@ -232,7 +234,7 @@ public class Evento {
 
     public RegistroAprobacion avanzarASegundoPaso(Administrador adminEspacio) {
         if (!primerPasoFueAprobado()) {
-            throw new IllegalStateException("No se puede avanzar sin la aprobación de la autoridad.");
+            throw new IllegalStateException("No se puede avanzar sin la aprobaciÃ³n de la autoridad.");
         }
         RegistroAprobacion segundoPaso = new RegistroAprobacion(this, LocalDateTime.now(), true, TipoAprobacion.ADMINISTRADOR_ESPACIO);
         listaAprobaciones.add(segundoPaso);
@@ -256,3 +258,4 @@ public class Evento {
     }
 
 }
+
