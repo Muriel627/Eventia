@@ -1,8 +1,7 @@
-﻿package pe.edu.pucp.eventia.model;
-import pe.edu.pucp.eventia.model.*;
-import pe.edu.pucp.eventia.model.enums.*;
+package pe.edu.pucp.eventia.model;
+
+import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
-import pe.edu.pucp.eventia.model.enums.TipoUsuario;
 
 import java.util.ArrayList;
 
@@ -11,9 +10,9 @@ public class Autoridad extends Asistente {
 
     public Autoridad(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
                      String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
-                     TipoUsuario tipoUsuario) {
+                     CategoriaUsuario categoriaUsuario) {
         super(documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno, correoElectronico,
-                esActivo, tipoUsuario);
+                esActivo, categoriaUsuario);
         this.listaSolicitudes = new ArrayList<>();
     }
 

@@ -1,7 +1,7 @@
-﻿package pe.edu.pucp.eventia.model;
-import pe.edu.pucp.eventia.model.*;
-import pe.edu.pucp.eventia.model.enums.*;
+package pe.edu.pucp.eventia.model;
+
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoEspacio;
 
 import java.util.ArrayList;
 

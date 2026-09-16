@@ -1,7 +1,4 @@
-﻿package pe.edu.pucp.eventia.model;
-import pe.edu.pucp.eventia.model.*;
-import pe.edu.pucp.eventia.model.enums.*;
-
+package pe.edu.pucp.eventia.model;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 

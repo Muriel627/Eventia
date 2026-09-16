@@ -1,11 +1,9 @@
-﻿package pe.edu.pucp.eventia.model;
-import pe.edu.pucp.eventia.model.*;
-import pe.edu.pucp.eventia.model.enums.*;
+package pe.edu.pucp.eventia.model;
 
+import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoInscripcion;
-import pe.edu.pucp.eventia.model.enums.TipoUsuario;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -18,21 +16,22 @@ public class Asistente {
     private String apellidoMaterno;
     private String correoElectronico;
     private TipoEstado esActivo;
-    private TipoUsuario tipoUsuario;
+    private CategoriaUsuario categoriaUsuario;
     private Usuario cuentaLogin;
     private ArrayList<Inscripcion> listaInscripciones;
 
-    public Asistente(String documentoIdentidad, String codigoPUCP, String nombres,String apellidoPaterno,String apellidoMaterno,
-                   String correoElectronico,TipoEstado esActivo, TipoUsuario tipoUsuario){
-        this.documentoIdentidad=documentoIdentidad;
+    public Asistente(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
+                     String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
+                     CategoriaUsuario categoriaUsuario) {
+        this.documentoIdentidad = documentoIdentidad;
         this.codigoPUCP = codigoPUCP;
-        this.nombres=nombres;
-        this.apellidoPaterno=apellidoPaterno;
-        this.apellidoMaterno=apellidoMaterno;
-        this.correoElectronico=correoElectronico;
-        this.esActivo=esActivo;
-        this.tipoUsuario = tipoUsuario;
-        this.listaInscripciones=new ArrayList<>();
+        this.nombres = nombres;
+        this.apellidoPaterno = apellidoPaterno;
+        this.apellidoMaterno = apellidoMaterno;
+        this.correoElectronico = correoElectronico;
+        this.esActivo = esActivo;
+        this.categoriaUsuario = categoriaUsuario;
+        this.listaInscripciones = new ArrayList<>();
     }
 
     public String getDocumentoIdentidad() {
@@ -98,12 +97,12 @@ public class Asistente {
         return this;
     }
 
-    public TipoUsuario getTipoUsuario() {
-        return tipoUsuario;
+    public CategoriaUsuario getCategoriaUsuario() {
+        return categoriaUsuario;
     }
 
-    public Asistente setTipoUsuario(TipoUsuario tipoUsuario) {
-        this.tipoUsuario = tipoUsuario;
+    public Asistente setCategoriaUsuario(CategoriaUsuario categoriaUsuario) {
+        this.categoriaUsuario = categoriaUsuario;
         return this;
     }
 
@@ -117,7 +116,7 @@ public class Asistente {
     }
 
     public ArrayList<Inscripcion> getListaInscripciones() {
-        return listaInscripciones;
+        return new ArrayList<>(listaInscripciones);
     }
 
     private boolean yaInscritoEn(Evento evento) {
@@ -137,30 +136,28 @@ public class Asistente {
 
     public boolean inscribirseAEvento(Evento evento) {
         if (evento == null || evento.getTipoEstadoEvento() != TipoEstadoEvento.APROBADO) {
-            return false; // no se puede inscribir a un evento no aprobado
+            return false;
         }
         if (yaInscritoEn(evento)) {
             return false;
         }
-        Inscripcion nuevaInscripcion = new Inscripcion(new Date(), this,evento);
+        Inscripcion nuevaInscripcion = new Inscripcion(new Date(), this, evento);
         boolean registrado = evento.addInscripcion(nuevaInscripcion);
         if (registrado) {
             this.listaInscripciones.add(nuevaInscripcion);
         }
         return registrado;
     }
+
     public boolean cancelarInscripcion(Evento evento) {
         if (evento == null) {
             return false;
         }
         Inscripcion inscripcion = buscarInscripcionPor(evento);
         if (inscripcion == null) {
-            return false; // no estaba inscrito, nada que cancelar
+            return false;
         }
         inscripcion.setEstadoInscripcion(TipoEstadoInscripcion.CANCELADA);
         return true;
     }
-
-
 }
-

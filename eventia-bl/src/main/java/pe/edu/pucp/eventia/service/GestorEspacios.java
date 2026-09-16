@@ -1,4 +1,8 @@
 package pe.edu.pucp.eventia.service;
+import pe.edu.pucp.eventia.interfaces.IConsultaEspacios;
+import pe.edu.pucp.eventia.model.Espacio;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoEspacio;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 

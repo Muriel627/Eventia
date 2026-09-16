@@ -1,9 +1,10 @@
-﻿package pe.edu.pucp.eventia.model;
-import pe.edu.pucp.eventia.model.*;
-import pe.edu.pucp.eventia.model.enums.*;
-
-import pe.edu.pucp.eventia.model.enums.*;
-
+package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
+import pe.edu.pucp.eventia.model.enums.TipoEvento;
+import pe.edu.pucp.eventia.model.enums.TipoModalidad;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoInscripcion;
+import pe.edu.pucp.eventia.model.enums.TipoAprobacion;
+import pe.edu.pucp.eventia.model.enums.EstadoAprobacion;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.LocalDate;
