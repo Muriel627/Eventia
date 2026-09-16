@@ -1,9 +1,7 @@
-﻿package pe.edu.pucp.eventia.model;
-import pe.edu.pucp.eventia.model.*;
-import pe.edu.pucp.eventia.model.enums.*;
+package pe.edu.pucp.eventia.model;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
-import pe.edu.pucp.eventia.model.enums.TipoUsuario;
+import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
 
 import java.util.ArrayList;
 
@@ -16,10 +14,10 @@ public class Organizador extends Asistente{
     private String descripcion;
     public Organizador(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
                        String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
-                       TipoUsuario tipoUsuario, String cargo, int telefonoContacto,
+                       CategoriaUsuario categoriaUsuario, String cargo, int telefonoContacto,
                        String descripcion){
         super(documentoIdentidad,codigoPUCP,nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo,
-                tipoUsuario);
+                categoriaUsuario);
         this.cargo=cargo;
         this.telefonoContacto=telefonoContacto;
         this.descripcion=descripcion;
@@ -58,7 +56,7 @@ public class Organizador extends Asistente{
     }
 
     public boolean registrarEvento(Evento evento) {
-        if (!this.getTipoUsuario().isPuedeReservar()) {
+        if (!this.getCategoriaUsuario().isPuedeReservar()) {
             System.out.println("El tipo de Usuario no puede reservar");
             return false; // este tipo de organizador no puede solicitar espacios
         }
