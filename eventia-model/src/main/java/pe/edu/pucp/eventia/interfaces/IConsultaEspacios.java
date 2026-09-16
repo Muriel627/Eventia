@@ -1,5 +1,5 @@
 package pe.edu.pucp.eventia.interfaces;
-import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.Espacio;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
