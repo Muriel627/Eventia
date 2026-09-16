@@ -1,4 +1,6 @@
-package pe.edu.pucp.eventia.model;
+﻿package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 
 import java.util.ArrayList;
 
@@ -63,7 +65,7 @@ public class ActaDeSalida extends Acta {
     public String generarConstancia() {
         return "Acta de Salida #" + getIdActa()
                 + " | Evento: " + getEvento().getNombre()
-                + " | Hubo daños: " + huboDanios
+                + " | Hubo daÃ±os: " + huboDanios
                 + " | Conforme: " + verificarConformidadDevolucion();
     }
 }

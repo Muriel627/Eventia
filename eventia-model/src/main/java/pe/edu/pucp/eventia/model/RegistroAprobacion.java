@@ -1,4 +1,6 @@
-package pe.edu.pucp.eventia.model;
+﻿package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 
 import pe.edu.pucp.eventia.model.enums.EstadoAprobacion;
 import pe.edu.pucp.eventia.model.enums.TipoAprobacion;
@@ -94,7 +96,7 @@ public class RegistroAprobacion {
 
     public String obtenerDetalleDecision() {
         return switch (this.estadoAprobacion) {
-            case PENDIENTE -> "Aprobación pendiente desde " + fechaEmision;
+            case PENDIENTE -> "AprobaciÃ³n pendiente desde " + fechaEmision;
             case APROBADO -> "Aprobado el " + fechaRespuesta;
             case RECHAZADO -> "Rechazado el " + fechaRespuesta + ". Motivo: " + motivoRechazo;
         };
@@ -114,3 +116,4 @@ public class RegistroAprobacion {
     }
 
 }
+

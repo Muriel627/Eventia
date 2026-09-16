@@ -1,4 +1,6 @@
-package pe.edu.pucp.eventia.model.servicios;
+﻿package pe.edu.pucp.eventia.controller;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import pe.edu.pucp.eventia.model.Espacio;
@@ -20,7 +22,7 @@ public class GestorEspacios implements IConsultaEspacios {
             throw new Exception("El espacio no puede ser nulo.");
         }
         if (espacio.getNombre() == null || espacio.getNombre().trim().isEmpty()) {
-            throw new Exception("El nombre del espacio no puede estar vacío.");
+            throw new Exception("El nombre del espacio no puede estar vacÃ­o.");
         }
         if (espacio.getCapacidadMaxima() <= 0) {
             throw new Exception("El aforo debe ser mayor a 0.");
@@ -38,14 +40,14 @@ public class GestorEspacios implements IConsultaEspacios {
     public void darDeBajaEspacio(int idEspacio) throws Exception {
         Espacio espacio = obtenerEspacioPorId(idEspacio);
         if (espacio == null) {
-            throw new Exception("No existe ningún espacio con el ID: " + idEspacio);
+            throw new Exception("No existe ningÃºn espacio con el ID: " + idEspacio);
         }
         espacio.darDeBaja();
     }
 
     public void programarMantenimiento(int idEspacio, LocalDateTime inicio, LocalDateTime fin, String motivo) throws Exception {
         if (inicio == null || fin == null || inicio.isAfter(fin)) {
-            throw new Exception("Rango de fechas de mantenimiento inválido.");
+            throw new Exception("Rango de fechas de mantenimiento invÃ¡lido.");
         }
         if (motivo == null || motivo.trim().isEmpty()) {
             throw new Exception("Debe ingresar un motivo para el mantenimiento.");
@@ -90,7 +92,7 @@ public class GestorEspacios implements IConsultaEspacios {
     public ArrayList<Espacio> listarEspaciosDisponibles(LocalDateTime inicio, LocalDateTime fin) {
         ArrayList<Espacio> disponibles = new ArrayList<>();
         for (Espacio e : this.baseDatosEspacios) {
-            // Revisa que no esté dado de baja, ni en mantenimiento, ni con eventos
+            // Revisa que no estÃ© dado de baja, ni en mantenimiento, ni con eventos
             if (e.estaTotalmenteLibre(inicio, fin)) {
                 disponibles.add(e);
             }

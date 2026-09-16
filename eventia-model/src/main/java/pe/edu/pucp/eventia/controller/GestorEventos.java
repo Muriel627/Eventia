@@ -1,4 +1,4 @@
-package pe.edu.pucp.eventia.model.servicios;
+﻿package pe.edu.pucp.eventia.controller;
 import pe.edu.pucp.eventia.model.*;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
 
@@ -12,7 +12,7 @@ public class GestorEventos implements IConsultaEventos {
     }
 
 
-    // --- Registro con flujo de aprobación ---
+    // --- Registro con flujo de aprobaciÃ³n ---
     public boolean registrarEvento(Organizador organizador, Evento evento, Autoridad autoridad) {
         if (organizador == null || evento == null || autoridad == null) {
             return false;
@@ -55,7 +55,7 @@ public class GestorEventos implements IConsultaEventos {
         }
     }
 
-    // --- Inscripción: delega SIEMPRE a Asistente, nunca toca Evento directo ---
+    // --- InscripciÃ³n: delega SIEMPRE a Asistente, nunca toca Evento directo ---
     public boolean inscribirAsistente(Asistente asistente, String idEvento) {
         Evento evento = buscarEventoPorId(idEvento);
         return evento != null && asistente.inscribirseAEvento(evento);
@@ -86,15 +86,15 @@ public class GestorEventos implements IConsultaEventos {
     public void mostrarAsistentes(String identificadorEvento) {
         Evento evento = buscarEventoPorId(identificadorEvento);
         if (evento == null) {
-            System.out.println("Error: No se encontró ningún evento con ese identificador.");
+            System.out.println("Error: No se encontrÃ³ ningÃºn evento con ese identificador.");
             return;
         }
         System.out.println("=== ASISTENTES DEL EVENTO: " + identificadorEvento + " ===");
         if (evento.getListaInscritos().isEmpty()) {
-            System.out.println("Aún no hay asistentes inscritos en este evento.");
+            System.out.println("AÃºn no hay asistentes inscritos en este evento.");
         } else {
             for (Inscripcion i : evento.getListaInscritos()) {
-                System.out.println("- Inscripción #" + i.getIdInscripcion() +
+                System.out.println("- InscripciÃ³n #" + i.getIdInscripcion() +
                         " | Estado: " + i.getEstadoInscripcion());
             }
         }

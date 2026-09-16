@@ -1,4 +1,6 @@
-package pe.edu.pucp.eventia.model;
+﻿package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
 import pe.edu.pucp.eventia.model.enums.TipoUsuario;
@@ -61,7 +63,7 @@ public class Organizador extends Asistente{
             return false; // este tipo de organizador no puede solicitar espacios
         }
         listaEvento.add(evento);
-        System.out.println("Evento añadido correctamente!!");
+        System.out.println("Evento aÃ±adido correctamente!!");
         return true;
     }
 
@@ -77,7 +79,7 @@ public class Organizador extends Asistente{
         int totalResueltos = aprobados + rechazados + cancelados;
 
         if (totalResueltos == 0) {
-            return 0.0; // evita división por cero si aún no tiene eventos resueltos
+            return 0.0; // evita divisiÃ³n por cero si aÃºn no tiene eventos resueltos
         }
         return (double) aprobados / totalResueltos;
     }
@@ -93,3 +95,4 @@ public class Organizador extends Asistente{
     }
 
 }
+

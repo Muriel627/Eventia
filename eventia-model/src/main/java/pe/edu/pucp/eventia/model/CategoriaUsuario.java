@@ -1,4 +1,6 @@
 ﻿package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 
 public enum CategoriaUsuario {
     ALTAS_AUTORIDADES,
@@ -9,4 +11,5 @@ public enum CategoriaUsuario {
     PERSONAL_ADMINISTRATIVO,
     ESTUDIANTE
 }
+
 

@@ -1,4 +1,6 @@
-package pe.edu.pucp.eventia.model;
+﻿package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 
 import java.util.ArrayList;
 
@@ -38,7 +40,7 @@ public class ActaDeRecepcion extends Acta {
 
     @Override
     public String generarConstancia() {
-        return "Acta de Recepción #" + getIdActa()
+        return "Acta de RecepciÃ³n #" + getIdActa()
                 + " | Evento: " + getEvento().getNombre()
                 + " | Espacio: " + getEspacio().getNombre()
                 + " | Mobiliario completo: " + mobiliarioCompleto

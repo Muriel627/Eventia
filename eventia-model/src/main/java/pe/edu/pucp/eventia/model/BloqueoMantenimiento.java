@@ -1,4 +1,6 @@
-package pe.edu.pucp.eventia.model;
+﻿package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 import java.time.LocalDateTime;
 
 public class BloqueoMantenimiento {
@@ -82,3 +84,4 @@ public class BloqueoMantenimiento {
         this.estado = estado;
     }
 }
+

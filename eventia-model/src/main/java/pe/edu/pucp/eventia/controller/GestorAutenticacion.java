@@ -1,4 +1,6 @@
-﻿package pe.edu.pucp.eventia.service;
+﻿package pe.edu.pucp.eventia.controller;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 
 import pe.edu.pucp.eventia.model.Usuario;
 import pe.edu.pucp.eventia.model.TipoUsuario;
@@ -75,4 +77,5 @@ public class GestorAutenticacion {
         this.usuariosRegistrados.add(usuario);
     }
 }
+
 

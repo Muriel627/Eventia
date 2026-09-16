@@ -1,4 +1,6 @@
-package pe.edu.pucp.eventia.model;
+﻿package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 
 import java.time.LocalDateTime;
 import pe.edu.pucp.eventia.model.enums.TipoUsuario;
@@ -99,3 +101,4 @@ public class Usuario {
         this.fechaUltimaActividad = LocalDateTime.now();
     }
 }
+

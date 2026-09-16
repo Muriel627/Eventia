@@ -1,4 +1,6 @@
 ﻿package pe.edu.pucp.eventia.model;
+import pe.edu.pucp.eventia.model.*;
+import pe.edu.pucp.eventia.model.enums.*;
 
 import java.time.LocalDateTime;
 
@@ -62,3 +64,4 @@ public class RegistroAuditoria {
         return "Accion: " + accionRealizada + " en " + entidadAfectada + " por " + (usuario != null ? usuario.getIdUsuario() : "Desconocido");
     }
 }
+
