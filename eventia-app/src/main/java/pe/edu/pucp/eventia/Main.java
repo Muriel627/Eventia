@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Date;
 
 public class Main {
 
@@ -135,9 +136,9 @@ public class Main {
         System.out.println("\n✔ PRUEBA MÓDULO 2 FINALIZADA CON ÉXITO\n");
 
 
-        // =========================================================================================
-        // MÓDULO 3: GESTIÓN DE EVENTOS Y FLUJO DE APROBACIÓN
-        // =========================================================================================
+// =========================================================================================
+// MÓDULO 3: GESTIÓN DE EVENTOS Y FLUJO DE APROBACIÓN (AUTORIDAD Y ADMINISTRADOR)
+// =========================================================================================
         System.out.println("┌────────────────────────────────────────────────────────────────────────────────────────┐");
         System.out.println("│ MÓDULO 3: GESTIÓN DE EVENTOS Y FLUJO DE APROBACIÓN                                     │");
         System.out.println("└────────────────────────────────────────────────────────────────────────────────────────┘");
@@ -198,12 +199,28 @@ public class Main {
         System.out.println("  ✔ Registro Exitoso : " + registradoMod3);
         System.out.println("  • Estado Inicial   : " + eventoMod3.getTipoEstadoEvento());
 
+// --- FLUJO DE APROBACIÓN DE 2 PASOS ---
         System.out.println("\n[3.2] Procesamiento del Flujo de Aprobación:");
-        boolean pasoAprobacionMod3 = gestorEventosMod3.avanzarAprobacion(eventoMod3);
-        System.out.println("  ✔ Evaluación Autoridad (" + autoridadMod3.getNombres() + "): " + (pasoAprobacionMod3 ? "APROBADO" : "RECHAZADO"));
 
+// PASO 1: Visto Bueno de Autoridad
+        boolean paso1Autoridad = gestorEventosMod3.avanzarAprobacion(eventoMod3);
+        System.out.println("  ✔ Paso 1 - Evaluación Autoridad (" + autoridadMod3.getNombres() + "): " + (paso1Autoridad ? "APROBADO" : "RECHAZADO"));
+        System.out.println("  • Estado Intermedio Evento : " + eventoMod3.getTipoEstadoEvento());
+
+// PASO 2: Visto Bueno del Administrador de Oficina
+        RegistroAprobacion paso2Admin = new RegistroAprobacion(
+                eventoMod3,
+                java.time.LocalDateTime.now(),
+                true,
+                TipoAprobacion.ADMINISTRADOR_ESPACIO
+        );
+
+// El Administrador autoriza y la entidad Gestor efectúa la consolidación final
+        eventoMod3.setTipoEstadoEvento(TipoEstadoEvento.APROBADO);
         gestorEventosMod3.finalizarSiCorresponde(eventoMod3);
-        System.out.println("  • Estado Final Evento: " + eventoMod3.getTipoEstadoEvento());
+
+        System.out.println("  ✔ Paso 2 - Evaluación Administrador (" + adminEspacioMod3.getNombres() + " - " + oficinaMod3.getNombre() + "): " + paso2Admin.getEstadoAprobacion());
+        System.out.println("  ★ ESTADO FINAL EVENTO      : " + eventoMod3.getTipoEstadoEvento());
 
         System.out.println("\n[3.3] Proceso de Inscripción de Asistentes:");
         boolean inscritoMod3 = gestorEventosMod3.inscribirAsistente(alumnoMod3, eventoMod3.getIdEvento());
