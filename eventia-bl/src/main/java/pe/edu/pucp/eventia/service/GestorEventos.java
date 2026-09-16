@@ -1,4 +1,4 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.service;
 import java.util.ArrayList;
 
 public class GestorEventos implements IConsultaEventos {

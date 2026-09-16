@@ -1,6 +1,7 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+
 
 public class GestorEspacios implements IConsultaEspacios {
 
