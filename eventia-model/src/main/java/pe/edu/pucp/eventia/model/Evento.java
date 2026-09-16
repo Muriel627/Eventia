@@ -78,7 +78,7 @@ public class Evento {
     public TipoEvento getTipoEvento() {
         return tipoEvento;
     }
-
+    //ola
     public Evento setTipoEvento(TipoEvento tipoEvento) {
         this.tipoEvento = tipoEvento;
         return this;
