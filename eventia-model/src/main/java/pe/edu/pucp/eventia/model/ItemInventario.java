@@ -11,7 +11,7 @@ public class ItemInventario {
         this.idItem = idItem;
         this.nombre = nombre;
         this.cantidad = cantidad;
-        TipoEstadoRecurso.DISPONIBLE;
+        this.estado = TipoEstadoRecurso.DISPONIBLE;
     }
     public ItemInventario(int idItem, String nombre, int cantidad, TipoEstadoRecurso estado) {
         this.idItem = idItem;
