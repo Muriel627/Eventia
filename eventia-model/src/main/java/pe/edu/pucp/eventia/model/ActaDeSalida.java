@@ -13,14 +13,14 @@ public class ActaDeSalida extends Acta {
     public ActaDeSalida(String idActa, String estadoEspacio, Evento evento, Espacio espacio,
                         ArrayList<ItemInventario> inventarioFinal, String estadoEquipamientoFinal,
                         boolean huboDanios, String detalleDanios, ActaDeRecepcion actaRecepcion,
-                        int puntaje, boolesn vistado) {
+                        int puntaje, boolean vistado) {
         super(idActa, estadoEspacio, evento, espacio, inventarioFinal);
         this.estadoEquipamientoFinal = estadoEquipamientoFinal;
         this.huboDanios = huboDanios;
         this.detalleDanios = detalleDanios;
         this.actaRecepcion = actaRecepcion;
         setPuntaje(puntaje);
-        this.vistado = vistado
+        this.vistado = vistado;
     }
 
     public ActaDeSalida setPuntaje(int puntaje) {
