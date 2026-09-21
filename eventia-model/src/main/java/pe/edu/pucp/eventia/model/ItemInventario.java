@@ -1,15 +1,23 @@
 package pe.edu.pucp.eventia.model;
-
+import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
 
 public class ItemInventario {
     private int idItem;
     private String nombre;
     private int cantidad;
+    private TipoEstadoRecurso estado;
 
     public ItemInventario(int idItem, String nombre, int cantidad) {
         this.idItem = idItem;
         this.nombre = nombre;
         this.cantidad = cantidad;
+        TipoEstadoRecurso.DISPONIBLE;
+    }
+    public ItemInventario(int idItem, String nombre, int cantidad, TipoEstadoRecurso estado) {
+        this.idItem = idItem;
+        this.nombre = nombre;
+        this.cantidad = cantidad;
+        this.estado = estado;
     }
 
     public int getIdItem() {
@@ -36,6 +44,14 @@ public class ItemInventario {
 
     public ItemInventario setCantidad(int cantidad) {
         this.cantidad = cantidad;
+        return this;
+    }
+    public TipoEstadoRecurso getEstado() {
+        return estado;
+    }
+
+    public ItemInventario setEstado(TipoEstadoRecurso estado) {
+        this.estado = estado;
         return this;
     }
 }
