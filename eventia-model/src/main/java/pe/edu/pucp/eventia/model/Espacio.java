@@ -28,6 +28,7 @@ public class Espacio {
     }
     public Espacio(int idEspacio,String nombre,TipoEspacio tipoEspacio,Oficina oficinaResponsable,
                    String ubicacion,int capacidadMaxima){
+        this();
         this.idEspacio = idEspacio;
         this.nombre = nombre;
         this.tipoEspacio = tipoEspacio;
