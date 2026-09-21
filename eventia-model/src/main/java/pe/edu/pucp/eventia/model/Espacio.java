@@ -15,7 +15,6 @@ public class Espacio {
     private int capacidadMaxima;
     private Oficina oficinaResponsable;
     private ArrayList<ItemInventario> listaInventario;
-    private TipoEstadoEspacio estado;
     private ArrayList<Evento> eventosAgendados;
     private ArrayList<BloqueoMantenimiento> listaMantenimientos;
     private ArrayList<Acta> historialActas;
@@ -130,7 +129,7 @@ public class Espacio {
     }
 
     public boolean estaDisponible(LocalDate fecha, LocalTime horaInicio, LocalTime horaFin) {
-        if (this.estado == TipoEstadoEspacio.DE_BAJA) return false;
+        if (this.estado == TipoEstadoRecurso.DE_BAJA) return false;
 
         if (buscarEventoQueChoca(fecha, horaInicio, horaFin) != null) return false;
 
@@ -185,7 +184,7 @@ public class Espacio {
         return false;
     }
     public boolean estaTotalmenteLibre(LocalDateTime inicio, LocalDateTime fin) {
-        if (this.estado == TipoEstadoEspacio.DE_BAJA) {
+        if (this.estado == TipoEstadoRecurso.DE_BAJA) {
             return false;
         }
         if (estaEnMantenimiento(inicio, fin)) {
@@ -202,10 +201,10 @@ public class Espacio {
         return true;
     }
     public void habilitar() {
-        this.estado = TipoEstadoEspacio.DISPONIBLE;
+        this.estado = TipoEstadoRecurso.DISPONIBLE;
     }
     public void darDeBaja() {
-        this.estado = TipoEstadoEspacio.DE_BAJA;
+        this.estado = TipoEstadoRecurso.DE_BAJA;
     }
 }
 
