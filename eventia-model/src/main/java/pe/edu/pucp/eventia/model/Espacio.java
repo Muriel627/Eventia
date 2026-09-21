@@ -1,6 +1,6 @@
 package pe.edu.pucp.eventia.model;
 import pe.edu.pucp.eventia.model.enums.TipoEspacio;
-import pe.edu.pucp.eventia.model.enums.TipoEstadoEspacio;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
 
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -19,10 +19,13 @@ public class Espacio {
     private ArrayList<Evento> eventosAgendados;
     private ArrayList<BloqueoMantenimiento> listaMantenimientos;
     private ArrayList<Acta> historialActas;
+    private TipoEstadoRecurso estado;
     public Espacio(){
         this.listaInventario = new ArrayList<>();
         this.eventosAgendados = new ArrayList<>();
         this.listaMantenimientos = new ArrayList<>();
+        this.historialActas = new ArrayList<>();
+        this.estado = TipoEstadoRecurso.DISPONIBLE;
     }
     public Espacio(int idEspacio,String nombre,TipoEspacio tipoEspacio,Oficina oficinaResponsable,
                    String ubicacion,int capacidadMaxima){
@@ -32,11 +35,14 @@ public class Espacio {
         this.ubicacion = ubicacion;
         this.capacidadMaxima = capacidadMaxima;
         this.oficinaResponsable = oficinaResponsable;
-        this.historialActas=new ArrayList<>();
-        this.estado = TipoEstadoEspacio.DISPONIBLE;
-        this.listaInventario = new ArrayList<>();
-        this.eventosAgendados = new ArrayList<>();
-        this.listaMantenimientos = new ArrayList<>();
+        
+    }
+    public TipoEstadoRecurso getEstado() {
+        return estado;
+    }
+
+    public void setEstado(TipoEstadoRecurso estado) {
+        this.estado = estado;
     }
     public int getIdEspacio() {
         return idEspacio;
@@ -101,13 +107,7 @@ public class Espacio {
         this.listaInventario = listaInventario;
     }
 
-    public TipoEstadoEspacio getEstado() {
-        return estado;
-    }
-
-    public void setEstado(TipoEstadoEspacio estado) {
-        this.estado = estado;
-    }
+    
 
     public void setEventosAgendados(ArrayList<Evento> eventosAgendados) {
         this.eventosAgendados = eventosAgendados;
