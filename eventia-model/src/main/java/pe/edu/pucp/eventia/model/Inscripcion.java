@@ -10,12 +10,15 @@ public class Inscripcion {
     private TipoEstadoInscripcion estadoInscripcion;
     private Asistente asistente;
     private Evento evento;
+    private boolean asistioAlEvento;
+    
     public Inscripcion(Date fechaInscripcion,Asistente asistente,Evento evento){
         this.idInscripcion=contador;
         this.fechaInscripcion=fechaInscripcion;
         this.estadoInscripcion = TipoEstadoInscripcion.PENDIENTE;
         this.asistente = asistente;
         this.evento=evento;
+        this.asistioAlEvento = false;
         contador++;
     }
 
@@ -57,6 +60,19 @@ public class Inscripcion {
 
     public Evento getEvento() {
         return evento;
+    }
+    public boolean isAsistioAlEvento() {
+        return asistioAlEvento;
+    }
+
+    public Inscripcion setAsistioAlEvento(boolean asistioAlEvento) {
+        this.asistioAlEvento = asistioAlEvento;
+        return this;
+    }
+
+    // Método para marcar la asistencia en el evento
+    public void registrarAsistenciaEfectiva() {
+        this.asistioAlEvento = true;
     }
 }
 
