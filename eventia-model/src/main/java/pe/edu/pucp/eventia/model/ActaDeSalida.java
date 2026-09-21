@@ -7,21 +7,38 @@ public class ActaDeSalida extends Acta {
     private boolean huboDanios;
     private String detalleDanios;
     private ActaDeRecepcion actaRecepcion;
-
+    private int puntaje;        // Calificacion de 0 a 5 dada por el Admin
+    private boolean vistado;    // Visto bueno
+    
     public ActaDeSalida(String idActa, String estadoEspacio, Evento evento, Espacio espacio,
                         ArrayList<ItemInventario> inventarioFinal, String estadoEquipamientoFinal,
-                        boolean huboDanios, String detalleDanios, ActaDeRecepcion actaRecepcion) {
+                        boolean huboDanios, String detalleDanios, ActaDeRecepcion actaRecepcion,
+                        int puntaje, boolesn vistado) {
         super(idActa, estadoEspacio, evento, espacio, inventarioFinal);
         this.estadoEquipamientoFinal = estadoEquipamientoFinal;
         this.huboDanios = huboDanios;
         this.detalleDanios = detalleDanios;
         this.actaRecepcion = actaRecepcion;
+        setPuntaje(puntaje);
+        this.vistado = vistado
     }
 
+    public ActaDeSalida setPuntaje(int puntaje) {
+        
+        this.puntaje = puntaje;
+        return this;
+    }
     public String getEstadoEquipamientoFinal() {
         return estadoEquipamientoFinal;
     }
+    public boolean isVistado() {
+        return vistado;
+    }
 
+    public ActaDeSalida setVistado(boolean vistado) {
+        this.vistado = vistado;
+        return this;
+    }
     public boolean isHuboDanios() {
         return huboDanios;
     }
