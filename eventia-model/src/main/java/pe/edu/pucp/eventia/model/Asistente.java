@@ -17,7 +17,6 @@ public class Asistente {
     private String correoElectronico;
     private TipoEstado esActivo;
     private CategoriaUsuario categoriaUsuario;
-    private Usuario cuentaLogin;
     private ArrayList<Inscripcion> listaInscripciones;
 
     public Asistente(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
