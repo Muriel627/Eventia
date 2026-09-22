@@ -12,6 +12,8 @@ public class Organizador extends Asistente{
     private ArrayList<Evento>listaEvento;
     private int telefonoContacto;
     private String descripcion;
+    private boolean tieneOportunidad;
+    
     public Organizador(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
                        String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
                        CategoriaUsuario categoriaUsuario, String cargo, int telefonoContacto,
@@ -22,8 +24,17 @@ public class Organizador extends Asistente{
         this.telefonoContacto=telefonoContacto;
         this.descripcion=descripcion;
         this.listaEvento=new ArrayList<>();
+        this.rating = 5.0;
+        this.tieneOportunidad = true;
+    }
+    public boolean isTieneOportunidad() {
+        return tieneOportunidad;
     }
 
+    public Organizador setTieneOportunidad(boolean tieneOportunidad) {
+        this.tieneOportunidad = tieneOportunidad;
+        return this;
+    }
     public String getCargo() {
         return cargo;
     }
@@ -60,8 +71,13 @@ public class Organizador extends Asistente{
             System.out.println("El tipo de Usuario no puede reservar");
             return false; // este tipo de organizador no puede solicitar espacios
         }
+        if (!this.tieneOportunidad) {
+            System.out.println("El organizador no cuenta con el visto bueno (oportunidad) del administrador para reservar.");
+            return false;
+        }
+
         listaEvento.add(evento);
-        System.out.println("Evento aÃ±adido correctamente!!");
+        System.out.println("Evento añadido correctamente.");
         return true;
     }
 
@@ -70,16 +86,22 @@ public class Organizador extends Asistente{
     }
 
     public double calcularRating() {
-        int aprobados = contarEventosPorEstado(TipoEstadoEvento.APROBADO);
-        int rechazados = contarEventosPorEstado(TipoEstadoEvento.RECHAZADO);
-        int cancelados = contarEventosPorEstado(TipoEstadoEvento.CANCELADO);
+        double sumaPuntajes = 0.0;
+        int actasEvaluadas = 0;
 
-        int totalResueltos = aprobados + rechazados + cancelados;
-
-        if (totalResueltos == 0) {
-            return 0.0; // evita divisiÃ³n por cero si aÃºn no tiene eventos resueltos
+        for (Evento e : listaEvento) {
+            if (e != null && e.getActaSalida() != null) {
+                sumaPuntajes += e.getActaSalida().getPuntaje();
+                actasEvaluadas++;
+            }
         }
-        return (double) aprobados / totalResueltos;
+
+        if (actasEvaluadas == 0) {
+            return this.rating; // Mantiene el rating inicial (5.0) si aún no tiene actas de salida
+        }
+
+        this.rating = sumaPuntajes / actasEvaluadas;
+        return Math.round(this.rating * 100.0) / 100.0; // Redondea a 2 decimales
     }
 
     private int contarEventosPorEstado(TipoEstadoEvento estado) {
@@ -91,6 +113,14 @@ public class Organizador extends Asistente{
         }
         return contador;
     }
-
+    public void procesarResultadoActaSalida(ActaDeSalida actaSalida) {
+        if (actaSalida == null) return;
+        
+        // Se actualiza el vistado (si el admin le concede o retira la oportunidad)
+        this.tieneOportunidad = actaSalida.isVistado();
+        
+        // Se recalcula el rating con la nueva acta
+        calcularRating();
+    }
 }
 

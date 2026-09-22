@@ -1,6 +1,6 @@
 package pe.edu.pucp.eventia.model;
 import pe.edu.pucp.eventia.model.enums.TipoEspacio;
-import pe.edu.pucp.eventia.model.enums.TipoEstadoEspacio;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
 
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -15,28 +15,34 @@ public class Espacio {
     private int capacidadMaxima;
     private Oficina oficinaResponsable;
     private ArrayList<ItemInventario> listaInventario;
-    private TipoEstadoEspacio estado;
     private ArrayList<Evento> eventosAgendados;
     private ArrayList<BloqueoMantenimiento> listaMantenimientos;
     private ArrayList<Acta> historialActas;
+    private TipoEstadoRecurso estado;
     public Espacio(){
         this.listaInventario = new ArrayList<>();
         this.eventosAgendados = new ArrayList<>();
         this.listaMantenimientos = new ArrayList<>();
+        this.historialActas = new ArrayList<>();
+        this.estado = TipoEstadoRecurso.DISPONIBLE;
     }
     public Espacio(int idEspacio,String nombre,TipoEspacio tipoEspacio,Oficina oficinaResponsable,
                    String ubicacion,int capacidadMaxima){
+        this();
         this.idEspacio = idEspacio;
         this.nombre = nombre;
         this.tipoEspacio = tipoEspacio;
         this.ubicacion = ubicacion;
         this.capacidadMaxima = capacidadMaxima;
         this.oficinaResponsable = oficinaResponsable;
-        this.historialActas=new ArrayList<>();
-        this.estado = TipoEstadoEspacio.DISPONIBLE;
-        this.listaInventario = new ArrayList<>();
-        this.eventosAgendados = new ArrayList<>();
-        this.listaMantenimientos = new ArrayList<>();
+        
+    }
+    public TipoEstadoRecurso getEstado() {
+        return estado;
+    }
+
+    public void setEstado(TipoEstadoRecurso estado) {
+        this.estado = estado;
     }
     public int getIdEspacio() {
         return idEspacio;
@@ -101,13 +107,7 @@ public class Espacio {
         this.listaInventario = listaInventario;
     }
 
-    public TipoEstadoEspacio getEstado() {
-        return estado;
-    }
-
-    public void setEstado(TipoEstadoEspacio estado) {
-        this.estado = estado;
-    }
+    
 
     public void setEventosAgendados(ArrayList<Evento> eventosAgendados) {
         this.eventosAgendados = eventosAgendados;
@@ -130,7 +130,7 @@ public class Espacio {
     }
 
     public boolean estaDisponible(LocalDate fecha, LocalTime horaInicio, LocalTime horaFin) {
-        if (this.estado == TipoEstadoEspacio.DE_BAJA) return false;
+        if (this.estado == TipoEstadoRecurso.DE_BAJA) return false;
 
         if (buscarEventoQueChoca(fecha, horaInicio, horaFin) != null) return false;
 
@@ -185,7 +185,7 @@ public class Espacio {
         return false;
     }
     public boolean estaTotalmenteLibre(LocalDateTime inicio, LocalDateTime fin) {
-        if (this.estado == TipoEstadoEspacio.DE_BAJA) {
+        if (this.estado == TipoEstadoRecurso.DE_BAJA) {
             return false;
         }
         if (estaEnMantenimiento(inicio, fin)) {
@@ -202,10 +202,10 @@ public class Espacio {
         return true;
     }
     public void habilitar() {
-        this.estado = TipoEstadoEspacio.DISPONIBLE;
+        this.estado = TipoEstadoRecurso.DISPONIBLE;
     }
     public void darDeBaja() {
-        this.estado = TipoEstadoEspacio.DE_BAJA;
+        this.estado = TipoEstadoRecurso.DE_BAJA;
     }
 }
 

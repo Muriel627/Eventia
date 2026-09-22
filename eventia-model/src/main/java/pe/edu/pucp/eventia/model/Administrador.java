@@ -67,15 +67,26 @@ public class Administrador extends Asistente {
         return acta;
     }
 
+    
     public ActaDeSalida generarActaSalida(Evento evento, ArrayList<ItemInventario> inventarioFinal,
-                                          String estadoEquipamientoFinal, boolean huboDanios, String detalleDanios) {
+                                          String estadoEquipamientoFinal, boolean huboDanios, 
+                                          String detalleDanios, int puntaje, boolean vistado) {
         if (evento == null || evento.getActaRecepcion() == null) {
             return null;
         }
+
         String idActa = "ACT-SAL-" + evento.getIdEvento();
-        ActaDeSalida acta = new ActaDeSalida(idActa, "ENTREGADO", evento, evento.getEspacioEvento(),
-                inventarioFinal, estadoEquipamientoFinal, huboDanios, detalleDanios, evento.getActaRecepcion());
+        ActaDeSalida acta = new ActaDeSalida(idActa, "DEVOLUCION_FINAL", evento, evento.getEspacioEvento(),
+                inventarioFinal, estadoEquipamientoFinal, huboDanios, detalleDanios, 
+                evento.getActaRecepcion(), puntaje, vistado);
+
         evento.setActaSalida(acta);
+
+        // Si el evento tiene un organizador asignado, se actualiza su estado y rating segunel acta
+        if (evento.getOrganizador() != null) {
+            evento.getOrganizador().procesarResultadoActaSalida(acta);
+        }
+
         return acta;
     }
 }
