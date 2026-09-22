@@ -23,6 +23,12 @@
             <artifactId>eventia-model</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
+
+        <dependency>
+            <groupId>pe.edu.pucp.eventia</groupId>
+            <artifactId>eventia-dao</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
     </dependencies>
 
 
