@@ -1,6 +1,8 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.evento;
 
 import pe.edu.pucp.eventia.model.enums.TipoEstadoInscripcion;
+import pe.edu.pucp.eventia.model.usuario.Asistente;
+
 import java.util.Date;
 
 public class Inscripcion {

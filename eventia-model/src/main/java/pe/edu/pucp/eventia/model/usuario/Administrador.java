@@ -1,6 +1,12 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.usuario;
+import pe.edu.pucp.eventia.model.acta.ActaDeRecepcion;
+import pe.edu.pucp.eventia.model.acta.ActaDeSalida;
+import pe.edu.pucp.eventia.model.aprobacion.RegistroAprobacion;
 import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
+import pe.edu.pucp.eventia.model.espacio.ItemInventario;
+import pe.edu.pucp.eventia.model.espacio.Oficina;
+import pe.edu.pucp.eventia.model.evento.Evento;
 
 import java.util.ArrayList;
 
@@ -9,10 +15,10 @@ public class Administrador extends Asistente {
     private Oficina oficinaRelacionada;
     private ArrayList<RegistroAprobacion> listaSolcitudes;
 
-    public Administrador(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
+    public Administrador(int idAsistente,String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
                          String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
                          CategoriaUsuario categoriaUsuario, String cargo, Oficina oficinaRelacionada) {
-        super(documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno, correoElectronico,
+        super(idAsistente,documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno, correoElectronico,
                 esActivo, categoriaUsuario);
         this.cargo = cargo;
         this.oficinaRelacionada = oficinaRelacionada;
@@ -69,7 +75,7 @@ public class Administrador extends Asistente {
 
     
     public ActaDeSalida generarActaSalida(Evento evento, ArrayList<ItemInventario> inventarioFinal,
-                                          String estadoEquipamientoFinal, boolean huboDanios, 
+                                          String estadoEquipamientoFinal, boolean huboDanios,
                                           String detalleDanios, int puntaje, boolean vistado) {
         if (evento == null || evento.getActaRecepcion() == null) {
             return null;

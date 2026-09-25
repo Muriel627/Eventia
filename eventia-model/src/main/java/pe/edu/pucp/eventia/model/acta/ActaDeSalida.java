@@ -1,4 +1,8 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.acta;
+
+import pe.edu.pucp.eventia.model.espacio.Espacio;
+import pe.edu.pucp.eventia.model.espacio.ItemInventario;
+import pe.edu.pucp.eventia.model.evento.Evento;
 
 import java.util.ArrayList;
 
@@ -24,10 +28,14 @@ public class ActaDeSalida extends Acta {
     }
 
     public ActaDeSalida setPuntaje(int puntaje) {
-        
         this.puntaje = puntaje;
         return this;
     }
+
+    public int getPuntaje() {
+        return puntaje;
+    }
+
     public String getEstadoEquipamientoFinal() {
         return estadoEquipamientoFinal;
     }

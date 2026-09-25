@@ -1,7 +1,8 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.espacio;
 
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
-import pe.edu.pucp.eventia.model.enums.TipoEstadoEspacio;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
+import pe.edu.pucp.eventia.model.usuario.Administrador;
 
 import java.util.ArrayList;
 
@@ -28,6 +29,7 @@ public class Oficina {
         this.telefonoAnexo=telefonoAnexo;
         this.sitioWebUrl=sitioWebUrl;
         this.correoElectronico=correoElectronico;
+        this.tipoEstado=tipoEstado;
     }
 
     public int getIdOficina() {
@@ -113,7 +115,7 @@ public class Oficina {
     public ArrayList<Espacio> obtenerEspaciosDisponibles() {
         ArrayList<Espacio> disponibles = new ArrayList<>();
         for (Espacio e : this.listaEspacios) {
-            if (e.getEstado() == TipoEstadoEspacio.DISPONIBLE) {
+            if (e.getEstado() == TipoEstadoRecurso.DISPONIBLE) {
                 disponibles.add(e);
             }
         }

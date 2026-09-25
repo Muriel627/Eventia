@@ -1,10 +1,18 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.evento;
+import pe.edu.pucp.eventia.model.acta.ActaDeRecepcion;
+import pe.edu.pucp.eventia.model.acta.ActaDeSalida;
+import pe.edu.pucp.eventia.model.aprobacion.RegistroAprobacion;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
 import pe.edu.pucp.eventia.model.enums.TipoEvento;
 import pe.edu.pucp.eventia.model.enums.TipoModalidad;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoInscripcion;
 import pe.edu.pucp.eventia.model.enums.TipoAprobacion;
 import pe.edu.pucp.eventia.model.enums.EstadoAprobacion;
+import pe.edu.pucp.eventia.model.espacio.Espacio;
+import pe.edu.pucp.eventia.model.usuario.Administrador;
+import pe.edu.pucp.eventia.model.usuario.Autoridad;
+import pe.edu.pucp.eventia.model.usuario.Organizador;
+
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.LocalDate;
@@ -78,9 +86,18 @@ public class Evento {
     public TipoEvento getTipoEvento() {
         return tipoEvento;
     }
-    //ola
+
     public Evento setTipoEvento(TipoEvento tipoEvento) {
         this.tipoEvento = tipoEvento;
+        return this;
+    }
+
+    public List<String> getRequisitos() {
+        return requisitos;
+    }
+
+    public Evento setRequisitos(List<String> requisitos) {
+        this.requisitos = requisitos;
         return this;
     }
 
