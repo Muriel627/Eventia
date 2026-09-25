@@ -1,7 +1,9 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.aprobacion;
 
 import pe.edu.pucp.eventia.model.enums.EstadoAprobacion;
 import pe.edu.pucp.eventia.model.enums.TipoAprobacion;
+import pe.edu.pucp.eventia.model.evento.Evento;
+
 import java.time.LocalDateTime;
 
 public class RegistroAprobacion {
@@ -26,6 +28,10 @@ public class RegistroAprobacion {
         this.esObligatoria=esObligatoria;
         this.tipoAprobacion=tipoAprobacion;
         contador++;
+    }
+
+    public int getIdAprobacion() {
+        return idAprobacion;
     }
 
     public RegistroAprobacion setIdAprobacion(int idAprobacion) {

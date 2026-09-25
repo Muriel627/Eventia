@@ -1,11 +1,13 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.usuario;
+import pe.edu.pucp.eventia.model.acta.ActaDeSalida;
+import pe.edu.pucp.eventia.model.evento.Evento;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
 import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
 
 import java.util.ArrayList;
 
-public class Organizador extends Asistente{
+public class Organizador extends Asistente {
 
     private String cargo;
     private double rating;
@@ -14,11 +16,11 @@ public class Organizador extends Asistente{
     private String descripcion;
     private boolean tieneOportunidad;
     
-    public Organizador(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
+    public Organizador(int idAsistente,String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
                        String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
                        CategoriaUsuario categoriaUsuario, String cargo, int telefonoContacto,
                        String descripcion){
-        super(documentoIdentidad,codigoPUCP,nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo,
+        super(idAsistente,documentoIdentidad,codigoPUCP,nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo,
                 categoriaUsuario);
         this.cargo=cargo;
         this.telefonoContacto=telefonoContacto;

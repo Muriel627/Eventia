@@ -1,5 +1,7 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.notificacion;
 import pe.edu.pucp.eventia.model.enums.EstadoNotificacion;
+import pe.edu.pucp.eventia.model.evento.Evento;
+import pe.edu.pucp.eventia.model.usuario.Asistente;
 
 import java.time.LocalDateTime;
 

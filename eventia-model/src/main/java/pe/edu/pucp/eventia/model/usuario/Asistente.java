@@ -1,5 +1,7 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.usuario;
 
+import pe.edu.pucp.eventia.model.evento.Evento;
+import pe.edu.pucp.eventia.model.evento.Inscripcion;
 import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
@@ -9,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Date;
 
 public class Asistente {
+    private int idAsistente;
     private String documentoIdentidad;
     private String codigoPUCP;
     private String nombres;
@@ -19,9 +22,10 @@ public class Asistente {
     private CategoriaUsuario categoriaUsuario;
     private ArrayList<Inscripcion> listaInscripciones;
 
-    public Asistente(String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
+    public Asistente(int idAsistente,String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
                      String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
                      CategoriaUsuario categoriaUsuario) {
+        this.idAsistente=idAsistente;
         this.documentoIdentidad = documentoIdentidad;
         this.codigoPUCP = codigoPUCP;
         this.nombres = nombres;
@@ -31,6 +35,15 @@ public class Asistente {
         this.esActivo = esActivo;
         this.categoriaUsuario = categoriaUsuario;
         this.listaInscripciones = new ArrayList<>();
+    }
+
+    public int getIdAsistente() {
+        return idAsistente;
+    }
+
+    public Asistente setIdAsistente(int idAsistente) {
+        this.idAsistente = idAsistente;
+        return this;
     }
 
     public String getDocumentoIdentidad() {
@@ -105,14 +118,6 @@ public class Asistente {
         return this;
     }
 
-    public Usuario getCuentaLogin() {
-        return cuentaLogin;
-    }
-
-    public Asistente setCuentaLogin(Usuario cuentaLogin) {
-        this.cuentaLogin = cuentaLogin;
-        return this;
-    }
 
     public ArrayList<Inscripcion> getListaInscripciones() {
         return new ArrayList<>(listaInscripciones);

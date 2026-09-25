@@ -1,4 +1,8 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.acta;
+
+import pe.edu.pucp.eventia.model.espacio.Espacio;
+import pe.edu.pucp.eventia.model.espacio.ItemInventario;
+import pe.edu.pucp.eventia.model.evento.Evento;
 
 import java.util.ArrayList;
 

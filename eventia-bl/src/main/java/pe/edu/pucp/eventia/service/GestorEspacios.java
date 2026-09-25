@@ -1,7 +1,7 @@
 package pe.edu.pucp.eventia.service;
 import pe.edu.pucp.eventia.interfaces.IConsultaEspacios;
-import pe.edu.pucp.eventia.model.Espacio;
-import pe.edu.pucp.eventia.model.enums.TipoEstadoEspacio;
+import pe.edu.pucp.eventia.model.espacio.Espacio;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -33,7 +33,7 @@ public class GestorEspacios implements IConsultaEspacios {
             }
         }
 
-        espacio.setEstado(TipoEstadoEspacio.DISPONIBLE);
+        espacio.setEstado(TipoEstadoRecurso.DISPONIBLE);
         this.baseDatosEspacios.add(espacio);
     }
 

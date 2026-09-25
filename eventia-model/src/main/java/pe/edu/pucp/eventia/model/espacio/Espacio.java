@@ -1,6 +1,8 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.espacio;
+import pe.edu.pucp.eventia.model.acta.Acta;
 import pe.edu.pucp.eventia.model.enums.TipoEspacio;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
+import pe.edu.pucp.eventia.model.evento.Evento;
 
 import java.time.LocalTime;
 import java.util.ArrayList;

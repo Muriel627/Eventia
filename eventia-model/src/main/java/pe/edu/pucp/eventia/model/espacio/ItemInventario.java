@@ -1,4 +1,4 @@
-package pe.edu.pucp.eventia.model;
+package pe.edu.pucp.eventia.model.espacio;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
 
 public class ItemInventario {
