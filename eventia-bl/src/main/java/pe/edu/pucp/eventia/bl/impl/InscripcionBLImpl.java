@@ -7,7 +7,7 @@ import pe.edu.pucp.eventia.model.enums.TipoEstadoInscripcion;
 import pe.edu.pucp.eventia.model.evento.Evento;
 import pe.edu.pucp.eventia.model.evento.Inscripcion;
 import pe.edu.pucp.eventia.model.usuario.Asistente;
-import pe.edu.pucp.eventia.service.InscripcionBL;
+import pe.edu.pucp.eventia.bl.InscripcionBL;
 
 import java.util.Date;
 import java.util.List;

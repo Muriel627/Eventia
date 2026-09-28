@@ -2,12 +2,12 @@ package pe.edu.pucp.eventia.bl.impl;
 
 import pe.edu.pucp.eventia.dao.NotificacionDAO;
 import pe.edu.pucp.eventia.dao.impl.NotificacionDAOImpl;
-import pe.edu.pucp.eventia.exception.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.BusinessLogicException;
 import pe.edu.pucp.eventia.model.enums.EstadoNotificacion;
 import pe.edu.pucp.eventia.model.evento.Evento;
 import pe.edu.pucp.eventia.model.notificacion.Notificacion;
 import pe.edu.pucp.eventia.model.usuario.Asistente;
-import pe.edu.pucp.eventia.service.NotificacionBL;
+import pe.edu.pucp.eventia.bl.NotificacionBL;
 
 import java.time.LocalDateTime;
 import java.util.List;
