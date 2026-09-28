@@ -6,6 +6,11 @@ import pe.edu.pucp.eventia.model.usuario.Administrador;
 
 import java.util.ArrayList;
 
+/**
+ * Oficina de la PUCP dueña de espacios fisicos. Su administrador encargado
+ * da el segundo visto bueno de los eventos (RF-02, RF-08).
+ * En la BD la relacion con el administrador esta en ADMINISTRADOR.idOficina.
+ */
 public class Oficina {
     private int idOficina;
     private String nombre;
@@ -20,16 +25,17 @@ public class Oficina {
         this.listaEspacios = new ArrayList<>();
         this.tipoEstado = TipoEstado.ACTIVO;
     }
-    public Oficina(int idOficina,String nombre,Administrador encargadoAdministrador,String telefonoAnexo,String sitioWebUrl,
-                   String correoElectronico,TipoEstado tipoEstado){
+
+    public Oficina(int idOficina, String nombre, Administrador encargadoAdministrador, String telefonoAnexo,
+                   String sitioWebUrl, String correoElectronico, TipoEstado tipoEstado) {
         this();
-        this.idOficina=idOficina;
-        this.nombre=nombre;
-        this.encargadoAdministrador=encargadoAdministrador;
-        this.telefonoAnexo=telefonoAnexo;
-        this.sitioWebUrl=sitioWebUrl;
-        this.correoElectronico=correoElectronico;
-        this.tipoEstado=tipoEstado;
+        this.idOficina = idOficina;
+        this.nombre = nombre;
+        this.encargadoAdministrador = encargadoAdministrador;
+        this.telefonoAnexo = telefonoAnexo;
+        this.sitioWebUrl = sitioWebUrl;
+        this.correoElectronico = correoElectronico;
+        this.tipoEstado = tipoEstado;
     }
 
     public int getIdOficina() {
@@ -64,7 +70,7 @@ public class Oficina {
     }
 
     public Oficina setListaEspacios(ArrayList<Espacio> listaEspacios) {
-        this.listaEspacios = listaEspacios;
+        this.listaEspacios = (listaEspacios != null) ? listaEspacios : new ArrayList<>();
         return this;
     }
 
@@ -103,11 +109,23 @@ public class Oficina {
         this.tipoEstado = tipoEstado;
         return this;
     }
+
+    /** Agrega el espacio (sin duplicar por ID) y lo marca como perteneciente a esta oficina. */
     public void agregarEspacio(Espacio espacio) {
-        if (espacio != null) {
-            this.listaEspacios.add(espacio);
+        if (espacio == null) {
+            return;
         }
+        if (espacio.getIdEspacio() > 0) {
+            for (Espacio e : this.listaEspacios) {
+                if (e.getIdEspacio() == espacio.getIdEspacio()) {
+                    return;
+                }
+            }
+        }
+        this.listaEspacios.add(espacio);
+        espacio.setOficinaResponsable(this);
     }
+
     public void removerEspacio(int idEspacio) {
         this.listaEspacios.removeIf(e -> e.getIdEspacio() == idEspacio);
     }
@@ -121,8 +139,17 @@ public class Oficina {
         }
         return disponibles;
     }
+
     public int obtenerCantidadEspaciosDisponibles() {
         return obtenerEspaciosDisponibles().size();
+    }
+
+    public boolean estaActiva() {
+        return this.tipoEstado == TipoEstado.ACTIVO;
+    }
+
+    public boolean tieneAdministrador() {
+        return this.encargadoAdministrador != null;
     }
 
     public void habilitar() {
@@ -136,5 +163,10 @@ public class Oficina {
     public void removerAdministrador() {
         this.encargadoAdministrador = null;
     }
-}
 
+    @Override
+    public String toString() {
+        return "Oficina{id=" + idOficina + ", nombre='" + nombre + "', anexo=" + telefonoAnexo
+                + ", correo=" + correoElectronico + ", web=" + sitioWebUrl + ", estado=" + tipoEstado + "}";
+    }
+}
