@@ -9,15 +9,11 @@
     <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <modules>
-        <module>eventia-app</module>
-        <module>eventia-dbmanager</module>
-        <module>eventia-dao</module>
         <module>eventia-model</module>
-        <module>eventia-bl</module>
-        <module>eventia-app</module>
-        <module>eventia-dao</module>
         <module>eventia-DBManager</module>
         <module>eventia-dao</module>
+        <module>eventia-bl</module>
+        <module>eventia-app</module>
     </modules>
 
     <properties>

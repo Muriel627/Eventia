@@ -1,4 +1,5 @@
 package pe.edu.pucp.eventia.model.usuario;
+
 import pe.edu.pucp.eventia.model.acta.ActaDeSalida;
 import pe.edu.pucp.eventia.model.evento.Evento;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
@@ -11,24 +12,27 @@ public class Organizador extends Asistente {
 
     private String cargo;
     private double rating;
-    private ArrayList<Evento>listaEvento;
+    private ArrayList<Evento> listaEvento;
     private int telefonoContacto;
     private String descripcion;
     private boolean tieneOportunidad;
-    
-    public Organizador(int idAsistente,String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
-                       String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
-                       CategoriaUsuario categoriaUsuario, String cargo, int telefonoContacto,
-                       String descripcion){
-        super(idAsistente,documentoIdentidad,codigoPUCP,nombres,apellidoPaterno,apellidoMaterno,correoElectronico,esActivo,
+
+    public Organizador(int idAsistente, String documentoIdentidad, String codigoPUCP, String nombres,
+            String apellidoPaterno,
+            String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
+            CategoriaUsuario categoriaUsuario, String cargo, int telefonoContacto,
+            String descripcion) {
+        super(idAsistente, documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno, correoElectronico,
+                esActivo,
                 categoriaUsuario);
-        this.cargo=cargo;
-        this.telefonoContacto=telefonoContacto;
-        this.descripcion=descripcion;
-        this.listaEvento=new ArrayList<>();
+        this.cargo = cargo;
+        this.telefonoContacto = telefonoContacto;
+        this.descripcion = descripcion;
+        this.listaEvento = new ArrayList<>();
         this.rating = 5.0;
         this.tieneOportunidad = true;
     }
+
     public boolean isTieneOportunidad() {
         return tieneOportunidad;
     }
@@ -37,6 +41,7 @@ public class Organizador extends Asistente {
         this.tieneOportunidad = tieneOportunidad;
         return this;
     }
+
     public String getCargo() {
         return cargo;
     }
@@ -71,10 +76,11 @@ public class Organizador extends Asistente {
     public boolean registrarEvento(Evento evento) {
         if (!this.getCategoriaUsuario().isPuedeReservar()) {
             System.out.println("El tipo de Usuario no puede reservar");
-            return false; // este tipo de organizador no puede solicitar espacios
+            return false;
         }
         if (!this.tieneOportunidad) {
-            System.out.println("El organizador no cuenta con el visto bueno (oportunidad) del administrador para reservar.");
+            System.out.println(
+                    "El organizador no cuenta con el visto bueno (oportunidad) del administrador para reservar.");
             return false;
         }
 
@@ -99,11 +105,11 @@ public class Organizador extends Asistente {
         }
 
         if (actasEvaluadas == 0) {
-            return this.rating; // Mantiene el rating inicial (5.0) si aún no tiene actas de salida
+            return this.rating;
         }
 
         this.rating = sumaPuntajes / actasEvaluadas;
-        return Math.round(this.rating * 100.0) / 100.0; // Redondea a 2 decimales
+        return Math.round(this.rating * 100.0) / 100.0;
     }
 
     private int contarEventosPorEstado(TipoEstadoEvento estado) {
@@ -115,14 +121,13 @@ public class Organizador extends Asistente {
         }
         return contador;
     }
+
     public void procesarResultadoActaSalida(ActaDeSalida actaSalida) {
-        if (actaSalida == null) return;
-        
-        // Se actualiza el vistado (si el admin le concede o retira la oportunidad)
+        if (actaSalida == null)
+            return;
+
         this.tieneOportunidad = actaSalida.isVistado();
-        
-        // Se recalcula el rating con la nueva acta
+
         calcularRating();
     }
 }
-

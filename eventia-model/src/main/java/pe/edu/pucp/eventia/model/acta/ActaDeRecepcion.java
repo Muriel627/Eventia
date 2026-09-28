@@ -10,6 +10,12 @@ public class ActaDeRecepcion extends Acta {
     private boolean mobiliarioCompleto;
     private String observacionesEntrega;
 
+    public ActaDeRecepcion() {
+        super();
+        this.mobiliarioCompleto = true;
+        this.observacionesEntrega = "";
+    }
+
     public ActaDeRecepcion(String idActa, String estadoEspacio, Evento evento, Espacio espacio,
                            ArrayList<ItemInventario> inventarioInicial,
                            boolean mobiliarioCompleto, String observacionesEntrega) {

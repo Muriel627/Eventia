@@ -15,6 +15,12 @@ public abstract class Acta {
     private Espacio espacio;
     private ArrayList<ItemInventario> inventarioRegistrado;
 
+    protected Acta() {
+        this.fechaHoraRegistro = LocalDateTime.now();
+        this.observaciones = "";
+        this.inventarioRegistrado = new ArrayList<>();
+    }
+
     protected Acta(String idActa, String estadoEspacio, Evento evento, Espacio espacio,
                    ArrayList<ItemInventario> inventarioRegistrado) {
         this.idActa = idActa;
@@ -22,7 +28,7 @@ public abstract class Acta {
         this.fechaHoraRegistro = LocalDateTime.now();
         this.evento = evento;
         this.espacio = espacio;
-        this.inventarioRegistrado = inventarioRegistrado;
+        this.inventarioRegistrado = inventarioRegistrado != null ? inventarioRegistrado : new ArrayList<>();
         this.observaciones = "";
     }
 
@@ -60,8 +66,33 @@ public abstract class Acta {
         return espacio;
     }
 
+    public Acta setIdActa(String idActa) {
+        this.idActa = idActa;
+        return this;
+    }
+
+    public Acta setFechaHoraRegistro(LocalDateTime fechaHoraRegistro) {
+        this.fechaHoraRegistro = fechaHoraRegistro;
+        return this;
+    }
+
+    public Acta setEvento(Evento evento) {
+        this.evento = evento;
+        return this;
+    }
+
+    public Acta setEspacio(Espacio espacio) {
+        this.espacio = espacio;
+        return this;
+    }
+
+    public Acta setInventarioRegistrado(ArrayList<ItemInventario> inventarioRegistrado) {
+        this.inventarioRegistrado = inventarioRegistrado;
+        return this;
+    }
+
     public ArrayList<ItemInventario> getInventarioRegistrado() {
-        return new ArrayList<>(inventarioRegistrado);
+        return inventarioRegistrado != null ? new ArrayList<>(inventarioRegistrado) : new ArrayList<>();
     }
 
     public abstract String generarConstancia();
