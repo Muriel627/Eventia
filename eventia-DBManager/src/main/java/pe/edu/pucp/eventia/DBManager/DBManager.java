@@ -31,14 +31,19 @@ public class DBManager {
         return instancia;
     }
 
+    private static boolean errorMostrado = false;
+
     public Connection getConnection() {
         Connection connection = null;
-        String url = "jdbc:mysql://" + host + ":" + port + "/" + esquema;
+        String url = "jdbc:mysql://" + host + ":" + port + "/" + esquema + "?connectTimeout=800&socketTimeout=800";
 
         try {
             connection = DriverManager.getConnection(url, usuario, password);
         } catch (SQLException e) {
-            System.err.println("Error de conectividad JDBC:");
+            if (!errorMostrado) {
+                System.err.println("[DBManager] Conexión JDBC no disponible (" + host + ":" + port + "/" + esquema + "). Operando con repositorio en memoria.");
+                errorMostrado = true;
+            }
         }
         return connection;
     }
