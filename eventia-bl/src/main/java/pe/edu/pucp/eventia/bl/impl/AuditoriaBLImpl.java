@@ -1,0 +1,72 @@
+package pe.edu.pucp.eventia.bl.impl;
+
+import pe.edu.pucp.eventia.bl.AuditoriaBL;
+import pe.edu.pucp.eventia.dao.RegistroAuditoriaDAO;
+import pe.edu.pucp.eventia.dao.impl.RegistroAuditoriaDAOImpl;
+import pe.edu.pucp.eventia.model.Usuario;
+import pe.edu.pucp.eventia.model.auditoria.RegistroAuditoria;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+public class AuditoriaBLImpl implements AuditoriaBL {
+
+    private final RegistroAuditoriaDAO auditoriaDAO;
+
+    public AuditoriaBLImpl() {
+        this.auditoriaDAO = new RegistroAuditoriaDAOImpl();
+    }
+
+    public AuditoriaBLImpl(RegistroAuditoriaDAO auditoriaDAO) {
+        this.auditoriaDAO = auditoriaDAO;
+    }
+
+    @Override
+    public RegistroAuditoria registrarAuditoria(RegistroAuditoria auditoria) {
+        if (auditoria == null) return null;
+        if (auditoria.getFechaHora() == null) {
+            auditoria.setFechaHora(LocalDateTime.now());
+        }
+        return auditoriaDAO.save(auditoria);
+    }
+
+    @Override
+    public RegistroAuditoria registrarAccion(Usuario usuario, String accion, String entidad, int idEntidad, String estadoAnterior, String estadoNuevo, String motivo) {
+        RegistroAuditoria aud = new RegistroAuditoria(
+                0,
+                usuario,
+                accion,
+                entidad,
+                idEntidad,
+                estadoAnterior,
+                estadoNuevo,
+                motivo,
+                LocalDateTime.now()
+        );
+        return registrarAuditoria(aud);
+    }
+
+    @Override
+    public RegistroAuditoria registrarAccion(int idUsuario, String accion, String entidad, int idEntidad, String estadoAnterior, String estadoNuevo, String motivo) {
+        RegistroAuditoria aud = new RegistroAuditoria();
+        aud.setIdUsuario(idUsuario);
+        aud.setAccionRealizada(accion);
+        aud.setEntidadAfectada(entidad);
+        aud.setIdEntidadAfectada(idEntidad);
+        aud.setEstadoAnterior(estadoAnterior);
+        aud.setEstadoNuevo(estadoNuevo);
+        aud.setMotivo(motivo);
+        aud.setFechaHora(LocalDateTime.now());
+        return registrarAuditoria(aud);
+    }
+
+    @Override
+    public List<RegistroAuditoria> listarAuditorias() {
+        return auditoriaDAO.listarAuditorias();
+    }
+
+    @Override
+    public RegistroAuditoria obtenerPorId(int idRegistro) {
+        return auditoriaDAO.load(idRegistro);
+    }
+}

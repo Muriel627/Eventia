@@ -14,6 +14,15 @@ public class ActaDeSalida extends Acta {
     private int puntaje;        // Calificacion de 0 a 5 dada por el Admin
     private boolean vistado;    // Visto bueno
     
+    public ActaDeSalida() {
+        super();
+        this.estadoEquipamientoFinal = "BUENO";
+        this.huboDanios = false;
+        this.detalleDanios = "";
+        this.puntaje = 5;
+        this.vistado = true;
+    }
+
     public ActaDeSalida(String idActa, String estadoEspacio, Evento evento, Espacio espacio,
                         ArrayList<ItemInventario> inventarioFinal, String estadoEquipamientoFinal,
                         boolean huboDanios, String detalleDanios, ActaDeRecepcion actaRecepcion,
@@ -39,6 +48,12 @@ public class ActaDeSalida extends Acta {
     public String getEstadoEquipamientoFinal() {
         return estadoEquipamientoFinal;
     }
+
+    public ActaDeSalida setEstadoEquipamientoFinal(String estadoEquipamientoFinal) {
+        this.estadoEquipamientoFinal = estadoEquipamientoFinal;
+        return this;
+    }
+
     public boolean isVistado() {
         return vistado;
     }
@@ -47,16 +62,32 @@ public class ActaDeSalida extends Acta {
         this.vistado = vistado;
         return this;
     }
+
     public boolean isHuboDanios() {
         return huboDanios;
+    }
+
+    public ActaDeSalida setHuboDanios(boolean huboDanios) {
+        this.huboDanios = huboDanios;
+        return this;
     }
 
     public String getDetalleDanios() {
         return detalleDanios;
     }
 
+    public ActaDeSalida setDetalleDanios(String detalleDanios) {
+        this.detalleDanios = detalleDanios;
+        return this;
+    }
+
     public ActaDeRecepcion getActaRecepcion() {
         return actaRecepcion;
+    }
+
+    public ActaDeSalida setActaRecepcion(ActaDeRecepcion actaRecepcion) {
+        this.actaRecepcion = actaRecepcion;
+        return this;
     }
 
     public boolean verificarConformidadDevolucion() {
