@@ -4,7 +4,7 @@ import pe.edu.pucp.eventia.bl.AsistenteBL;
 import pe.edu.pucp.eventia.bl.AutoridadBL;
 import pe.edu.pucp.eventia.bl.BusinessLogicException;
 import pe.edu.pucp.eventia.dao.AutoridadDAO;
-import pe.edu.pucp.eventia.dao.AutoridadDAOImpl;
+import pe.edu.pucp.eventia.dao.impl.AutoridadDAOImpl;
 import pe.edu.pucp.eventia.model.usuario.Autoridad;
 
 import java.util.List;

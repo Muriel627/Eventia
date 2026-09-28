@@ -4,7 +4,7 @@ import pe.edu.pucp.eventia.bl.AsistenteBL;
 import pe.edu.pucp.eventia.bl.BusinessLogicException;
 import pe.edu.pucp.eventia.bl.OrganizadorBL;
 import pe.edu.pucp.eventia.dao.OrganizadorDAO;
-import pe.edu.pucp.eventia.dao.OrganizadorDAOImpl;
+import pe.edu.pucp.eventia.dao.impl.OrganizadorDAOImpl;
 import pe.edu.pucp.eventia.model.usuario.Organizador;
 
 import java.util.List;

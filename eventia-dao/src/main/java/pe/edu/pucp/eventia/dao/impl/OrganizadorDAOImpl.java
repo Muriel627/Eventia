@@ -1,6 +1,7 @@
-package pe.edu.pucp.eventia.dao;
+package pe.edu.pucp.eventia.dao.impl;
 
 import pe.edu.pucp.eventia.DBManager.DBManager;
+import pe.edu.pucp.eventia.dao.OrganizadorDAO;
 import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.usuario.Organizador;

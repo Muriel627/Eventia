@@ -3,7 +3,7 @@ package pe.edu.pucp.eventia.bl.impl;
 import pe.edu.pucp.eventia.bl.AsistenteBL;
 import pe.edu.pucp.eventia.bl.BusinessLogicException;
 import pe.edu.pucp.eventia.dao.AsistenteDAO;
-import pe.edu.pucp.eventia.dao.AsistenteDAOImpl;
+import pe.edu.pucp.eventia.dao.impl.AsistenteDAOImpl;
 import pe.edu.pucp.eventia.model.usuario.Asistente;
 
 import java.util.List;
