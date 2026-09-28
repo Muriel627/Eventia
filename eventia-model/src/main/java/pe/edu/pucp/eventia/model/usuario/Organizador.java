@@ -33,6 +33,11 @@ public class Organizador extends Asistente {
         this.tieneOportunidad = true;
     }
 
+    public Organizador() {
+        super();
+    }
+
+
     public boolean isTieneOportunidad() {
         return tieneOportunidad;
     }

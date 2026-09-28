@@ -63,6 +63,12 @@ public class Inscripcion {
     public Evento getEvento() {
         return evento;
     }
+
+    public Inscripcion setEvento(Evento evento) {
+        this.evento = evento;
+        return this;
+    }
+
     public boolean isAsistioAlEvento() {
         return asistioAlEvento;
     }
