@@ -22,9 +22,6 @@ public class Asistente {
     private CategoriaUsuario categoriaUsuario;
     private ArrayList<Inscripcion> listaInscripciones;
 
-    public Asistente(){
-
-    }
     public Asistente(int idAsistente,String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
                      String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
                      CategoriaUsuario categoriaUsuario) {
