@@ -1,4 +1,4 @@
-﻿package pe.edu.pucp.eventia;
+package pe.edu.pucp.eventia;
 
 import pe.edu.pucp.eventia.bl.ActaBL;
 import pe.edu.pucp.eventia.bl.AuditoriaBL;
@@ -30,10 +30,12 @@ public class Main {
     public static void main(String[] args) {
         imprimirEncabezadoGeneral();
 
+        // Instancia de las capas de Lógica de Negocio 
         ActaBL actaBL = new ActaBLImpl();
         RegistroAprobacionBL aprobacionBL = new RegistroAprobacionBLImpl();
         AuditoriaBL auditoriaBL = new AuditoriaBLImpl();
 
+        // PREPARACION DE ENTIDADES DE SOPORTE PARA EL FLUJO TRANSVERSAL
         Administrador adminEncargado = new Administrador(
                 1, "44556677", "20190010", "Sonia", "Alva", "Prado",
                 "sonia.alva@pucp.edu.pe", TipoEstado.ACTIVO, CategoriaUsuario.CARGOS_ADMINISTRATIVOS,
@@ -87,6 +89,7 @@ public class Main {
         System.out.println("│ FASE 1: EMISIÓN Y GESTIÓN DE SOLICITUDES DE APROBACIÓN (RegistroAprobacionBL)          │");
         System.out.println("└────────────────────────────────────────────────────────────────────────────────────────┘");
 
+        // 1.1 Registrar Aprobación (create)
         System.out.println("\n[1.1] Creación de Solicitud de Aprobación para el Evento:");
         RegistroAprobacion solicitudAprobacion = new RegistroAprobacion(
                 eventoPrincipal,
@@ -100,12 +103,14 @@ public class Main {
         System.out.println("  • Tipo Aprobación : " + aprobacionRegistrada.getTipoAprobacion());
         System.out.println("  • Estado Inicial  : " + aprobacionRegistrada.getEstadoAprobacion());
 
+        // 1.2 Listar Aprobaciones por Evento (read)
         System.out.println("\n[1.2] Consulta de Aprobaciones del Evento (sp_listar_aprobaciones_por_evento):");
         List<RegistroAprobacion> listaAprobaciones = aprobacionBL.listarPorEvento(eventoPrincipal.getIdEvento());
         for (RegistroAprobacion ra : listaAprobaciones) {
             System.out.println("  • Aprobación #" + ra.getIdAprobacion() + " | Estado: " + ra.getEstadoAprobacion() + " | Fecha: " + ra.getFechaEmision());
         }
 
+        // 1.3 Resolver Aprobación (update)
         System.out.println("\n[1.3] Actualización del Estado de Aprobación (sp_actualizar_estado_aprobacion):");
         boolean aprobada = aprobacionBL.aprobarSolicitud(aprobacionRegistrada.getIdAprobacion());
         System.out.println("  ✔ ¿Aprobación otorgada por el Administrador?: " + (aprobada ? "SÍ (APROBADO)" : "NO"));
@@ -119,6 +124,7 @@ public class Main {
         System.out.println("│ FASE 2: EMISIÓN DEL ACTA DE RECEPCIÓN (PRECONDICIÓN DE ESPACIO FÍSICO)                │");
         System.out.println("└────────────────────────────────────────────────────────────────────────────────────────┘");
 
+        // 2.1 Registrar Acta de Recepción (create)
         ActaDeRecepcion actaRecepcion = new ActaDeRecepcion(
                 "ACT-REC-2026-001",
                 "OPERATIVO Y LIMPIO",
@@ -134,6 +140,7 @@ public class Main {
         System.out.println("  • Equipos Inventario  : " + recGuardada.getInventarioRegistrado().size() + " ítems asignados");
         System.out.println("  • Observaciones       : " + recGuardada.getObservacionesEntrega());
 
+        // 2.2 Consultar Acta de Recepción (READ - sp_obtener_acta_recepcion_por_evento)
         ActaDeRecepcion recConsultada = actaBL.obtenerActaRecepcionPorEvento(eventoPrincipal.getIdEvento());
         System.out.println("  ✔ Verificación de Acta de Recepción por Evento: " + (recConsultada != null ? recConsultada.generarConstancia() : "No encontrada"));
 
@@ -141,6 +148,7 @@ public class Main {
         System.out.println("│ FASE 3: FLUJO CRUD COMPLETO DE LA ENTIDAD ASIGNADA (ActaDeSalida)                     │");
         System.out.println("└────────────────────────────────────────────────────────────────────────────────────────┘");
 
+        // 3.1 CREATE: Validación de Puntaje 0-5 y Actualización de Oportunidad
         System.out.println("\n[3.1.A] Prueba de Validación de Negocio: Puntaje fuera de rango [0-5]");
         try {
             ActaDeSalida actaInvalida = new ActaDeSalida(
@@ -194,6 +202,7 @@ public class Main {
         System.out.println("      - ¿Tiene oportunidad tras Acta Salida? : " + organizadorLider.isTieneOportunidad() + " (BLOQUEADO POR DAÑOS)");
         System.out.println("      - Rating recalculado del organizador   : " + organizadorLider.getRating() + " ⭐");
 
+        // 3.2 READ: Obtener Acta de Salida por Evento y por ID
         System.out.println("\n[3.2] Consulta de Acta de Salida (READ - sp_obtener_acta_salida_por_evento):");
         ActaDeSalida salidaConsultada = actaBL.obtenerActaSalidaPorEvento(eventoPrincipal.getIdEvento());
         if (salidaConsultada != null) {
@@ -203,6 +212,7 @@ public class Main {
             System.out.println("  • Conformidad de Devolución   : " + (salidaConsultada.verificarConformidadDevolucion() ? "CONFORME" : "NO CONFORME"));
         }
 
+        // 3.3 UPDATE: Reparación de Daños, Calificación 5/5 y Concesión de Oportunidad
         System.out.println("\n[3.3] Modificación y Conformidad de Acta de Salida (UPDATE - sp_actualizar_acta_salida):");
         System.out.println("  -> El organizador subsanó el daño del micrófono y se procede a cerrar el acta con conformidad.");
         salidaConsultada.setHuboDanios(false);
@@ -223,6 +233,7 @@ public class Main {
         System.out.println("      - ¿Tiene oportunidad para futuras reservas? : " + organizadorLider.isTieneOportunidad() + " (HABILITADO)");
         System.out.println("      - Rating actualizado del organizador        : " + organizadorLider.getRating() + " ⭐");
 
+    
         System.out.println("\n[3.4] Eliminación Lógica de Prueba del Acta (DELETE - sp_eliminar_acta_salida):");
         boolean eliminada = actaBL.eliminarActaSalida("ACT-SAL-2026-001");
         System.out.println("  ✔ ¿Acta de Salida dada de baja en persistencia?: " + (eliminada ? "SÍ (DESACTIVADA)" : "NO"));
