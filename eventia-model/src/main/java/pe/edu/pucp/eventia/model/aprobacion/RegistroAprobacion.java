@@ -17,6 +17,26 @@ public class RegistroAprobacion {
     private Evento eventoRelacionado;
     private TipoAprobacion tipoAprobacion;
 
+    public RegistroAprobacion() {
+        this.estadoAprobacion = EstadoAprobacion.PENDIENTE;
+        this.fechaEmision = LocalDateTime.now();
+        this.esObligatoria = true;
+        this.tipoAprobacion = TipoAprobacion.ADMINISTRADOR_ESPACIO;
+    }
+
+    public RegistroAprobacion(int idAprobacion, Evento eventoRelacionado, LocalDateTime fechaEmision,
+                              LocalDateTime fechaRespuesta, String motivoRechazo, EstadoAprobacion estadoAprobacion,
+                              Boolean esObligatoria, TipoAprobacion tipoAprobacion) {
+        this.idAprobacion = idAprobacion;
+        this.eventoRelacionado = eventoRelacionado;
+        this.fechaEmision = fechaEmision;
+        this.fechaRespuesta = fechaRespuesta;
+        this.motivoRechazo = motivoRechazo;
+        this.estadoAprobacion = estadoAprobacion;
+        this.esObligatoria = esObligatoria;
+        this.tipoAprobacion = tipoAprobacion;
+    }
+
     public RegistroAprobacion(Evento eventoRelacionado, LocalDateTime fechaEmision,
                               Boolean esObligatoria,TipoAprobacion tipoAprobacion){
         this.idAprobacion=contador;
@@ -117,6 +137,26 @@ public class RegistroAprobacion {
 
     public TipoAprobacion getTipoAprobacion() {
         return tipoAprobacion;
+    }
+
+    public RegistroAprobacion setFechaRespuesta(LocalDateTime fechaRespuesta) {
+        this.fechaRespuesta = fechaRespuesta;
+        return this;
+    }
+
+    public RegistroAprobacion setMotivoRechazo(String motivoRechazo) {
+        this.motivoRechazo = motivoRechazo;
+        return this;
+    }
+
+    public RegistroAprobacion setEstadoAprobacion(EstadoAprobacion estadoAprobacion) {
+        this.estadoAprobacion = estadoAprobacion;
+        return this;
+    }
+
+    public RegistroAprobacion setTipoAprobacion(TipoAprobacion tipoAprobacion) {
+        this.tipoAprobacion = tipoAprobacion;
+        return this;
     }
 
 }
