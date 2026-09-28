@@ -10,7 +10,7 @@
     <packaging>pom</packaging>
     <modules>
         <module>eventia-app</module>
-        <module>eventia-dbmanager</module>
+        <module>eventia-DBManager</module>
         <module>eventia-dao</module>
         <module>eventia-model</module>
         <module>eventia-bl</module>

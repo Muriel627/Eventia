@@ -29,6 +29,11 @@ public class Organizador extends Asistente {
         this.rating = 5.0;
         this.tieneOportunidad = true;
     }
+
+    public Organizador() {
+        super();
+    }
+
     public boolean isTieneOportunidad() {
         return tieneOportunidad;
     }
