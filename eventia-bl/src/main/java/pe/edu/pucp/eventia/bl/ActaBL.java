@@ -6,12 +6,12 @@ import pe.edu.pucp.eventia.model.acta.ActaDeSalida;
 import java.util.List;
 
 public interface ActaBL {
-    // --- Operaciones Acta de Recepción ---
+    //Operaciones acta de recepcion
     ActaDeRecepcion registrarActaRecepcion(ActaDeRecepcion acta);
     ActaDeRecepcion obtenerActaRecepcionPorEvento(String idEvento);
     ActaDeRecepcion obtenerActaRecepcionPorId(String idActa);
 
-    // --- Operaciones Acta de Salida ---
+    //Operaciones acta de salida
     ActaDeSalida registrarActaSalida(ActaDeSalida acta);
     ActaDeSalida actualizarActaSalida(ActaDeSalida acta);
     boolean eliminarActaSalida(String idActa);
@@ -19,7 +19,7 @@ public interface ActaBL {
     ActaDeSalida obtenerActaSalidaPorId(String idActa);
     List<ActaDeSalida> listarActasSalida();
 
-    // --- Reglas de Negocio ---
+    //Reglas de negocio
     boolean validarPuntajeSalida(int puntaje);
     void actualizarOportunidadOrganizador(ActaDeSalida acta);
 }

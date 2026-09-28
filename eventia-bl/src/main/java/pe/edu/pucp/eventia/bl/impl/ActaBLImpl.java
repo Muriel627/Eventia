@@ -32,9 +32,7 @@ public class ActaBLImpl implements ActaBL {
         this.auditoriaBL = auditoriaBL;
     }
 
-    // =========================================================================================
     // ACTA DE RECEPCIÓN
-    // =========================================================================================
 
     @Override
     public ActaDeRecepcion registrarActaRecepcion(ActaDeRecepcion acta) {
@@ -78,9 +76,7 @@ public class ActaBLImpl implements ActaBL {
         return actaRecepcionDAO.load(idActa);
     }
 
-    // =========================================================================================
     // ACTA DE SALIDA
-    // =========================================================================================
 
     @Override
     public ActaDeSalida registrarActaSalida(ActaDeSalida acta) {
@@ -91,7 +87,7 @@ public class ActaBLImpl implements ActaBL {
             throw new IllegalArgumentException("El código del acta de salida es requerido.");
         }
 
-        // 1. REGLA DE NEGOCIO: Valida puntaje de salida 0-5
+        // REGLA DE NEGOCIO - Valida puntaje de salida 0-5
         if (!validarPuntajeSalida(acta.getPuntaje())) {
             throw new IllegalArgumentException("Error de validación: El puntaje de salida debe estar entre 0 y 5. Valor recibido: " + acta.getPuntaje());
         }
@@ -100,7 +96,7 @@ public class ActaBLImpl implements ActaBL {
             acta.setFechaHoraRegistro(LocalDateTime.now());
         }
 
-        // 2. REGLA DE NEGOCIO: Actualiza oportunidad del organizador
+        // REGLA DE NEGOCIO - Actualiza oportunidad del organizador
         actualizarOportunidadOrganizador(acta);
 
         // Guardar en la capa de persistencia
@@ -190,9 +186,7 @@ public class ActaBLImpl implements ActaBL {
         return actaSalidaDAO.listAll();
     }
 
-    // =========================================================================================
     // VALIDACIONES Y REGLAS DE NEGOCIO
-    // =========================================================================================
 
     @Override
     public boolean validarPuntajeSalida(int puntaje) {
