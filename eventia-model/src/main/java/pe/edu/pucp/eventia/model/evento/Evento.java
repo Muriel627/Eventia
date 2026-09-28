@@ -56,6 +56,19 @@ public class Evento {
         this.listaInscritos = new ArrayList<>();
         this.listaAprobaciones= new ArrayList<>();
     }
+
+    /**
+     * Constructor "shell": crea un Evento solo con su ID.
+     * Usado por DAOs de otras entidades (ej. InscripcionDAOImpl) para
+     * reconstruir referencias sin necesitar el EventoDAO completo.
+     * La capa BL debe rehidratar el objeto completo cuando se requiera.
+     */
+    public Evento(String idEvento) {
+        this.idEvento = idEvento;
+        this.listaInscritos = new ArrayList<>();
+        this.listaAprobaciones = new ArrayList<>();
+    }
+
     public String getIdEvento() {
         return idEvento;
     }

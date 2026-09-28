@@ -37,6 +37,17 @@ public class Asistente {
         this.listaInscripciones = new ArrayList<>();
     }
 
+    /**
+     * Constructor "shell": crea un Asistente solo con su ID.
+     * Usado por DAOs de otras entidades (ej. InscripcionDAOImpl) para
+     * reconstruir referencias sin necesitar el AsistenteDAO completo.
+     * La capa BL debe rehidratar el objeto completo cuando se requiera.
+     */
+    public Asistente(int idAsistente) {
+        this.idAsistente = idAsistente;
+        this.listaInscripciones = new ArrayList<>();
+    }
+
     public int getIdAsistente() {
         return idAsistente;
     }
