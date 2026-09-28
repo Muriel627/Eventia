@@ -1,4 +1,4 @@
-package pe.edu.pucp.eventia.service;
+package pe.edu.pucp.eventia.bl;
 
 
 import pe.edu.pucp.eventia.model.evento.Evento;

@@ -1,4 +1,4 @@
-package pe.edu.pucp.eventia.dao.Impl;
+package pe.edu.pucp.eventia.dao.impl;
 
 import pe.edu.pucp.eventia.DBManager.DBManager;
 import pe.edu.pucp.eventia.dao.EventoDAO;

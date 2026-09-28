@@ -1,9 +1,9 @@
-package pe.edu.pucp.eventia.service.Impl;
+package pe.edu.pucp.eventia.bl.impl;
 
-import pe.edu.pucp.eventia.service.EventoBL;
-import pe.edu.pucp.eventia.service.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.EventoBL;
+import pe.edu.pucp.eventia.bl.BusinessLogicException;
 import pe.edu.pucp.eventia.dao.EventoDAO;
-import pe.edu.pucp.eventia.dao.Impl.EventoDAOImpl;
+import pe.edu.pucp.eventia.dao.impl.EventoDAOImpl;
 import pe.edu.pucp.eventia.model.evento.Evento;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
 

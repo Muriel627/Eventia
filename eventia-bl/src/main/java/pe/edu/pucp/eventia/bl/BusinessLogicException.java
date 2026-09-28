@@ -1,4 +1,4 @@
-package pe.edu.pucp.eventia.service;
+package pe.edu.pucp.eventia.bl;
 
 public class BusinessLogicException extends Exception {
 
