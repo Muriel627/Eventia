@@ -1,7 +1,8 @@
 package pe.edu.pucp.eventia.service;
 
-import pe.edu.pucp.eventia.model.Usuario;
+
 import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
+import pe.edu.pucp.eventia.model.usuario.Usuario;
 
 import java.util.ArrayList;
 

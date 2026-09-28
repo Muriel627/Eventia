@@ -22,6 +22,10 @@ public class Asistente {
     private CategoriaUsuario categoriaUsuario;
     private ArrayList<Inscripcion> listaInscripciones;
 
+    public Asistente(){
+
+    }
+
     public Asistente(int idAsistente,String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
                      String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
                      CategoriaUsuario categoriaUsuario) {
@@ -34,6 +38,17 @@ public class Asistente {
         this.correoElectronico = correoElectronico;
         this.esActivo = esActivo;
         this.categoriaUsuario = categoriaUsuario;
+        this.listaInscripciones = new ArrayList<>();
+    }
+
+    /**
+     * Constructor "shell": crea un Asistente solo con su ID.
+     * Usado por DAOs de otras entidades (ej. InscripcionDAOImpl) para
+     * reconstruir referencias sin necesitar el AsistenteDAO completo.
+     * La capa BL debe rehidratar el objeto completo cuando se requiera.
+     */
+    public Asistente(int idAsistente) {
+        this.idAsistente = idAsistente;
         this.listaInscripciones = new ArrayList<>();
     }
 
