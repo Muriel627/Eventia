@@ -17,7 +17,7 @@ public class ItemInventarioDAOImpl implements ItemInventarioDAO {
     }
 
     public ItemInventario save(ItemInventario item, int idEspacio) {
-        String sql = "{call sp_insertar_item_inventario(?, ?, ?, ?, ?)}";
+        String sql = "{call sp_insertar_item_inventario(?, ?, ?, ?)}";
         try (Connection con = DBManager.getInstance().getConnection();
              CallableStatement cs = con.prepareCall(sql)) {
             
@@ -25,7 +25,6 @@ public class ItemInventarioDAOImpl implements ItemInventarioDAO {
             cs.setInt(2, idEspacio);
             cs.setString(3, item.getNombre());
             cs.setInt(4, item.getCantidad());
-            cs.setString(5, item.getEstado() != null ? item.getEstado().name() : null);
             
             cs.executeUpdate();
             item.setIdItem(cs.getInt(1));
@@ -37,14 +36,13 @@ public class ItemInventarioDAOImpl implements ItemInventarioDAO {
 
     @Override
     public ItemInventario update(ItemInventario item) {
-        String sql = "{call sp_modificar_item_inventario(?, ?, ?, ?)}";
+        String sql = "{call sp_modificar_item_inventario(?, ?, ?)}";
         try (Connection con = DBManager.getInstance().getConnection();
              CallableStatement cs = con.prepareCall(sql)) {
             
             cs.setInt(1, item.getIdItem());
             cs.setString(2, item.getNombre());
             cs.setInt(3, item.getCantidad());
-            cs.setString(4, item.getEstado() != null ? item.getEstado().name() : null);
             
             cs.executeUpdate();
         } catch (SQLException ex) {
@@ -99,13 +97,10 @@ public class ItemInventarioDAOImpl implements ItemInventarioDAO {
 
     private ItemInventario mapRow(ResultSet rs) throws SQLException {
         ItemInventario item = new ItemInventario(
-            rs.getInt("id_item"),
+            rs.getInt("idItem"),
             rs.getString("nombre"),
             rs.getInt("cantidad")
         );
-        if (rs.getString("estado") != null) {
-            item.setEstado(TipoEstadoRecurso.valueOf(rs.getString("estado")));
-        }
         return item;
     }
 }

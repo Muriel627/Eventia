@@ -2,127 +2,146 @@ DELIMITER $$
 
 -- Espacio
 CREATE PROCEDURE sp_insertar_espacio(
-    OUT p_id_espacio INT,
+    OUT p_idEspacio INT,
     IN p_nombre VARCHAR(100),
-    IN p_tipo_espacio VARCHAR(50),
-    IN p_ubicacion VARCHAR(255),
-    IN p_capacidad_maxima INT,
-    IN p_oficina_responsable_id INT,
+    IN p_tipoEspacio VARCHAR(50),
+    IN p_ubicacion VARCHAR(150),
+    IN p_capacidadMaxima INT,
+    IN p_idOficina INT,
     IN p_estado VARCHAR(50)
 )
 BEGIN
-    INSERT INTO espacio (nombre, tipo_espacio, ubicacion, capacidad_maxima, oficina_responsable_id, estado)
-    VALUES (p_nombre, p_tipo_espacio, p_ubicacion, p_capacidad_maxima, p_oficina_responsable_id, p_estado);
-    SET p_id_espacio = LAST_INSERT_ID();
+    INSERT INTO ESPACIO (nombre, tipoEspacio, ubicacion, capacidadMaxima, idOficina, estado)
+    VALUES (p_nombre, p_tipoEspacio, p_ubicacion, p_capacidadMaxima, p_idOficina, p_estado);
+    SET p_idEspacio = LAST_INSERT_ID();
 END$$
 
 CREATE PROCEDURE sp_modificar_espacio(
-    IN p_id_espacio INT,
+    IN p_idEspacio INT,
     IN p_nombre VARCHAR(100),
-    IN p_tipo_espacio VARCHAR(50),
-    IN p_ubicacion VARCHAR(255),
-    IN p_capacidad_maxima INT,
-    IN p_oficina_responsable_id INT,
+    IN p_tipoEspacio VARCHAR(50),
+    IN p_ubicacion VARCHAR(150),
+    IN p_capacidadMaxima INT,
+    IN p_idOficina INT,
     IN p_estado VARCHAR(50)
 )
 BEGIN
-    UPDATE espacio
+    UPDATE ESPACIO
     SET nombre = p_nombre,
-        tipo_espacio = p_tipo_espacio,
+        tipoEspacio = p_tipoEspacio,
         ubicacion = p_ubicacion,
-        capacidad_maxima = p_capacidad_maxima,
-        oficina_responsable_id = p_oficina_responsable_id,
+        capacidadMaxima = p_capacidadMaxima,
+        idOficina = p_idOficina,
         estado = p_estado
-    WHERE id_espacio = p_id_espacio;
+    WHERE idEspacio = p_idEspacio;
 END$$
 
 CREATE PROCEDURE sp_eliminar_espacio(
-    IN p_id_espacio INT
+    IN p_idEspacio INT
 )
 BEGIN
     -- Logical delete assuming 'DE_BAJA'
-    UPDATE espacio SET estado = 'DE_BAJA' WHERE id_espacio = p_id_espacio;
+    UPDATE ESPACIO SET estado = 'DE_BAJA' WHERE idEspacio = p_idEspacio;
 END$$
 
 CREATE PROCEDURE sp_listar_espacios()
 BEGIN
-    SELECT * FROM espacio WHERE estado != 'DE_BAJA';
+    SELECT * FROM ESPACIO WHERE estado != 'DE_BAJA';
 END$$
 
 CREATE PROCEDURE sp_obtener_espacio_por_id(
-    IN p_id_espacio INT
+    IN p_idEspacio INT
 )
 BEGIN
-    SELECT * FROM espacio WHERE id_espacio = p_id_espacio;
+    SELECT * FROM ESPACIO WHERE idEspacio = p_idEspacio;
 END$$
 
 CREATE PROCEDURE sp_listar_espacios_disponibles()
 BEGIN
-    SELECT * FROM espacio WHERE estado = 'DISPONIBLE';
+    SELECT * FROM ESPACIO WHERE estado = 'DISPONIBLE';
 END$$
 
 -- ItemInventario
 CREATE PROCEDURE sp_insertar_item_inventario(
-    OUT p_id_item INT,
-    IN p_id_espacio INT,
-    IN p_nombre VARCHAR(100),
-    IN p_cantidad INT,
-    IN p_estado VARCHAR(50)
+    OUT p_idItem INT,
+    IN p_idEspacio INT,
+    IN p_nombre VARCHAR(80),
+    IN p_cantidad INT
 )
 BEGIN
-    INSERT INTO item_inventario (id_espacio, nombre, cantidad, estado)
-    VALUES (p_id_espacio, p_nombre, p_cantidad, p_estado);
-    SET p_id_item = LAST_INSERT_ID();
+    DECLARE v_idArticulo INT;
+    
+    -- Check if ARTICULO exists
+    SELECT idArticulo INTO v_idArticulo FROM ARTICULO WHERE nombre = p_nombre;
+    
+    IF v_idArticulo IS NULL THEN
+        INSERT INTO ARTICULO (nombre) VALUES (p_nombre);
+        SET v_idArticulo = LAST_INSERT_ID();
+    END IF;
+
+    INSERT INTO ITEM_INVENTARIO (idEspacio, idArticulo, cantidad)
+    VALUES (p_idEspacio, v_idArticulo, p_cantidad);
+    SET p_idItem = LAST_INSERT_ID();
 END$$
 
 CREATE PROCEDURE sp_modificar_item_inventario(
-    IN p_id_item INT,
-    IN p_nombre VARCHAR(100),
-    IN p_cantidad INT,
-    IN p_estado VARCHAR(50)
+    IN p_idItem INT,
+    IN p_nombre VARCHAR(80),
+    IN p_cantidad INT
 )
 BEGIN
-    UPDATE item_inventario
-    SET nombre = p_nombre,
-        cantidad = p_cantidad,
-        estado = p_estado
-    WHERE id_item = p_id_item;
+    DECLARE v_idArticulo INT;
+    
+    SELECT idArticulo INTO v_idArticulo FROM ARTICULO WHERE nombre = p_nombre;
+    
+    IF v_idArticulo IS NULL THEN
+        INSERT INTO ARTICULO (nombre) VALUES (p_nombre);
+        SET v_idArticulo = LAST_INSERT_ID();
+    END IF;
+
+    UPDATE ITEM_INVENTARIO
+    SET idArticulo = v_idArticulo,
+        cantidad = p_cantidad
+    WHERE idItem = p_idItem;
 END$$
 
 CREATE PROCEDURE sp_eliminar_item_inventario(
-    IN p_id_item INT
+    IN p_idItem INT
 )
 BEGIN
-    UPDATE item_inventario SET estado = 'DE_BAJA' WHERE id_item = p_id_item;
+    DELETE FROM ITEM_INVENTARIO WHERE idItem = p_idItem;
 END$$
 
 CREATE PROCEDURE sp_listar_items_por_espacio(
-    IN p_id_espacio INT
+    IN p_idEspacio INT
 )
 BEGIN
-    SELECT * FROM item_inventario WHERE id_espacio = p_id_espacio AND estado != 'DE_BAJA';
+    SELECT i.idItem, i.idEspacio, i.idArticulo, i.cantidad, a.nombre
+    FROM ITEM_INVENTARIO i
+    INNER JOIN ARTICULO a ON i.idArticulo = a.idArticulo
+    WHERE i.idEspacio = p_idEspacio;
 END$$
 
 -- BloqueoMantenimiento
 CREATE PROCEDURE sp_insertar_bloqueo_mantenimiento(
-    OUT p_id_bloqueo INT,
-    IN p_id_espacio INT,
-    IN p_motivo VARCHAR(255),
-    IN p_fecha_hora_inicio DATETIME,
-    IN p_fecha_hora_fin DATETIME,
+    OUT p_idBloqueo INT,
+    IN p_idEspacio INT,
+    IN p_motivo VARCHAR(200),
+    IN p_fechaHoraInicio DATETIME,
+    IN p_fechaHoraFin DATETIME,
     IN p_estado VARCHAR(50)
 )
 BEGIN
-    INSERT INTO bloqueo_mantenimiento (id_espacio, motivo, fecha_hora_inicio, fecha_hora_fin, estado)
-    VALUES (p_id_espacio, p_motivo, p_fecha_hora_inicio, p_fecha_hora_fin, p_estado);
-    SET p_id_bloqueo = LAST_INSERT_ID();
+    INSERT INTO BLOQUEO_MANTENIMIENTO (idEspacio, motivo, fechaHoraInicio, fechaHoraFin, estado)
+    VALUES (p_idEspacio, p_motivo, p_fechaHoraInicio, p_fechaHoraFin, p_estado);
+    SET p_idBloqueo = LAST_INSERT_ID();
 END$$
 
 CREATE PROCEDURE sp_listar_bloqueos_por_espacio(
-    IN p_id_espacio INT
+    IN p_idEspacio INT
 )
 BEGIN
-    SELECT * FROM bloqueo_mantenimiento WHERE id_espacio = p_id_espacio AND estado = 'ACTIVO';
+    SELECT * FROM BLOQUEO_MANTENIMIENTO WHERE idEspacio = p_idEspacio AND estado = 'ACTIVO';
 END$$
 
 DELIMITER ;

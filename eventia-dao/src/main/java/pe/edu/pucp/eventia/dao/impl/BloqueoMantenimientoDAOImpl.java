@@ -85,13 +85,13 @@ public class BloqueoMantenimientoDAOImpl implements BloqueoMantenimientoDAO {
 
     private BloqueoMantenimiento mapRow(ResultSet rs) throws SQLException {
         BloqueoMantenimiento bloqueo = new BloqueoMantenimiento();
-        bloqueo.setIdBloqueo(rs.getInt("id_bloqueo"));
+        bloqueo.setIdBloqueo(rs.getInt("idBloqueo"));
         bloqueo.setMotivo(rs.getString("motivo"));
-        if (rs.getTimestamp("fecha_hora_inicio") != null) {
-            bloqueo.setFechaHoraInicio(rs.getTimestamp("fecha_hora_inicio").toLocalDateTime());
+        if (rs.getTimestamp("fechaHoraInicio") != null) {
+            bloqueo.setFechaHoraInicio(rs.getTimestamp("fechaHoraInicio").toLocalDateTime());
         }
-        if (rs.getTimestamp("fecha_hora_fin") != null) {
-            bloqueo.setFechaHoraFin(rs.getTimestamp("fecha_hora_fin").toLocalDateTime());
+        if (rs.getTimestamp("fechaHoraFin") != null) {
+            bloqueo.setFechaHoraFin(rs.getTimestamp("fechaHoraFin").toLocalDateTime());
         }
         if (rs.getString("estado") != null) {
             bloqueo.setEstado(TipoEstado.valueOf(rs.getString("estado")));

@@ -131,15 +131,15 @@ public class EspacioDAOImpl implements EspacioDAO {
 
     private Espacio mapRow(ResultSet rs) throws SQLException {
         Espacio espacio = new Espacio();
-        espacio.setIdEspacio(rs.getInt("id_espacio"));
+        espacio.setIdEspacio(rs.getInt("idEspacio"));
         espacio.setNombre(rs.getString("nombre"));
-        if (rs.getString("tipo_espacio") != null) {
-            espacio.setTipoEspacio(TipoEspacio.valueOf(rs.getString("tipo_espacio")));
+        if (rs.getString("tipoEspacio") != null) {
+            espacio.setTipoEspacio(TipoEspacio.valueOf(rs.getString("tipoEspacio")));
         }
         espacio.setUbicacion(rs.getString("ubicacion"));
-        espacio.setCapacidadMaxima(rs.getInt("capacidad_maxima"));
+        espacio.setCapacidadMaxima(rs.getInt("capacidadMaxima"));
         
-        int oficinaId = rs.getInt("oficina_responsable_id");
+        int oficinaId = rs.getInt("idOficina");
         if (!rs.wasNull()) {
             Oficina oficina = new Oficina();
             oficina.setIdOficina(oficinaId);
