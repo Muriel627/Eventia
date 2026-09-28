@@ -1,4 +1,4 @@
-package pe.edu.pucp.eventia.bl.impl;
+﻿package pe.edu.pucp.eventia.bl.impl;
 
 import pe.edu.pucp.eventia.bl.ActaBL;
 import pe.edu.pucp.eventia.bl.AuditoriaBL;
@@ -32,7 +32,6 @@ public class ActaBLImpl implements ActaBL {
         this.auditoriaBL = auditoriaBL;
     }
 
-    // ACTA DE RECEPCIÓN
 
     @Override
     public ActaDeRecepcion registrarActaRecepcion(ActaDeRecepcion acta) {
@@ -76,7 +75,6 @@ public class ActaBLImpl implements ActaBL {
         return actaRecepcionDAO.load(idActa);
     }
 
-    // ACTA DE SALIDA
 
     @Override
     public ActaDeSalida registrarActaSalida(ActaDeSalida acta) {
@@ -87,7 +85,6 @@ public class ActaBLImpl implements ActaBL {
             throw new IllegalArgumentException("El código del acta de salida es requerido.");
         }
 
-        // REGLA DE NEGOCIO - Valida puntaje de salida 0-5
         if (!validarPuntajeSalida(acta.getPuntaje())) {
             throw new IllegalArgumentException("Error de validación: El puntaje de salida debe estar entre 0 y 5. Valor recibido: " + acta.getPuntaje());
         }
@@ -96,17 +93,14 @@ public class ActaBLImpl implements ActaBL {
             acta.setFechaHoraRegistro(LocalDateTime.now());
         }
 
-        // REGLA DE NEGOCIO - Actualiza oportunidad del organizador
         actualizarOportunidadOrganizador(acta);
 
-        // Guardar en la capa de persistencia
         ActaDeSalida guardada = actaSalidaDAO.save(acta);
 
         if (acta.getEvento() != null) {
             acta.getEvento().setActaSalida(guardada);
         }
 
-        // Auditoría
         if (auditoriaBL != null && guardada != null) {
             auditoriaBL.registrarAccion(
                     1,
@@ -127,12 +121,10 @@ public class ActaBLImpl implements ActaBL {
             throw new IllegalArgumentException("El acta de salida no puede ser nula.");
         }
 
-        // 1. REGLA DE NEGOCIO: Valida puntaje de salida 0-5
         if (!validarPuntajeSalida(acta.getPuntaje())) {
             throw new IllegalArgumentException("Error de validación: El puntaje de salida debe estar entre 0 y 5. Valor recibido: " + acta.getPuntaje());
         }
 
-        // 2. REGLA DE NEGOCIO: Actualiza oportunidad del organizador
         actualizarOportunidadOrganizador(acta);
 
         ActaDeSalida actualizada = actaSalidaDAO.update(acta);
@@ -186,7 +178,6 @@ public class ActaBLImpl implements ActaBL {
         return actaSalidaDAO.listAll();
     }
 
-    // VALIDACIONES Y REGLAS DE NEGOCIO
 
     @Override
     public boolean validarPuntajeSalida(int puntaje) {
@@ -199,7 +190,6 @@ public class ActaBLImpl implements ActaBL {
         Evento evento = acta.getEvento();
         if (evento != null && evento.getOrganizador() != null) {
             Organizador organizador = evento.getOrganizador();
-            // Llama a la lógica del modelo para actualizar vistado y recalcular rating
             organizador.procesarResultadoActaSalida(acta);
             organizador.setTieneOportunidad(acta.isVistado());
         }

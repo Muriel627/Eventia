@@ -1,9 +1,8 @@
-
+﻿
 DROP DATABASE IF EXISTS eventia;
 CREATE DATABASE eventia CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE eventia;
 
--- 1. TABLAS PRINCIPALES DEL SISTEMA
 
 CREATE TABLE CATEGORIA_USUARIO (
     idCategoriaUsuario  TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -281,7 +280,6 @@ CREATE TABLE NOTIFICACION (
     )
 ) ENGINE=InnoDB;
 
--- TABLA DE REGISTRO DE AUDITORÍA 
 CREATE TABLE REGISTRO_AUDITORIA (
     idRegistro        INT UNSIGNED NOT NULL AUTO_INCREMENT,
     idUsuario         INT UNSIGNED NULL,
@@ -297,7 +295,6 @@ CREATE TABLE REGISTRO_AUDITORIA (
         REFERENCES ASISTENTE (idAsistente) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- 2. INSERCIÓN DE DATOS SEMILLA (CATEGORÍA USUARIO)
 
 INSERT INTO CATEGORIA_USUARIO (nombre, nivelPrioridad, puedeReservar) VALUES
     ('ALTAS_AUTORIDADES',            1, TRUE),
@@ -308,7 +305,6 @@ INSERT INTO CATEGORIA_USUARIO (nombre, nivelPrioridad, puedeReservar) VALUES
     ('PERSONAL_ADMINISTRATIVO',      4, TRUE),
     ('ESTUDIANTE',                   5, FALSE);
 
--- 3. VISTAS DEL SISTEMA
 
 CREATE OR REPLACE VIEW VW_EVENTO_AFORO AS
 SELECT  e.idEvento,
@@ -348,9 +344,7 @@ FROM ACTA a
 JOIN EVENTO e  ON e.idEvento  = a.idEvento
 JOIN ESPACIO es ON es.idEspacio = e.idEspacio;
 
--- 4. PROCEDIMIENTOS ALMACENADOS 
 
--- a) sp_insertar_acta_recepcion
 DROP PROCEDURE IF EXISTS sp_insertar_acta_recepcion;
 DELIMITER //
 CREATE PROCEDURE sp_insertar_acta_recepcion(
@@ -378,7 +372,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- b) sp_obtener_acta_recepcion_por_evento
 DROP PROCEDURE IF EXISTS sp_obtener_acta_recepcion_por_evento;
 DELIMITER //
 CREATE PROCEDURE sp_obtener_acta_recepcion_por_evento(
@@ -402,7 +395,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- c) sp_obtener_acta_recepcion_por_id
 DROP PROCEDURE IF EXISTS sp_obtener_acta_recepcion_por_id;
 DELIMITER //
 CREATE PROCEDURE sp_obtener_acta_recepcion_por_id(
@@ -424,7 +416,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- d) sp_insertar_acta_salida
 DROP PROCEDURE IF EXISTS sp_insertar_acta_salida;
 DELIMITER //
 CREATE PROCEDURE sp_insertar_acta_salida(
@@ -465,7 +456,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- e) sp_obtener_acta_salida_por_evento
 DROP PROCEDURE IF EXISTS sp_obtener_acta_salida_por_evento;
 DELIMITER //
 CREATE PROCEDURE sp_obtener_acta_salida_por_evento(
@@ -492,7 +482,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- f) sp_obtener_acta_salida_por_id
 DROP PROCEDURE IF EXISTS sp_obtener_acta_salida_por_id;
 DELIMITER //
 CREATE PROCEDURE sp_obtener_acta_salida_por_id(
@@ -517,7 +506,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- g) sp_actualizar_acta_salida
 DROP PROCEDURE IF EXISTS sp_actualizar_acta_salida;
 DELIMITER //
 CREATE PROCEDURE sp_actualizar_acta_salida(
@@ -553,7 +541,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- h) sp_eliminar_acta_salida
 DROP PROCEDURE IF EXISTS sp_eliminar_acta_salida;
 DELIMITER //
 CREATE PROCEDURE sp_eliminar_acta_salida(
@@ -564,7 +551,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- i) sp_listar_actas_salida
 DROP PROCEDURE IF EXISTS sp_listar_actas_salida;
 DELIMITER //
 CREATE PROCEDURE sp_listar_actas_salida()
@@ -587,7 +573,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- j) sp_insertar_aprobacion
 DROP PROCEDURE IF EXISTS sp_insertar_aprobacion;
 DELIMITER //
 CREATE PROCEDURE sp_insertar_aprobacion(
@@ -625,7 +610,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- k) sp_actualizar_estado_aprobacion
 DROP PROCEDURE IF EXISTS sp_actualizar_estado_aprobacion;
 DELIMITER //
 CREATE PROCEDURE sp_actualizar_estado_aprobacion(
@@ -657,7 +641,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- l) sp_listar_aprobaciones_por_evento
 DROP PROCEDURE IF EXISTS sp_listar_aprobaciones_por_evento;
 DELIMITER //
 CREATE PROCEDURE sp_listar_aprobaciones_por_evento(
@@ -680,7 +663,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- m) sp_obtener_aprobacion_por_id
 DROP PROCEDURE IF EXISTS sp_obtener_aprobacion_por_id;
 DELIMITER //
 CREATE PROCEDURE sp_obtener_aprobacion_por_id(
@@ -702,7 +684,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- n) sp_insertar_auditoria
 DROP PROCEDURE IF EXISTS sp_insertar_auditoria;
 DELIMITER //
 CREATE PROCEDURE sp_insertar_auditoria(
@@ -742,7 +723,6 @@ BEGIN
 END //
 DELIMITER ;
 
--- o) sp_listar_auditorias
 DROP PROCEDURE IF EXISTS sp_listar_auditorias;
 DELIMITER //
 CREATE PROCEDURE sp_listar_auditorias()
