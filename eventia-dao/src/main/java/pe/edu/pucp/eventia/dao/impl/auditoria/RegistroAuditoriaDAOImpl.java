@@ -16,9 +16,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Bitacora de auditoria (RF-12, RNF-06). Es INMUTABLE: solo se inserta y se consulta.
- */
+
 public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
 
     @Override

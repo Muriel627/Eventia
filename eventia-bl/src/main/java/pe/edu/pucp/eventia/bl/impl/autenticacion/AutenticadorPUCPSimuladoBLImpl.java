@@ -5,11 +5,7 @@ import pe.edu.pucp.eventia.bl.autenticacion.AutenticadorPUCPBL;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-/**
- * SOLO PARA DESARROLLO: imita la respuesta del login PUCP mientras no tengan la API real.
- * Acepta cualquier correo @pucp.edu.pe (o codigo de 8 digitos) con una clave no vacia,
- * y devuelve un token aleatorio. No valida la clave de verdad.
- */
+
 public class AutenticadorPUCPSimuladoBLImpl implements AutenticadorPUCPBL {
 
     @Override

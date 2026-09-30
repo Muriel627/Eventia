@@ -4,11 +4,7 @@ import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
 
 import java.time.LocalDateTime;
 
-/**
- * Cuenta de acceso de un Asistente (RF-01).
- * El login lo hace la PUCP: Eventia NUNCA guarda la contrasena.
- * Solo se guarda la sesion: el token que entrega la PUCP (en la BD como hash) y cuando vence.
- */
+
 public class Usuario {
     private int idUsuario;
     private String correoPUCP;

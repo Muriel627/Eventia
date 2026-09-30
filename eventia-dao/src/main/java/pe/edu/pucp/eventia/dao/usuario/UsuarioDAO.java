@@ -5,9 +5,7 @@ import pe.edu.pucp.eventia.model.usuario.Usuario;
 
 import java.time.LocalDateTime;
 
-/**
- * DAO de Usuario (cuenta de acceso). No maneja contrasenas: el login lo valida la PUCP.
- */
+
 public interface UsuarioDAO extends BaseDAO<Usuario, Integer> {
     Usuario obtenerPorCorreo(String correo);
     /** Busca por el HASH del token de sesion. */

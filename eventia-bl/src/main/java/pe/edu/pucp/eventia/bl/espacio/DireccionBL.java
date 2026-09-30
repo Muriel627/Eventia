@@ -5,11 +5,7 @@ import pe.edu.pucp.eventia.model.espacio.Oficina;
 
 import java.util.List;
 
-/**
- * Logica de negocio de Direccion (Persona 1 - RF-02).
- * Los metodos lanzan IllegalArgumentException cuando un dato no es valido
- * e IllegalStateException cuando la operacion no se pudo completar en la BD.
- */
+
 public interface DireccionBL {
     Direccion save(Direccion direccion);
     Direccion update(Direccion direccion);
