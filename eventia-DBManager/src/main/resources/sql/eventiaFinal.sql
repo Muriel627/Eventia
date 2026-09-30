@@ -1903,3 +1903,54 @@ INSERT INTO REGISTRO_AUDITORIA (idUsuario, accionRealizada, entidadAfectada, idE
     (NULL, 'APROBAR_ADMINISTRADOR_ESPACIO', 'RegistroAprobacion', 2, 'PENDIENTE', 'APROBADO',  'Evento EV-001 aprobado por el asistente 2', NOW() - INTERVAL 4 DAY),
     (NULL, 'RECHAZAR_AUTORIDAD',            'RegistroAprobacion', 6, 'PENDIENTE', 'RECHAZADO', 'Evento EV-004: El horario excede el permitido en el campus', NOW() - INTERVAL 3 DAY),
     (NULL, 'REGISTRAR_ACTA_SALIDA',         'ActaDeSalida',       0, NULL,        'puntaje=4, vistado=true', 'Acta SAL-EV-005 del evento EV-005', NOW() - INTERVAL 5 DAY);
+    
+    
+    USE eventia;
+
+DROP PROCEDURE IF EXISTS sp_actualizar_estado_evento;
+DROP PROCEDURE IF EXISTS sp_obtener_administrador_de_espacio;
+DROP PROCEDURE IF EXISTS sp_eliminar_aprobacion;
+DROP PROCEDURE IF EXISTS sp_listar_aprobaciones;
+
+DELIMITER //
+
+CREATE PROCEDURE sp_actualizar_estado_evento(
+    IN p_idEvento         VARCHAR(20),
+    IN p_tipoEstadoEvento VARCHAR(20)
+)
+BEGIN
+    UPDATE EVENTO
+       SET tipoEstadoEvento = p_tipoEstadoEvento
+     WHERE idEvento = p_idEvento;
+END //
+
+CREATE PROCEDURE sp_obtener_administrador_de_espacio(
+    IN p_idEspacio INT
+)
+BEGIN
+    SELECT ad.idAsistente
+      FROM ESPACIO e
+      JOIN ADMINISTRADOR ad ON ad.idOficina = e.idOficina
+      JOIN ASISTENTE a      ON a.idAsistente = ad.idAsistente
+     WHERE e.idEspacio = p_idEspacio
+       AND a.esActivo = 'ACTIVO'
+     ORDER BY ad.idAsistente
+     LIMIT 1;
+END //
+
+CREATE PROCEDURE sp_eliminar_aprobacion(
+    IN p_idAprobacion INT
+)
+BEGIN
+    DELETE FROM REGISTRO_APROBACION WHERE idAprobacion = p_idAprobacion;
+END //
+
+CREATE PROCEDURE sp_listar_aprobaciones()
+BEGIN
+    SELECT idAprobacion, idEvento, tipoAprobacion, estadoAprobacion, esObligatoria,
+           fechaEmision, fechaRespuesta, motivoRechazo, idResponsable
+      FROM REGISTRO_APROBACION
+     ORDER BY fechaEmision DESC;
+END //
+
+DELIMITER ;
