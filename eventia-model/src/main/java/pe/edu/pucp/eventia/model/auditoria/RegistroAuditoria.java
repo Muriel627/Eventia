@@ -1,6 +1,6 @@
 package pe.edu.pucp.eventia.model.auditoria;
 
-import pe.edu.pucp.eventia.model.Usuario;
+import pe.edu.pucp.eventia.model.usuario.Usuario;
 import java.time.LocalDateTime;
 
 public class RegistroAuditoria {

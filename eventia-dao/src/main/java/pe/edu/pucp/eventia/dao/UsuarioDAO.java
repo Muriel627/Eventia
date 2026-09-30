@@ -5,12 +5,14 @@ import pe.edu.pucp.eventia.model.usuario.Usuario;
 import java.time.LocalDateTime;
 
 /**
- * DAO de Usuario (cuenta de acceso de un Asistente).
- * El CRUD viene de BaseDAO; se agregan las consultas que necesita el login.
+ * DAO de Usuario (cuenta de acceso). No maneja contrasenas: el login lo valida la PUCP.
  */
 public interface UsuarioDAO extends BaseDAO<Usuario, Integer> {
     Usuario obtenerPorCorreo(String correo);
-    Usuario obtenerPorToken(String token);
-    boolean actualizarSesion(Integer idUsuario, String token, LocalDateTime fechaExpiracion);
+    /** Busca por el HASH del token de sesion. */
+    Usuario obtenerPorTokenHash(String tokenHash);
+    /** Primer login: crea la cuenta del asistente con ese correo. Devuelve el id, o 0 si el correo no es de ningun asistente. */
+    int registrarPorCorreo(String correo);
+    boolean actualizarSesion(Integer idUsuario, String tokenHash, LocalDateTime fechaExpiracion);
     boolean cerrarSesion(Integer idUsuario);
 }

@@ -3,9 +3,11 @@ package pe.edu.pucp.eventia.bl.impl;
 import pe.edu.pucp.eventia.bl.AuditoriaBL;
 import pe.edu.pucp.eventia.dao.RegistroAuditoriaDAO;
 import pe.edu.pucp.eventia.dao.impl.RegistroAuditoriaDAOImpl;
-import pe.edu.pucp.eventia.model.Usuario;
 import pe.edu.pucp.eventia.model.auditoria.RegistroAuditoria;
+import pe.edu.pucp.eventia.model.usuario.Usuario;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -31,33 +33,24 @@ public class AuditoriaBLImpl implements AuditoriaBL {
     }
 
     @Override
-    public RegistroAuditoria registrarAccion(Usuario usuario, String accion, String entidad, int idEntidad, String estadoAnterior, String estadoNuevo, String motivo) {
-        RegistroAuditoria aud = new RegistroAuditoria(
-                0,
-                usuario,
-                accion,
-                entidad,
-                idEntidad,
-                estadoAnterior,
-                estadoNuevo,
-                motivo,
-                LocalDateTime.now()
-        );
+    public RegistroAuditoria registrarAccion(Usuario usuario, String accion, String entidad, int idEntidad,
+                                             String estadoAnterior, String estadoNuevo, String motivo) {
+        RegistroAuditoria aud = new RegistroAuditoria(0, usuario, accion, entidad, idEntidad,
+                estadoAnterior, estadoNuevo, motivo, LocalDateTime.now());
         return registrarAuditoria(aud);
     }
 
     @Override
-    public RegistroAuditoria registrarAccion(int idUsuario, String accion, String entidad, int idEntidad, String estadoAnterior, String estadoNuevo, String motivo) {
-        RegistroAuditoria aud = new RegistroAuditoria();
-        aud.setIdUsuario(idUsuario);
-        aud.setAccionRealizada(accion);
-        aud.setEntidadAfectada(entidad);
-        aud.setIdEntidadAfectada(idEntidad);
-        aud.setEstadoAnterior(estadoAnterior);
-        aud.setEstadoNuevo(estadoNuevo);
-        aud.setMotivo(motivo);
-        aud.setFechaHora(LocalDateTime.now());
-        return registrarAuditoria(aud);
+    public RegistroAuditoria registrarAccion(int idUsuario, String accion, String entidad, int idEntidad,
+                                             String estadoAnterior, String estadoNuevo, String motivo) {
+        return registrarAuditoria(crear(idUsuario, accion, entidad, idEntidad, estadoAnterior, estadoNuevo, motivo));
+    }
+
+    @Override
+    public RegistroAuditoria registrarAccion(int idUsuario, String accion, String entidad, int idEntidad,
+                                             String estadoAnterior, String estadoNuevo, String motivo,
+                                             Connection conn) throws SQLException {
+        return auditoriaDAO.save(crear(idUsuario, accion, entidad, idEntidad, estadoAnterior, estadoNuevo, motivo), conn);
     }
 
     @Override
@@ -69,4 +62,19 @@ public class AuditoriaBLImpl implements AuditoriaBL {
     public RegistroAuditoria obtenerPorId(int idRegistro) {
         return auditoriaDAO.load(idRegistro);
     }
+
+    private RegistroAuditoria crear(int idUsuario, String accion, String entidad, int idEntidad,
+                                    String estadoAnterior, String estadoNuevo, String motivo) {
+        RegistroAuditoria aud = new RegistroAuditoria();
+        aud.setIdUsuario(idUsuario);
+        aud.setAccionRealizada(accion);
+        aud.setEntidadAfectada(entidad);
+        aud.setIdEntidadAfectada(idEntidad);
+        aud.setEstadoAnterior(estadoAnterior);
+        aud.setEstadoNuevo(estadoNuevo);
+        aud.setMotivo(motivo);
+        aud.setFechaHora(LocalDateTime.now());
+        return aud;
+    }
 }
+

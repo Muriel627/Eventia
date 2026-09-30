@@ -28,42 +28,47 @@ public class EventoDAOImpl implements EventoDAO {
 
     @Override
     public Evento save(Evento evento) {
-        String sqlEvento = "{call sp_insertar_evento(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}";
-        String sqlRequisito = "{call sp_insertar_requisito_evento(?, ?)}";
-
+        // Version normal: abre su propia conexion (autoCommit = true)
         try (Connection conn = DBManager.getInstance().getConnection()) {
-
-            try (CallableStatement cmd = conn.prepareCall(sqlEvento)) {
-                cmd.setString(1, evento.getIdEvento());
-                cmd.setString(2, evento.getNombre());
-                cmd.setString(3, evento.getDescripcion());
-                cmd.setString(4, evento.getTipoEvento().name());
-                cmd.setString(5, evento.getTipoModalidad().name());
-                cmd.setString(6, evento.getTipoEstadoEvento() != null ? evento.getTipoEstadoEvento().name() : "PENDIENTE");
-                cmd.setDate(7, Date.valueOf(evento.getFecha()));
-                cmd.setTime(8, Time.valueOf(evento.getHoraInicio()));
-                cmd.setTime(9, Time.valueOf(evento.getHoraFin()));
-                cmd.setInt(10, evento.getEspacioEvento().getIdEspacio());
-                cmd.setInt(11, evento.getOrganizador().getIdAsistente());
-
-                cmd.executeUpdate();
-            }
-
-            // insertar la lista de requisitos
-            if (evento.getRequisitos() != null && !evento.getRequisitos().isEmpty()) {
-                try (CallableStatement cmdReq = conn.prepareCall(sqlRequisito)) {
-                    for (String requisito : evento.getRequisitos()) {
-                        cmdReq.setString(1, evento.getIdEvento());
-                        cmdReq.setString(2, requisito);
-                        cmdReq.executeUpdate();
-                    }
-                }
-            }
-            return evento;
+            return save(evento, conn);
         } catch (SQLException e) {
             e.printStackTrace();
             return null;
         }
+    }
+
+    @Override
+    public Evento save(Evento evento, Connection conn) throws SQLException {
+        // Version transaccional: usa la conexion del TransaccionalContext y NO la cierra.
+        // Si algo falla lanza la SQLException para que el BL haga rollback.
+        String sqlEvento = "{call sp_insertar_evento(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}";
+        String sqlRequisito = "{call sp_insertar_requisito_evento(?, ?)}";
+
+        try (CallableStatement cmd = conn.prepareCall(sqlEvento)) {
+            cmd.setString(1, evento.getIdEvento());
+            cmd.setString(2, evento.getNombre());
+            cmd.setString(3, evento.getDescripcion());
+            cmd.setString(4, evento.getTipoEvento().name());
+            cmd.setString(5, evento.getTipoModalidad().name());
+            cmd.setString(6, evento.getTipoEstadoEvento() != null ? evento.getTipoEstadoEvento().name() : "PENDIENTE");
+            cmd.setDate(7, Date.valueOf(evento.getFecha()));
+            cmd.setTime(8, Time.valueOf(evento.getHoraInicio()));
+            cmd.setTime(9, Time.valueOf(evento.getHoraFin()));
+            cmd.setInt(10, evento.getEspacioEvento().getIdEspacio());
+            cmd.setInt(11, evento.getOrganizador().getIdAsistente());
+            cmd.executeUpdate();
+        }
+
+        if (evento.getRequisitos() != null && !evento.getRequisitos().isEmpty()) {
+            try (CallableStatement cmdReq = conn.prepareCall(sqlRequisito)) {
+                for (String requisito : evento.getRequisitos()) {
+                    cmdReq.setString(1, evento.getIdEvento());
+                    cmdReq.setString(2, requisito);
+                    cmdReq.executeUpdate();
+                }
+            }
+        }
+        return evento;
     }
 
     @Override

@@ -1,5 +1,7 @@
 package pe.edu.pucp.eventia.bl.impl;
 
+import pe.edu.pucp.eventia.service.TransaccionalContext;
+
 import pe.edu.pucp.eventia.bl.EventoBL;
 import pe.edu.pucp.eventia.bl.BusinessLogicException;
 import pe.edu.pucp.eventia.dao.EventoDAO;
@@ -33,9 +35,17 @@ public class EventoBLImpl implements EventoBL {
 
         evento.setTipoEstadoEvento(TipoEstadoEvento.PENDIENTE);
 
-        Evento registrado = eventoDAO.save(evento);
-        if (registrado == null) {
-            throw new BusinessLogicException("Error crítico: No se pudo registrar el evento en la base de datos.");
+        TransaccionalContext tx = new TransaccionalContext();
+        try {
+            tx.iniciarTransaccion();
+            eventoDAO.save(evento, tx.getConexion());   // EVENTO + REQUISITO_EVENTO
+            // aqui irian las demas escrituras del mismo flujo (aprobaciones, auditoria...)
+            tx.confirmarTransaccion();                  // commit: se guarda todo
+        } catch (Exception e) {
+            tx.deshacerTransaccion();                   // rollback: no se guarda nada
+            throw new BusinessLogicException("No se pudo registrar el evento: " + e.getMessage(), e);
+        } finally {
+            tx.cerrarConexion();
         }
     }
 
