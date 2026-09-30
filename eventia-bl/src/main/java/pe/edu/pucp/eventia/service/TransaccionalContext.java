@@ -9,6 +9,9 @@ public class TransaccionalContext {
     private Connection conexion;
     public void iniciarTransaccion()throws SQLException{
         conexion= DBManager.getInstance().getConnection();
+        if (conexion == null) {
+            throw new SQLException("No hay conexion con la base de datos.");
+        }
         conexion.setAutoCommit(false);
     }
 
@@ -41,3 +44,4 @@ public class TransaccionalContext {
         return conexion;
     }
 }
+

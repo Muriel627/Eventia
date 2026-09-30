@@ -22,4 +22,7 @@ public interface ActaBL {
     //Reglas de negocio
     boolean validarPuntajeSalida(int puntaje);
     void actualizarOportunidadOrganizador(ActaDeSalida acta);
+    /** Rating del organizador calculado en la BD: promedio de puntajes de sus actas de salida. */
+    double obtenerRatingOrganizador(int idOrganizador);
 }
+

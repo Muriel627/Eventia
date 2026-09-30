@@ -19,14 +19,13 @@ import java.util.List;
 
 public class UsuarioDAOImpl implements UsuarioDAO {
 
+    /** Crea la cuenta de un asistente ya registrado (usuario.getAsistente().getIdAsistente()). */
     @Override
     public Usuario save(Usuario usuario) {
-        String sql = "{call sp_insertar_usuario(?, ?, ?)}";
         try (Connection con = conectar();
-             CallableStatement cs = con.prepareCall(sql)) {
+             CallableStatement cs = con.prepareCall("{call sp_insertar_usuario(?, ?)}")) {
             cs.registerOutParameter(1, Types.INTEGER);
             cs.setInt(2, usuario.getAsistente().getIdAsistente());
-            cs.setString(3, usuario.getContrasena());
             cs.executeUpdate();
             usuario.setIdUsuario(cs.getInt(1));
             return usuario;
@@ -36,28 +35,17 @@ public class UsuarioDAOImpl implements UsuarioDAO {
         }
     }
 
-    /** Solo actualiza la contrasena (ya hasheada). Tambien cierra la sesion abierta. */
+    /** Lo unico que cambia de un usuario es su sesion (se espera el HASH del token). */
     @Override
     public Usuario update(Usuario usuario) {
-        String sql = "{call sp_modificar_usuario(?, ?)}";
-        try (Connection con = conectar();
-             CallableStatement cs = con.prepareCall(sql)) {
-            cs.setInt(1, usuario.getIdUsuario());
-            cs.setString(2, usuario.getContrasena());
-            cs.executeUpdate();
-            usuario.invalidarSesion();
-            return usuario;
-        } catch (SQLException ex) {
-            System.err.println("Error al modificar usuario: " + ex.getMessage());
-            return null;
-        }
+        boolean ok = actualizarSesion(usuario.getIdUsuario(), usuario.getTokenSesion(), usuario.getFechaExpiracionSesion());
+        return ok ? usuario : null;
     }
 
     @Override
     public boolean remove(Integer idUsuario) {
-        String sql = "{call sp_eliminar_usuario(?)}";
         try (Connection con = conectar();
-             CallableStatement cs = con.prepareCall(sql)) {
+             CallableStatement cs = con.prepareCall("{call sp_eliminar_usuario(?)}")) {
             cs.setInt(1, idUsuario);
             return cs.executeUpdate() > 0;
         } catch (SQLException ex) {
@@ -73,10 +61,9 @@ public class UsuarioDAOImpl implements UsuarioDAO {
 
     @Override
     public List<Usuario> listAll() {
-        String sql = "{call sp_listar_usuarios()}";
         List<Usuario> lista = new ArrayList<>();
         try (Connection con = conectar();
-             CallableStatement cs = con.prepareCall(sql);
+             CallableStatement cs = con.prepareCall("{call sp_listar_usuarios()}");
              ResultSet rs = cs.executeQuery()) {
             while (rs.next()) {
                 lista.add(mapRow(rs));
@@ -93,18 +80,31 @@ public class UsuarioDAOImpl implements UsuarioDAO {
     }
 
     @Override
-    public Usuario obtenerPorToken(String token) {
-        return obtenerUno("{call sp_obtener_usuario_por_token(?)}", cs -> cs.setString(1, token));
+    public Usuario obtenerPorTokenHash(String tokenHash) {
+        return obtenerUno("{call sp_obtener_usuario_por_token(?)}", cs -> cs.setString(1, tokenHash));
     }
 
     @Override
-    public boolean actualizarSesion(Integer idUsuario, String token, LocalDateTime fechaExpiracion) {
-        String sql = "{call sp_actualizar_sesion_usuario(?, ?, ?)}";
+    public int registrarPorCorreo(String correo) {
         try (Connection con = conectar();
-             CallableStatement cs = con.prepareCall(sql)) {
+             CallableStatement cs = con.prepareCall("{call sp_registrar_usuario_por_correo(?, ?)}")) {
+            cs.registerOutParameter(1, Types.INTEGER);
+            cs.setString(2, correo);
+            cs.execute();
+            return cs.getInt(1);
+        } catch (SQLException ex) {
+            System.err.println("Error al registrar usuario por correo: " + ex.getMessage());
+            return 0;
+        }
+    }
+
+    @Override
+    public boolean actualizarSesion(Integer idUsuario, String tokenHash, LocalDateTime fechaExpiracion) {
+        try (Connection con = conectar();
+             CallableStatement cs = con.prepareCall("{call sp_actualizar_sesion_usuario(?, ?, ?)}")) {
             cs.setInt(1, idUsuario);
-            cs.setString(2, token);
-            cs.setTimestamp(3, Timestamp.valueOf(fechaExpiracion));
+            cs.setString(2, tokenHash);
+            cs.setTimestamp(3, fechaExpiracion != null ? Timestamp.valueOf(fechaExpiracion) : null);
             return cs.executeUpdate() > 0;
         } catch (SQLException ex) {
             System.err.println("Error al actualizar la sesion: " + ex.getMessage());
@@ -114,9 +114,8 @@ public class UsuarioDAOImpl implements UsuarioDAO {
 
     @Override
     public boolean cerrarSesion(Integer idUsuario) {
-        String sql = "{call sp_cerrar_sesion_usuario(?)}";
         try (Connection con = conectar();
-             CallableStatement cs = con.prepareCall(sql)) {
+             CallableStatement cs = con.prepareCall("{call sp_cerrar_sesion_usuario(?)}")) {
             cs.setInt(1, idUsuario);
             cs.executeUpdate();
             return true;
@@ -160,17 +159,17 @@ public class UsuarioDAOImpl implements UsuarioDAO {
                 TipoEstado.valueOf(rs.getString("esActivo")),
                 CategoriaUsuario.valueOf(rs.getString("categoriaUsuario")));
 
-        Timestamp expiracion = rs.getTimestamp("fechaExpiracionSesion");
+        Timestamp expira = rs.getTimestamp("fechaExpiracionSesion");
+        Timestamp ultimo = rs.getTimestamp("fechaUltimoAcceso");
         return new Usuario()
                 .setIdUsuario(rs.getInt("idUsuario"))
                 .setCorreoPUCP(asistente.getCorreoElectronico())
-                .setContrasena(rs.getString("contrasena"))
-                .setTokenSesion(rs.getString("tokenSesion"))
-                .setFechaExpiracionSesion(expiracion != null ? expiracion.toLocalDateTime() : null)
+                .setTokenSesion(rs.getString("tokenSesionHash"))
+                .setFechaExpiracionSesion(expira != null ? expira.toLocalDateTime() : null)
+                .setFechaUltimoAcceso(ultimo != null ? ultimo.toLocalDateTime() : null)
                 .setAsistente(asistente);
     }
 
-    /** Pide la conexion al DBManager; si viene null (BD apagada o db.properties mal) lanza un error claro. */
     private static Connection conectar() throws SQLException {
         Connection con = DBManager.getInstance().getConnection();
         if (con == null) {

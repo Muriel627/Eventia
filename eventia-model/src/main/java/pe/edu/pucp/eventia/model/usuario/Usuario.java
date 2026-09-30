@@ -3,14 +3,19 @@ package pe.edu.pucp.eventia.model.usuario;
 import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
+/**
+ * Cuenta de acceso de un Asistente (RF-01).
+ * El login lo hace la PUCP: Eventia NUNCA guarda la contrasena.
+ * Solo se guarda la sesion: el token que entrega la PUCP (en la BD como hash) y cuando vence.
+ */
 public class Usuario {
     private int idUsuario;
     private String correoPUCP;
-    private String contrasena;
+    /** Tras iniciar sesion: el token para el cliente. Si viene de la BD: su hash SHA-256. */
     private String tokenSesion;
     private LocalDateTime fechaExpiracionSesion;
+    private LocalDateTime fechaUltimoAcceso;
     private Asistente asistente;
 
     public int getIdUsuario() {
@@ -31,21 +36,6 @@ public class Usuario {
         return this;
     }
 
-    /** Devuelve la contrasena tal como esta guardada (hash si viene de la BD). */
-    public String getContrasena() {
-        return contrasena;
-    }
-
-    /** Al registrar se pone en texto plano; UsuarioBLImpl la convierte a hash antes de guardarla. */
-    public Usuario setContrasena(String contrasena) {
-        this.contrasena = contrasena;
-        return this;
-    }
-
-    public boolean validarContrasena(String contrasenaIngresada) {
-        return this.contrasena != null && this.contrasena.equals(contrasenaIngresada);
-    }
-
     public String getTokenSesion() {
         return tokenSesion;
     }
@@ -64,13 +54,29 @@ public class Usuario {
         return this;
     }
 
-    public String generarTokenSesion() {
-        return UUID.randomUUID().toString();
+    public LocalDateTime getFechaUltimoAcceso() {
+        return fechaUltimoAcceso;
     }
 
-    public void actualizarToken(String nuevoToken) {
-        this.tokenSesion = nuevoToken;
-        this.fechaExpiracionSesion = (nuevoToken != null) ? LocalDateTime.now().plusHours(2) : null;
+    public Usuario setFechaUltimoAcceso(LocalDateTime fechaUltimoAcceso) {
+        this.fechaUltimoAcceso = fechaUltimoAcceso;
+        return this;
+    }
+
+    public Asistente getAsistente() {
+        return asistente;
+    }
+
+    public Usuario setAsistente(Asistente asistente) {
+        this.asistente = asistente;
+        return this;
+    }
+
+    /** Guarda la sesion entregada por la PUCP. */
+    public void actualizarSesion(String token, LocalDateTime expiracion) {
+        this.tokenSesion = token;
+        this.fechaExpiracionSesion = expiracion;
+        this.fechaUltimoAcceso = LocalDateTime.now();
     }
 
     public void invalidarSesion() {
@@ -83,15 +89,6 @@ public class Usuario {
             return true;
         }
         return LocalDateTime.now().isAfter(fechaExpiracionSesion);
-    }
-
-    public Asistente getAsistente() {
-        return asistente;
-    }
-
-    public Usuario setAsistente(Asistente asistente) {
-        this.asistente = asistente;
-        return this;
     }
 
     public CategoriaUsuario getCategoriaUsuario() {

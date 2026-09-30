@@ -1,5 +1,6 @@
 package pe.edu.pucp.eventia.bl.impl;
 
+import pe.edu.pucp.eventia.bl.AutenticadorPUCPBL;
 import pe.edu.pucp.eventia.bl.UsuarioBL;
 import pe.edu.pucp.eventia.dao.UsuarioDAO;
 import pe.edu.pucp.eventia.dao.impl.UsuarioDAOImpl;
@@ -9,9 +10,7 @@ import pe.edu.pucp.eventia.model.usuario.Usuario;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 
@@ -19,56 +18,34 @@ public class UsuarioBLImpl implements UsuarioBL {
 
     /** RNF-07: la sesion se cierra tras 15 minutos sin actividad. */
     public static final int MINUTOS_INACTIVIDAD = 15;
-    private static final int MIN_LARGO_CONTRASENA = 8;
-    private static final String PREFIJO_HASH = "sha256$";
-    private static final String MENSAJE_LOGIN_INVALIDO = "Correo o contrasena incorrectos.";
 
     private final UsuarioDAO usuarioDAO;
-    private final SecureRandom random = new SecureRandom();
+    private final AutenticadorPUCPBL autenticador;
 
+    /** Usa el login simulado. Para la API real: new UsuarioBLImpl(new AutenticadorPUCPBLImpl()). */
     public UsuarioBLImpl() {
+        this(new AutenticadorPUCPSimuladoBLImpl());
+    }
+
+    public UsuarioBLImpl(AutenticadorPUCPBL autenticador) {
         this.usuarioDAO = new UsuarioDAOImpl();
+        this.autenticador = autenticador;
     }
 
     // ------------------------------------------------------------------
-    // CRUD
+    // Cuentas
     // ------------------------------------------------------------------
     @Override
     public Usuario save(Usuario usuario) {
-        if (usuario == null) {
-            throw new IllegalArgumentException("El usuario no puede ser nulo.");
-        }
-        if (usuario.getAsistente() == null || usuario.getAsistente().getIdAsistente() <= 0) {
+        if (usuario == null || usuario.getAsistente() == null || usuario.getAsistente().getIdAsistente() <= 0) {
             throw new IllegalArgumentException("El usuario debe estar asociado a un asistente registrado.");
         }
-        validarContrasenaSegura(usuario.getContrasena());
-        usuario.setContrasena(hashear(usuario.getContrasena()));
-
         Usuario insertado = usuarioDAO.save(usuario);
         if (insertado == null) {
-            throw new IllegalStateException("No se pudo registrar el usuario: verifique que el asistente "
+            throw new IllegalStateException("No se pudo crear la cuenta: verifique que el asistente "
                     + usuario.getAsistente().getIdAsistente() + " exista y no tenga ya una cuenta.");
         }
         return insertado;
-    }
-
-    @Override
-    public Usuario update(Usuario usuario) {
-        if (usuario == null) {
-            throw new IllegalArgumentException("El usuario no puede ser nulo.");
-        }
-        validarId(usuario.getIdUsuario());
-        if (usuarioDAO.load(usuario.getIdUsuario()) == null) {
-            throw new IllegalArgumentException("No existe el usuario con ID " + usuario.getIdUsuario() + ".");
-        }
-        validarContrasenaSegura(usuario.getContrasena());
-        usuario.setContrasena(hashear(usuario.getContrasena()));
-
-        Usuario modificado = usuarioDAO.update(usuario);
-        if (modificado == null) {
-            throw new IllegalStateException("No se pudo modificar el usuario en la base de datos.");
-        }
-        return modificado;
     }
 
     @Override
@@ -95,25 +72,34 @@ public class UsuarioBLImpl implements UsuarioBL {
     // Sesiones
     // ------------------------------------------------------------------
     @Override
-    public Usuario iniciarSesion(String correo, String contrasena) {
-        if (correo == null || correo.isBlank() || contrasena == null || contrasena.isEmpty()) {
-            throw new IllegalArgumentException("Debe ingresar correo y contrasena.");
-        }
-        Usuario usuario = usuarioDAO.obtenerPorCorreo(correo.trim().toLowerCase());
-        // Mismo mensaje si no existe o si la clave falla: no revela que correos estan registrados
-        if (usuario == null || !coincide(contrasena, usuario.getContrasena())) {
-            throw new IllegalArgumentException(MENSAJE_LOGIN_INVALIDO);
+    public Usuario iniciarSesion(String usuarioPUCP, String contrasena) {
+        // 1. La PUCP valida la clave. Si es incorrecta lanza IllegalArgumentException.
+        AutenticadorPUCPBL.Resultado pucp = autenticador.autenticar(usuarioPUCP, contrasena);
+        String correo = pucp.correo().trim().toLowerCase();
+
+        // 2. Buscamos al usuario; si es su primer ingreso le creamos la cuenta
+        Usuario usuario = usuarioDAO.obtenerPorCorreo(correo);
+        if (usuario == null) {
+            if (usuarioDAO.registrarPorCorreo(correo) <= 0) {
+                throw new IllegalArgumentException("El correo " + correo
+                        + " no esta registrado como asistente en Eventia. Comuniquese con el administrador.");
+            }
+            usuario = usuarioDAO.obtenerPorCorreo(correo);
         }
         if (usuario.getAsistente().getEsActivo() != TipoEstado.ACTIVO) {
             throw new IllegalArgumentException("La cuenta esta inactiva. Comuniquese con el administrador.");
         }
 
-        String token = usuario.generarTokenSesion();
-        LocalDateTime expira = LocalDateTime.now().plusMinutes(MINUTOS_INACTIVIDAD);
-        if (!usuarioDAO.actualizarSesion(usuario.getIdUsuario(), token, expira)) {
+        // 3. Guardamos SOLO el hash del token. Vence a los 15 min sin actividad
+        //    o cuando vence el token de la PUCP, lo que ocurra primero.
+        LocalDateTime expira = calcularExpiracion(pucp.expiracion());
+        if (!usuarioDAO.actualizarSesion(usuario.getIdUsuario(), hashear(pucp.token()), expira)) {
             throw new IllegalStateException("No se pudo iniciar la sesion.");
         }
-        return usuario.setTokenSesion(token).setFechaExpiracionSesion(expira);
+
+        // 4. Al cliente se le devuelve el token original (no el hash)
+        usuario.actualizarSesion(pucp.token(), expira);
+        return usuario;
     }
 
     @Override
@@ -121,7 +107,8 @@ public class UsuarioBLImpl implements UsuarioBL {
         if (token == null || token.isBlank()) {
             return null;
         }
-        Usuario usuario = usuarioDAO.obtenerPorToken(token);
+        String hash = hashear(token);
+        Usuario usuario = usuarioDAO.obtenerPorTokenHash(hash);
         if (usuario == null) {
             return null;
         }
@@ -131,8 +118,9 @@ public class UsuarioBLImpl implements UsuarioBL {
         }
         // Hubo actividad: se renuevan los 15 minutos
         LocalDateTime expira = LocalDateTime.now().plusMinutes(MINUTOS_INACTIVIDAD);
-        usuarioDAO.actualizarSesion(usuario.getIdUsuario(), token, expira);
-        return usuario.setFechaExpiracionSesion(expira);
+        usuarioDAO.actualizarSesion(usuario.getIdUsuario(), hash, expira);
+        usuario.actualizarSesion(token, expira);
+        return usuario;
     }
 
     @Override
@@ -141,69 +129,30 @@ public class UsuarioBLImpl implements UsuarioBL {
         usuarioDAO.cerrarSesion(idUsuario);
     }
 
-    @Override
-    public void cambiarContrasena(Integer idUsuario, String contrasenaActual, String contrasenaNueva) {
-        Usuario usuario = load(idUsuario);
-        if (usuario == null) {
-            throw new IllegalArgumentException("No existe el usuario con ID " + idUsuario + ".");
+    // ------------------------------------------------------------------
+    // Apoyo
+    // ------------------------------------------------------------------
+    private LocalDateTime calcularExpiracion(LocalDateTime expiracionPUCP) {
+        LocalDateTime porInactividad = LocalDateTime.now().plusMinutes(MINUTOS_INACTIVIDAD);
+        if (expiracionPUCP != null && expiracionPUCP.isBefore(porInactividad)) {
+            return expiracionPUCP;
         }
-        if (contrasenaActual == null || !coincide(contrasenaActual, usuario.getContrasena())) {
-            throw new IllegalArgumentException("La contrasena actual no es correcta.");
-        }
-        if (contrasenaActual.equals(contrasenaNueva)) {
-            throw new IllegalArgumentException("La nueva contrasena debe ser distinta de la actual.");
-        }
-        usuario.setContrasena(contrasenaNueva);
-        update(usuario);
+        return porInactividad;
     }
 
-    // ------------------------------------------------------------------
-    // Validaciones y hash (RNF-04)
-    // ------------------------------------------------------------------
     private void validarId(Integer id) {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("El ID debe ser un numero mayor a 0.");
         }
     }
 
-    private void validarContrasenaSegura(String contrasena) {
-        if (contrasena == null || contrasena.length() < MIN_LARGO_CONTRASENA) {
-            throw new IllegalArgumentException("La contrasena debe tener al menos " + MIN_LARGO_CONTRASENA + " caracteres.");
-        }
-        if (!contrasena.matches(".*[A-Za-z].*") || !contrasena.matches(".*[0-9].*")) {
-            throw new IllegalArgumentException("La contrasena debe tener al menos una letra y un numero.");
-        }
-    }
-
-    /** Formato guardado: sha256$<sal en Base64>$<hash en hexadecimal>. Cada usuario tiene su propia sal. */
-    private String hashear(String contrasena) {
-        byte[] sal = new byte[16];
-        random.nextBytes(sal);
-        return hashearConSal(contrasena, sal);
-    }
-
-    private String hashearConSal(String contrasena, byte[] sal) {
+    /** SHA-256 en hexadecimal (64 caracteres). Asi en la BD nunca queda el token real. */
+    private String hashear(String token) {
         try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            md.update(sal);
-            byte[] hash = md.digest(contrasena.getBytes(StandardCharsets.UTF_8));
-            return PREFIJO_HASH + Base64.getEncoder().encodeToString(sal) + "$" + HexFormat.of().formatHex(hash);
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 no disponible en esta JVM.", ex);
         }
-    }
-
-    private boolean coincide(String contrasenaIngresada, String hashGuardado) {
-        if (hashGuardado == null || !hashGuardado.startsWith(PREFIJO_HASH)) {
-            return false;
-        }
-        String[] partes = hashGuardado.split("\\$");
-        if (partes.length != 3) {
-            return false;
-        }
-        byte[] sal = Base64.getDecoder().decode(partes[1]);
-        String calculado = hashearConSal(contrasenaIngresada, sal);
-        return MessageDigest.isEqual(calculado.getBytes(StandardCharsets.UTF_8),
-                hashGuardado.getBytes(StandardCharsets.UTF_8));
     }
 }
