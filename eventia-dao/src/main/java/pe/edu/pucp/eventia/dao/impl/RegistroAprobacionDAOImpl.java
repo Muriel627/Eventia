@@ -7,216 +7,117 @@ import pe.edu.pucp.eventia.model.enums.EstadoAprobacion;
 import pe.edu.pucp.eventia.model.enums.TipoAprobacion;
 import pe.edu.pucp.eventia.model.evento.Evento;
 
-import java.sql.*;
+import java.sql.CallableStatement;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.sql.Types;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
 
-    // Almacenamiento en memoria para modo fallback/offline
-    private static final Map<Integer, RegistroAprobacion> memoria = new HashMap<>();
-    private static int secuenciaId = 100;
-
+    // ------------------------------------------------------------------
+    // Escrituras: version normal (abre su conexion) -> delega en la transaccional
+    // ------------------------------------------------------------------
     @Override
     public RegistroAprobacion save(RegistroAprobacion aprobacion) {
-        if (aprobacion == null) return null;
-
-        if (aprobacion.getIdAprobacion() <= 0) {
-            aprobacion.setIdAprobacion(++secuenciaId);
-        }
-        memoria.put(aprobacion.getIdAprobacion(), aprobacion);
-
-        Connection conn = DBManager.getInstance().getConnection();
-        if (conn == null) {
-            return aprobacion;
-        }
-
-        String sql = "{call sp_insertar_aprobacion(?, ?, ?, ?, ?, ?)}";
-        try (CallableStatement cs = conn.prepareCall(sql)) {
-            cs.registerOutParameter(1, Types.INTEGER);
-            cs.setString(2, aprobacion.getEventoRelacionado() != null ? aprobacion.getEventoRelacionado().getIdEvento() : null);
-            cs.setString(3, aprobacion.getEstadoAprobacion() != null ? aprobacion.getEstadoAprobacion().name() : EstadoAprobacion.PENDIENTE.name());
-            cs.setTimestamp(4, aprobacion.getFechaEmision() != null ? Timestamp.valueOf(aprobacion.getFechaEmision()) : Timestamp.valueOf(java.time.LocalDateTime.now()));
-            cs.setBoolean(5, aprobacion.getEsObligatoria() != null ? aprobacion.getEsObligatoria() : true);
-            cs.setString(6, aprobacion.getTipoAprobacion() != null ? aprobacion.getTipoAprobacion().name() : TipoAprobacion.ADMINISTRADOR_ESPACIO.name());
-
-            cs.executeUpdate();
-            int idGenerado = cs.getInt(1);
-            if (idGenerado > 0) {
-                aprobacion.setIdAprobacion(idGenerado);
-                memoria.put(idGenerado, aprobacion);
-            }
+        try (Connection conn = conectar()) {
+            return save(aprobacion, conn);
         } catch (SQLException e) {
-            System.err.println("Error al ejecutar sp_insertar_aprobacion: " + e.getMessage());
-        } finally {
-            try { conn.close(); } catch (SQLException ignored) {}
+            System.err.println("Error al insertar aprobacion: " + e.getMessage());
+            return null;
         }
-        return aprobacion;
     }
 
     @Override
     public RegistroAprobacion update(RegistroAprobacion aprobacion) {
-        if (aprobacion == null) return null;
-        memoria.put(aprobacion.getIdAprobacion(), aprobacion);
-
-        Connection conn = DBManager.getInstance().getConnection();
-        if (conn == null) {
-            return aprobacion;
-        }
-
-        String sql = "{call sp_actualizar_estado_aprobacion(?, ?, ?, ?)}";
-        try (CallableStatement cs = conn.prepareCall(sql)) {
-            cs.setInt(1, aprobacion.getIdAprobacion());
-            cs.setString(2, aprobacion.getEstadoAprobacion() != null ? aprobacion.getEstadoAprobacion().name() : EstadoAprobacion.PENDIENTE.name());
-            cs.setString(3, aprobacion.getMotivoRechazo());
-            cs.setTimestamp(4, aprobacion.getFechaRespuesta() != null ? Timestamp.valueOf(aprobacion.getFechaRespuesta()) : Timestamp.valueOf(java.time.LocalDateTime.now()));
-
-            cs.executeUpdate();
-        } catch (SQLException e) {
-            System.err.println("Error al ejecutar sp_actualizar_estado_aprobacion: " + e.getMessage());
-        } finally {
-            try { conn.close(); } catch (SQLException ignored) {}
-        }
-        return aprobacion;
-    }
-
-    @Override
-    public boolean remove(Integer idAprobacion) {
-        memoria.remove(idAprobacion);
-        Connection conn = DBManager.getInstance().getConnection();
-        if (conn == null) {
-            return true;
-        }
-
-        String sql = "UPDATE registro_aprobacion SET activo = 0 WHERE id_aprobacion = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, idAprobacion);
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.err.println("Error al desactivar aprobación: " + e.getMessage());
-            return false;
-        } finally {
-            try { conn.close(); } catch (SQLException ignored) {}
-        }
-    }
-
-    @Override
-    public RegistroAprobacion load(Integer idAprobacion) {
-        Connection conn = DBManager.getInstance().getConnection();
-        if (conn == null) {
-            return memoria.get(idAprobacion);
-        }
-
-        String sql = "{call sp_obtener_aprobacion_por_id(?)}";
-        try (CallableStatement cs = conn.prepareCall(sql)) {
-            cs.setInt(1, idAprobacion);
-            try (ResultSet rs = cs.executeQuery()) {
-                if (rs.next()) {
-                    RegistroAprobacion aprobacion = mapearResultSet(rs);
-                    memoria.put(aprobacion.getIdAprobacion(), aprobacion);
-                    return aprobacion;
-                }
-            }
-        } catch (SQLException e) {
-            System.err.println("Error al consultar sp_obtener_aprobacion_por_id: " + e.getMessage());
-        } finally {
-            try { conn.close(); } catch (SQLException ignored) {}
-        }
-        return memoria.get(idAprobacion);
-    }
-
-    @Override
-    public List<RegistroAprobacion> listAll() {
-        Connection conn = DBManager.getInstance().getConnection();
-        if (conn == null) {
-            return new ArrayList<>(memoria.values());
-        }
-
-        List<RegistroAprobacion> lista = new ArrayList<>();
-        String sql = "SELECT id_aprobacion, id_evento, estado_aprobacion, fecha_emision, fecha_respuesta, motivo_rechazo, es_obligatoria, tipo_aprobacion FROM registro_aprobacion WHERE activo = 1 ORDER BY fecha_emision ASC";
-        try (PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                RegistroAprobacion aprobacion = mapearResultSet(rs);
-                lista.add(aprobacion);
-                memoria.put(aprobacion.getIdAprobacion(), aprobacion);
-            }
-            return lista;
-        } catch (SQLException e) {
-            System.err.println("Error al listar aprobaciones: " + e.getMessage());
-            return new ArrayList<>(memoria.values());
-        } finally {
-            try { conn.close(); } catch (SQLException ignored) {}
-        }
+        boolean ok = actualizarEstadoAprobacion(aprobacion.getIdAprobacion(),
+                aprobacion.getEstadoAprobacion(), aprobacion.getMotivoRechazo());
+        return ok ? aprobacion : null;
     }
 
     @Override
     public boolean actualizarEstadoAprobacion(int idAprobacion, EstadoAprobacion nuevoEstado, String motivo) {
-        RegistroAprobacion ap = memoria.get(idAprobacion);
-        if (ap != null) {
-            ap.setEstadoAprobacion(nuevoEstado);
-            ap.setMotivoRechazo(motivo);
-            ap.setFechaRespuesta(java.time.LocalDateTime.now());
-        }
-
-        Connection conn = DBManager.getInstance().getConnection();
-        if (conn == null) {
-            return true;
-        }
-
-        String sql = "{call sp_actualizar_estado_aprobacion(?, ?, ?, ?)}";
-        try (CallableStatement cs = conn.prepareCall(sql)) {
-            cs.setInt(1, idAprobacion);
-            cs.setString(2, nuevoEstado != null ? nuevoEstado.name() : EstadoAprobacion.APROBADO.name());
-            cs.setString(3, motivo);
-            cs.setTimestamp(4, Timestamp.valueOf(java.time.LocalDateTime.now()));
-            return cs.executeUpdate() > 0;
+        try (Connection conn = conectar()) {
+            return actualizarEstadoAprobacion(idAprobacion, nuevoEstado, motivo, conn);
         } catch (SQLException e) {
-            System.err.println("Error al ejecutar sp_actualizar_estado_aprobacion: " + e.getMessage());
-            return ap != null;
-        } finally {
-            try { conn.close(); } catch (SQLException ignored) {}
+            System.err.println("Error al actualizar aprobacion: " + e.getMessage());
+            return false;
         }
     }
 
     @Override
-    public List<RegistroAprobacion> listarAprobacionesPorEvento(String idEvento) {
-        Connection conn = DBManager.getInstance().getConnection();
-        if (conn == null) {
-            List<RegistroAprobacion> lista = new ArrayList<>();
-            for (RegistroAprobacion a : memoria.values()) {
-                if (a.getEventoRelacionado() != null && idEvento.equals(a.getEventoRelacionado().getIdEvento())) {
-                    lista.add(a);
-                }
-            }
-            return lista;
-        }
-
-        List<RegistroAprobacion> lista = new ArrayList<>();
-        String sql = "{call sp_listar_aprobaciones_por_evento(?)}";
-        try (CallableStatement cs = conn.prepareCall(sql)) {
-            cs.setString(1, idEvento);
-            try (ResultSet rs = cs.executeQuery()) {
-                while (rs.next()) {
-                    RegistroAprobacion aprobacion = mapearResultSet(rs);
-                    lista.add(aprobacion);
-                    memoria.put(aprobacion.getIdAprobacion(), aprobacion);
-                }
-            }
-            return lista;
+    public boolean remove(Integer idAprobacion) {
+        try (Connection conn = conectar();
+             CallableStatement cs = conn.prepareCall("{call sp_eliminar_aprobacion(?)}")) {
+            cs.setInt(1, idAprobacion);
+            return cs.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.err.println("Error al consultar sp_listar_aprobaciones_por_evento: " + e.getMessage());
-            for (RegistroAprobacion a : memoria.values()) {
-                if (a.getEventoRelacionado() != null && idEvento.equals(a.getEventoRelacionado().getIdEvento())) {
-                    lista.add(a);
-                }
-            }
-            return lista;
-        } finally {
-            try { conn.close(); } catch (SQLException ignored) {}
+            System.err.println("Error al eliminar aprobacion: " + e.getMessage());
+            return false;
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Escrituras transaccionales
+    // ------------------------------------------------------------------
+    @Override
+    public RegistroAprobacion save(RegistroAprobacion ap, Connection conn) throws SQLException {
+        // Orden de parametros = sp_insertar_aprobacion (7 parametros)
+        String sql = "{call sp_insertar_aprobacion(?, ?, ?, ?, ?, ?, ?)}";
+        try (CallableStatement cs = conn.prepareCall(sql)) {
+            cs.registerOutParameter(1, Types.INTEGER);
+            cs.setString(2, ap.getEventoRelacionado() != null ? ap.getEventoRelacionado().getIdEvento() : null);
+            cs.setString(3, ap.getTipoAprobacion() != null ? ap.getTipoAprobacion().name()
+                    : TipoAprobacion.ADMINISTRADOR_ESPACIO.name());
+            cs.setString(4, ap.getEstadoAprobacion() != null ? ap.getEstadoAprobacion().name()
+                    : EstadoAprobacion.PENDIENTE.name());
+            cs.setBoolean(5, ap.getEsObligatoria() == null || ap.getEsObligatoria());
+            cs.setTimestamp(6, Timestamp.valueOf(ap.getFechaEmision() != null ? ap.getFechaEmision() : LocalDateTime.now()));
+            if (ap.getIdResponsable() > 0) {
+                cs.setInt(7, ap.getIdResponsable());
+            } else {
+                cs.setNull(7, Types.INTEGER);
+            }
+            cs.executeUpdate();
+            ap.setIdAprobacion(cs.getInt(1));
+        }
+        return ap;
+    }
+
+    @Override
+    public boolean actualizarEstadoAprobacion(int idAprobacion, EstadoAprobacion nuevoEstado, String motivo,
+                                              Connection conn) throws SQLException {
+        String sql = "{call sp_actualizar_estado_aprobacion(?, ?, ?, ?)}";
+        try (CallableStatement cs = conn.prepareCall(sql)) {
+            cs.setInt(1, idAprobacion);
+            cs.setString(2, nuevoEstado.name());
+            cs.setString(3, motivo);
+            cs.setTimestamp(4, Timestamp.valueOf(LocalDateTime.now()));
+            return cs.executeUpdate() > 0;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Lecturas
+    // ------------------------------------------------------------------
+    @Override
+    public RegistroAprobacion load(Integer idAprobacion) {
+        List<RegistroAprobacion> lista = consultar("{call sp_obtener_aprobacion_por_id(?)}", String.valueOf(idAprobacion), true);
+        return lista.isEmpty() ? null : lista.get(0);
+    }
+
+    @Override
+    public List<RegistroAprobacion> listAll() {
+        return consultar("{call sp_listar_aprobaciones()}", null, false);
+    }
+
+    @Override
+    public List<RegistroAprobacion> listarAprobacionesPorEvento(String idEvento) {
+        return consultar("{call sp_listar_aprobaciones_por_evento(?)}", idEvento, false);
     }
 
     @Override
@@ -224,28 +125,69 @@ public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
         return listarAprobacionesPorEvento(idEvento);
     }
 
-    private RegistroAprobacion mapearResultSet(ResultSet rs) throws SQLException {
+    @Override
+    public int obtenerAdministradorDeEspacio(int idEspacio) {
+        try (Connection conn = conectar();
+             CallableStatement cs = conn.prepareCall("{call sp_obtener_administrador_de_espacio(?)}")) {
+            cs.setInt(1, idEspacio);
+            try (ResultSet rs = cs.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("idAsistente");
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al buscar administrador del espacio: " + e.getMessage());
+        }
+        return 0;
+    }
+
+    // ------------------------------------------------------------------
+    // Apoyo
+    // ------------------------------------------------------------------
+    private List<RegistroAprobacion> consultar(String sql, String parametro, boolean parametroEntero) {
+        List<RegistroAprobacion> lista = new ArrayList<>();
+        try (Connection conn = conectar();
+             CallableStatement cs = conn.prepareCall(sql)) {
+            if (parametro != null) {
+                if (parametroEntero) {
+                    cs.setInt(1, Integer.parseInt(parametro));
+                } else {
+                    cs.setString(1, parametro);
+                }
+            }
+            try (ResultSet rs = cs.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapear(rs));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al consultar aprobaciones: " + e.getMessage());
+        }
+        return lista;
+    }
+
+    // Los nombres de columna son los que devuelven los SP (camelCase)
+    private RegistroAprobacion mapear(ResultSet rs) throws SQLException {
         RegistroAprobacion ap = new RegistroAprobacion();
-        ap.setIdAprobacion(rs.getInt("id_aprobacion"));
-        String idEvento = rs.getString("id_evento");
-        if (idEvento != null) {
-            Evento evt = new Evento(idEvento, "Evento " + idEvento, "", null, null, null, null, null, 0, new ArrayList<>(), null, null);
-            ap.setEventoRelacionado(evt);
-        }
-        String estado = rs.getString("estado_aprobacion");
-        if (estado != null) {
-            try { ap.setEstadoAprobacion(EstadoAprobacion.valueOf(estado)); } catch (Exception ignored) {}
-        }
-        Timestamp emision = rs.getTimestamp("fecha_emision");
+        ap.setIdAprobacion(rs.getInt("idAprobacion"));
+        ap.setEventoRelacionado(new Evento(rs.getString("idEvento")));
+        ap.setTipoAprobacion(TipoAprobacion.valueOf(rs.getString("tipoAprobacion")));
+        ap.setEstadoAprobacion(EstadoAprobacion.valueOf(rs.getString("estadoAprobacion")));
+        ap.setEsObligatoria(rs.getBoolean("esObligatoria"));
+        Timestamp emision = rs.getTimestamp("fechaEmision");
         if (emision != null) ap.setFechaEmision(emision.toLocalDateTime());
-        Timestamp respuesta = rs.getTimestamp("fecha_respuesta");
+        Timestamp respuesta = rs.getTimestamp("fechaRespuesta");
         if (respuesta != null) ap.setFechaRespuesta(respuesta.toLocalDateTime());
-        ap.setMotivoRechazo(rs.getString("motivo_rechazo"));
-        ap.setEsObligatoria(rs.getBoolean("es_obligatoria"));
-        String tipo = rs.getString("tipo_aprobacion");
-        if (tipo != null) {
-            try { ap.setTipoAprobacion(TipoAprobacion.valueOf(tipo)); } catch (Exception ignored) {}
-        }
+        ap.setMotivoRechazo(rs.getString("motivoRechazo"));
+        ap.setIdResponsable(rs.getInt("idResponsable"));
         return ap;
+    }
+
+    private static Connection conectar() throws SQLException {
+        Connection con = DBManager.getInstance().getConnection();
+        if (con == null) {
+            throw new SQLException("No hay conexion con la base de datos.");
+        }
+        return con;
     }
 }
