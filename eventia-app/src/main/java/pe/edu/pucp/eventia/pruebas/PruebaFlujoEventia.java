@@ -65,6 +65,7 @@ import java.util.Random;
  *  3. Login PUCP del organizador.
  *  4. Solicitud de evento -> PENDIENTE (aun no acepta inscripciones).
  *  5. Doble visto bueno: AUTORIDAD y luego ADMINISTRADOR del espacio -> APROBADO.
+ *     5B. Profesor (nivel 3): un solo visto bueno, directo al ADMINISTRADOR del espacio -> APROBADO.
  *  6. Inscripciones: duplicado y aforo lleno rechazados.
  *  7. Casos de rechazo: estudiante sin permiso y autoridad que rechaza con motivo.
  *  8. Dia del evento: acta de recepcion y acta de salida con calificacion (0-5).
@@ -151,6 +152,11 @@ public class PruebaFlujoEventia {
                 "Estudiante", 912345678, "Estudiante sin permiso de reserva"));
         ok("Organizador " + nombre(estudiante) + " (ESTUDIANTE: NO puede reservar)");
 
+        Organizador profesor = organizadorBL.crear(new Organizador(0, doc(8), codigo(8), "Jorge", "Huaman", "Leon",
+                correo("jhuaman"), TipoEstado.ACTIVO, CategoriaUsuario.CARGOS_ACADEMICOS,
+                "Profesor del curso de Programacion 3", 945612378, "Docente de la FCI"));
+        ok("Organizador " + nombre(profesor) + " (CARGOS_ACADEMICOS, nivel 3: solo necesita al administrador)");
+
         Asistente ana = asistenteBL.crear(new Asistente(0, doc(5), codigo(5), "Ana", "Flores", "Rojas",
                 correo("aflores"), TipoEstado.ACTIVO, CategoriaUsuario.ESTUDIANTE));
         Asistente bruno = asistenteBL.crear(new Asistente(0, doc(6), codigo(6), "Bruno", "Diaz", "Soto",
@@ -197,6 +203,21 @@ public class PruebaFlujoEventia {
             System.out.println("        - " + ap.getTipoAprobacion() + ": " + ap.getEstadoAprobacion()
                     + " (responsable " + ap.getIdResponsable() + ")");
         }
+
+        // ------------------------------------------------------------------
+        seccion("5B. PROFESOR (nivel 3): un solo visto bueno, directo al Administrador del espacio");
+        int pendientesAutoridadAntes = solicitudBL.listarPendientesDe(autoridad.getIdAsistente()).size();
+        Evento clase = solicitudBL.solicitarEvento(nuevoEvento("EV-" + SUFIJO + "-P", "Clase magistral de BD",
+                TipoEvento.CHARLA, auditorio, profesor, 11));
+        verificar(estado(eventoBL, clase) == TipoEstadoEvento.PENDIENTE, "Evento " + clase.getIdEvento() + " del profesor en PENDIENTE");
+        verificar(solicitudBL.listarPendientesDe(autoridad.getIdAsistente()).size() == pendientesAutoridadAntes,
+                "La autoridad NO recibio la solicitud del profesor");
+        List<RegistroAprobacion> bandejaAdminProfesor = solicitudBL.listarPendientesDe(admin.getIdAsistente());
+        verificar(bandejaAdminProfesor.size() == 1, "La solicitud fue directo al administrador del espacio");
+        solicitudBL.aprobar(bandejaAdminProfesor.get(0).getIdAprobacion(), admin.getIdAsistente());
+        verificar(estado(eventoBL, clase) == TipoEstadoEvento.APROBADO, "El administrador APROBO -> evento del profesor APROBADO");
+        verificar(solicitudBL.listarAprobacionesDelEvento(clase.getIdEvento()).size() == 1,
+                "El evento del profesor tuvo un solo paso de aprobacion");
 
         // ------------------------------------------------------------------
         seccion("6. INSCRIPCIONES (aforo del auditorio: 2)");
