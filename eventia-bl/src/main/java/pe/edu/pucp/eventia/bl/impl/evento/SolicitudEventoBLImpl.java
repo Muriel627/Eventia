@@ -66,26 +66,40 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
             throw new BusinessLogicException("El espacio " + espacio.getNombre() + " no esta disponible ("
                     + espacio.getEstado() + ").");
         }
-        if (aprobacionDAO.obtenerAdministradorDeEspacio(espacio.getIdEspacio()) <= 0) {
+        int idAdmin = aprobacionDAO.obtenerAdministradorDeEspacio(espacio.getIdEspacio());
+        if (idAdmin <= 0) {
             throw new BusinessLogicException("La oficina duena del espacio no tiene administrador asignado: "
-                    + "nadie podria dar el segundo visto bueno.");
+                    + "nadie podria dar el visto bueno.");
         }
-        autoridadBL.obtenerPorId(idAutoridad);   // lanza error si no existe
 
         evento.setOrganizador(organizador);
         evento.setEspacioEvento(espacio);
         evento.setTipoEstadoEvento(TipoEstadoEvento.PENDIENTE);   // RF-05: nadie puede inscribirse aun
 
-        RegistroAprobacion pasoAutoridad = nuevaAprobacion(evento, TipoAprobacion.AUTORIDAD, idAutoridad);
+        // RF-08: el nivel de prioridad de la categoria decide por donde empieza el flujo
+        //  - Nivel 4 (agrupacion estudiantil, el minimo que reserva): AUTORIDAD y luego ADMINISTRADOR
+        //  - Nivel 1 a 3 (cargos administrativos en adelante): directo al ADMINISTRADOR del espacio
+        RegistroAprobacion primerPaso;
+        if (organizador.getCategoriaUsuario().isRequiereVistoBuenoAutoridad()) {
+            if (idAutoridad <= 0) {
+                throw new BusinessLogicException("La categoria " + organizador.getCategoriaUsuario()
+                        + " requiere el visto bueno de una autoridad: debe indicar a cual.");
+            }
+            autoridadBL.obtenerPorId(idAutoridad);   // lanza error si no existe
+            primerPaso = nuevaAprobacion(evento, TipoAprobacion.AUTORIDAD, idAutoridad);
+        } else {
+            primerPaso = nuevaAprobacion(evento, TipoAprobacion.ADMINISTRADOR_ESPACIO, idAdmin);
+        }
 
         TransaccionalContext tx = new TransaccionalContext();
         try {
             tx.iniciarTransaccion();
             eventoDAO.save(evento, tx.getConexion());                         // EVENTO + REQUISITOS
-            aprobacionDAO.save(pasoAutoridad, tx.getConexion());              // paso 1: AUTORIDAD
+            aprobacionDAO.save(primerPaso, tx.getConexion());                 // AUTORIDAD o ADMINISTRADOR
             auditoriaBL.registrarAccion(AuditoriaBL.USUARIO_SISTEMA, "SOLICITAR_EVENTO", "Evento", 0,
                     null, TipoEstadoEvento.PENDIENTE.name(),
-                    "Evento " + evento.getIdEvento() + " enviado a la autoridad " + idAutoridad, tx.getConexion());
+                    "Evento " + evento.getIdEvento() + " enviado a " + primerPaso.getTipoAprobacion()
+                            + " (asistente " + primerPaso.getIdResponsable() + ")", tx.getConexion());
             tx.confirmarTransaccion();
         } catch (Exception e) {
             tx.deshacerTransaccion();
@@ -100,7 +114,8 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
     }
 
     // ------------------------------------------------------------------
-    // Pasos 1 y 2: aprobar
+    // Aprobar: si aprueba la AUTORIDAD se crea el paso del administrador;
+    // si aprueba el ADMINISTRADOR el evento queda APROBADO (sirve para ambos flujos)
     // ------------------------------------------------------------------
     @Override
     public void aprobar(int idAprobacion, int idResponsable) throws BusinessLogicException {
