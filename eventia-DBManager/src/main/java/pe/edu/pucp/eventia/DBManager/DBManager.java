@@ -14,14 +14,14 @@ public class DBManager {
 
     private static DBManager instancia;
 
-    // El constructor lee el archivo properties (tu mismo código)
+    // Lee los datos de conexion de db.properties
     private DBManager() {
         ResourceBundle db = ResourceBundle.getBundle("db");
-        this.host = db.getString("db.host");
-        this.port = Integer.parseInt(db.getString("db.puerto"));
-        this.esquema = db.getString("db.esquema");
-        this.usuario = db.getString("db.usuario");
-        this.password = db.getString("db.password");
+        this.host = db.getString("db.host").trim();
+        this.port = Integer.parseInt(db.getString("db.puerto").trim());
+        this.esquema = db.getString("db.esquema").trim();
+        this.usuario = db.getString("db.usuario").trim();
+        this.password = db.getString("db.password").trim();
     }
 
     public static DBManager getInstance() {
@@ -31,20 +31,20 @@ public class DBManager {
         return instancia;
     }
 
-    private static boolean errorMostrado = false;
-
     public Connection getConnection() {
-        Connection connection = null;
-        String url = "jdbc:mysql://" + host + ":" + port + "/" + esquema + "?connectTimeout=800&socketTimeout=800";
-
+        // Tiempos pensados para una BD remota (AWS RDS): 10 s para conectar, 60 s por consulta.
+        // allowPublicKeyRetrieval evita el error "Public Key Retrieval is not allowed" de MySQL 8.
+        String url = "jdbc:mysql://" + host + ":" + port + "/" + esquema
+                + "?connectTimeout=10000&socketTimeout=60000"
+                + "&useSSL=false&allowPublicKeyRetrieval=true"
+                + "&serverTimezone=America/Lima&characterEncoding=UTF-8";
         try {
-            connection = DriverManager.getConnection(url, usuario, password);
+            return DriverManager.getConnection(url, usuario, password);
         } catch (SQLException e) {
-            if (!errorMostrado) {
-                System.err.println("[DBManager] Conexión JDBC no disponible (" + host + ":" + port + "/" + esquema + "). Operando con repositorio en memoria.");
-                errorMostrado = true;
-            }
+            // Se muestra el motivo REAL (clave incorrecta, esquema inexistente, timeout, etc.)
+            System.err.println("[DBManager] No se pudo conectar a " + host + ":" + port + "/" + esquema
+                    + " -> " + e.getMessage());
+            return null;
         }
-        return connection;
     }
 }
