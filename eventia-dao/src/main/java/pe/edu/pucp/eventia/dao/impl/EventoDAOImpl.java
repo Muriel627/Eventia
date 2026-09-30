@@ -72,6 +72,15 @@ public class EventoDAOImpl implements EventoDAO {
     }
 
     @Override
+    public boolean cambiarEstado(String idEvento, TipoEstadoEvento estado, Connection conn) throws SQLException {
+        try (CallableStatement cmd = conn.prepareCall("{call sp_actualizar_estado_evento(?, ?)}")) {
+            cmd.setString(1, idEvento);
+            cmd.setString(2, estado.name());
+            return cmd.executeUpdate() > 0;
+        }
+    }
+
+    @Override
     public Evento update(Evento evento) {
         String sqlEvento = "{call sp_modificar_evento(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}";
         String sqlEliminarReq = "{call sp_eliminar_requisitos_por_evento(?)}";

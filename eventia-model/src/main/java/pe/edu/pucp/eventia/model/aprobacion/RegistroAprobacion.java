@@ -16,6 +16,8 @@ public class RegistroAprobacion {
     private Boolean esObligatoria;
     private Evento eventoRelacionado;
     private TipoAprobacion tipoAprobacion;
+    /** idAsistente de quien debe responder: la Autoridad (paso 1) o el Administrador del espacio (paso 2). */
+    private int idResponsable;
 
     public RegistroAprobacion() {
         this.estadoAprobacion = EstadoAprobacion.PENDIENTE;
@@ -159,5 +161,13 @@ public class RegistroAprobacion {
         return this;
     }
 
-}
 
+    public int getIdResponsable() {
+        return idResponsable;
+    }
+
+    public RegistroAprobacion setIdResponsable(int idResponsable) {
+        this.idResponsable = idResponsable;
+        return this;
+    }
+}

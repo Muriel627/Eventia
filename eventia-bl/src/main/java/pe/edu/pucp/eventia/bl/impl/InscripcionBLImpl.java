@@ -3,6 +3,7 @@ package pe.edu.pucp.eventia.bl.impl;
 import pe.edu.pucp.eventia.dao.InscripcionDAO;
 import pe.edu.pucp.eventia.dao.impl.InscripcionDAOImpl;
 import pe.edu.pucp.eventia.bl.BusinessLogicException;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoInscripcion;
 import pe.edu.pucp.eventia.model.evento.Evento;
 import pe.edu.pucp.eventia.model.evento.Inscripcion;
@@ -30,6 +31,12 @@ public class InscripcionBLImpl implements InscripcionBL {
             throw new BusinessLogicException("El asistente y el evento son obligatorios para registrar una inscripción.");
         }
 
+        // Regla 0 (RF-05): solo se puede inscribir en eventos APROBADOS
+        if (evento.getTipoEstadoEvento() != TipoEstadoEvento.APROBADO) {
+            throw new BusinessLogicException("El evento no esta aprobado (estado " + evento.getTipoEstadoEvento()
+                    + "): todavia no acepta inscripciones.");
+        }
+
         // Regla 1: no permitir inscripciones duplicadas (mismo asistente, evento activo)
         List<Inscripcion> inscripcionesDelEvento = inscripcionDAO.listarPorEvento(evento.getIdEvento());
         boolean yaInscrito = inscripcionesDelEvento.stream().anyMatch(i ->
@@ -40,7 +47,11 @@ public class InscripcionBLImpl implements InscripcionBL {
         }
 
         // Regla 2: respetar el aforo máximo del evento (requiere Evento con Espacio cargado)
-        if (!evento.hayCupoDisponible()) {
+        // Se cuentan las inscripciones CONFIRMADAS guardadas en la BD (no el contador en memoria)
+        long confirmadas = inscripcionesDelEvento.stream()
+                .filter(i -> i.getEstadoInscripcion() == TipoEstadoInscripcion.CONFIRMADA).count();
+        int aforo = evento.getEspacioEvento() != null ? evento.getEspacioEvento().getCapacidadMaxima() : 0;
+        if (aforo > 0 && confirmadas >= aforo) {
             throw new BusinessLogicException("El evento ha alcanzado su aforo máximo, no hay cupos disponibles.");
         }
 
