@@ -3,10 +3,7 @@ import pe.edu.pucp.eventia.model.enums.TipoEstado;
 
 import java.util.ArrayList;
 
-/**
- * Direccion organizativa de la PUCP (ej. Direccion de Asuntos Estudiantiles).
- * Agrupa varias Oficinas (tabla puente DIRECCION_OFICINA). RF-02.
- */
+
 public class Direccion {
     private int idDireccion;
     private String nombre;

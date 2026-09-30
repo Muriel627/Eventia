@@ -5,17 +5,7 @@ import pe.edu.pucp.eventia.model.evento.Inscripcion;
 
 import java.util.List;
 
-/**
- * Contrato de persistencia para Inscripcion.
- * Extiende BaseDAO para cumplir el CRUD genérico del proyecto:
- *   save    -> sp_insertar_inscripcion
- *   update  -> sp_modificar_inscripcion
- *   remove  -> sp_eliminar_inscripcion (baja física)
- *   load    -> sp_obtener_inscripcion_por_id
- *   listAll -> sp_listar_inscripciones
- *
- * Métodos adicionales de negocio específicos de Inscripcion.
- */
+
 public interface InscripcionDAO extends BaseDAO<Inscripcion, Integer> {
 
     /** Cancelación lógica (sp_cancelar_inscripcion). No borra el registro. */

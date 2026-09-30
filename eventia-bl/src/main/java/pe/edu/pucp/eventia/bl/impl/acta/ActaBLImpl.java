@@ -16,11 +16,6 @@ import pe.edu.pucp.eventia.service.TransaccionalContext;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Actas de recepcion y salida (RF-11).
- * Cada registro/cambio de acta + su auditoria se guarda en UNA transaccion:
- * si algo falla se hace rollback y no queda nada a medias.
- */
 public class ActaBLImpl implements ActaBL {
 
     private final ActaRecepcionDAO actaRecepcionDAO;

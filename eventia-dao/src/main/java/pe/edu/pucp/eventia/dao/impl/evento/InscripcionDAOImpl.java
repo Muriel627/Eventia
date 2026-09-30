@@ -15,16 +15,7 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Implementacion DAO de Inscripcion contra la tabla real INSCRIPCION
- * (ver sqlEventiaCorregido.sql), columnas: idInscripcion, idAsistente,
- * idEvento, fechaInscripcion, estadoInscripcion.
- *
- * NOTA: la tabla real NO tiene columna para "asistioAlEvento". El campo
- * existe en el modelo Java (Inscripcion.asistioAlEvento) pero de momento
- * NO se persiste; queda en memoria y siempre se carga en false al leer
- * desde BD. Si el equipo agrega la columna, actualizar save/update/map.
- */
+
 public class InscripcionDAOImpl implements InscripcionDAO {
 
     @Override

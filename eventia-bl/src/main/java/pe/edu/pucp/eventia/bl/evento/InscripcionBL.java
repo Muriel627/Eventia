@@ -8,11 +8,7 @@ import pe.edu.pucp.eventia.model.usuario.Asistente;
 
 import java.util.List;
 
-/**
- * Lógica de negocio de Inscripcion.
- * Reglas clave: no permitir inscripciones duplicadas (mismo asistente + evento
- * activos) y respetar el aforo máximo del evento (Evento.hayCupoDisponible()).
- */
+
 public interface InscripcionBL {
 
     Inscripcion registrarInscripcion(Asistente asistente, Evento evento) throws BusinessLogicException;

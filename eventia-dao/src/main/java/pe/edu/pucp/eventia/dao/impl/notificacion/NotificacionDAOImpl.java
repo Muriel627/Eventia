@@ -15,15 +15,6 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Implementacion DAO de Notificacion contra la tabla real NOTIFICACION
- * (ver sqlEventiaCorregido.sql), columnas: idNotificacion, asunto,
- * mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento.
- *
- * NOTA: el enum real de la tabla solo tenia PENDIENTE/ENVIADA/FALLIDA;
- * se agrego LEIDA via ALTER TABLE en persona5_inscripcion_notificacion.sql
- * para poder soportar sp_marcar_notificacion_leida.
- */
 public class NotificacionDAOImpl implements NotificacionDAO {
 
     @Override
