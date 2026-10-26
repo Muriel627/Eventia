@@ -1,0 +1,55 @@
+<aside class="eventia-sidebar flex-shrink-0">
+    <div class="sidebar-brand d-flex justify-content-between align-items-center px-3 py-3">
+        <a href="" class="text-white text-decoration-none fw-bold fs-5">
+            <i class="bi bi-calendar2-event me-2"></i>EVENTIA
+        </a>
+        <button type="button" class="btn btn-sm btn-outline-light d-lg-none" @onclick="Alternar" aria-label="Abrir menú">
+            <i class="bi bi-list"></i>
+        </button>
+    </div>
+
+    <nav class="sidebar-nav pb-3 @(mostrarMenu ? "" : "d-none d-lg-block")" @onclick="Cerrar">
+
+        <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+            <i class="bi bi-house-door"></i> Inicio
+        </NavLink>
+
+        <!-- ASISTENTE (todos los usuarios) -->
+        <div class="nav-section">Asistente</div>
+        <NavLink class="nav-link" href="eventos"><i class="bi bi-grid"></i> Catálogo de eventos</NavLink>
+        <NavLink class="nav-link" href="eventos/busqueda-inteligente"><i class="bi bi-stars"></i> Búsqueda inteligente</NavLink>
+        <NavLink class="nav-link" href="calendario"><i class="bi bi-calendar3"></i> Calendario</NavLink>
+        <NavLink class="nav-link" href="mis-inscripciones"><i class="bi bi-ticket-perforated"></i> Mis inscripciones</NavLink>
+        <NavLink class="nav-link" href="notificaciones"><i class="bi bi-bell"></i> Notificaciones</NavLink>
+
+        <!-- ORGANIZADOR ESTUDIANTIL -->
+        <div class="nav-section">Organizador</div>
+        <NavLink class="nav-link" href="espacios/buscar"><i class="bi bi-search"></i> Buscar espacios</NavLink>
+        <NavLink class="nav-link" href="organizador/eventos/nuevo"><i class="bi bi-plus-circle"></i> Solicitar reserva</NavLink>
+        <NavLink class="nav-link" href="organizador/mis-eventos"><i class="bi bi-calendar-check"></i> Mis eventos</NavLink>
+
+        <!-- AUTORIDAD -->
+        <div class="nav-section">Autoridad</div>
+        <NavLink class="nav-link" href="aprobaciones/autoridad"><i class="bi bi-patch-check"></i> Visto bueno (paso 1)</NavLink>
+
+        <!-- ADMINISTRADOR -->
+        <div class="nav-section">Administrador</div>
+        <NavLink class="nav-link" href="aprobaciones/administrador"><i class="bi bi-check2-square"></i> Aprobación de espacio (paso 2)</NavLink>
+        <NavLink class="nav-link" href="admin/eventos"><i class="bi bi-x-octagon"></i> Cancelaciones</NavLink>
+        <NavLink class="nav-link" href="admin/espacios"><i class="bi bi-building"></i> Espacios</NavLink>
+        <NavLink class="nav-link" href="admin/direcciones"><i class="bi bi-diagram-3"></i> Direcciones</NavLink>
+        <NavLink class="nav-link" href="admin/oficinas"><i class="bi bi-briefcase"></i> Oficinas</NavLink>
+        <NavLink class="nav-link" href="admin/actas"><i class="bi bi-file-earmark-text"></i> Actas e incidentes</NavLink>
+        <NavLink class="nav-link" href="admin/usuarios"><i class="bi bi-people"></i> Usuarios</NavLink>
+        <NavLink class="nav-link" href="admin/reportes"><i class="bi bi-bar-chart"></i> Reportes</NavLink>
+        <NavLink class="nav-link" href="admin/auditoria"><i class="bi bi-shield-check"></i> Auditoría</NavLink>
+    </nav>
+</aside>
+
+@code {
+    private bool mostrarMenu;
+
+    private void Alternar() => mostrarMenu = !mostrarMenu;
+
+    private void Cerrar() => mostrarMenu = false;
+}
