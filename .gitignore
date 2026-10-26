@@ -40,3 +40,10 @@ build/
 
 .idea/
 *.iml
+
+# Archivos temporales de Visual Studio / C#
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo

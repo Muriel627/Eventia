@@ -1,0 +1,39 @@
+@inherits LayoutComponentBase
+
+<div class="d-flex flex-column flex-lg-row min-vh-100">
+    <!-- Menú lateral -->
+    <NavMenu />
+
+    <!-- Área de contenido -->
+    <div class="flex-grow-1 d-flex flex-column eventia-content">
+        <!-- Barra superior institucional -->
+        <header class="eventia-topbar py-2 px-4 d-flex justify-content-between align-items-center shadow-sm">
+            <div class="d-flex align-items-center gap-2">
+                <span class="fs-5 fw-bold">EVENTIA</span>
+                <span class="badge bg-light text-dark d-none d-md-inline">PUCP</span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <a href="notificaciones" class="text-white position-relative text-decoration-none" title="Notificaciones">
+                    <i class="bi bi-bell fs-5"></i>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">3</span>
+                </a>
+                <span class="small d-none d-sm-inline opacity-75">
+                    <i class="bi bi-person-circle me-1"></i>Usuario: Comunidad PUCP
+                </span>
+                <a href="login" class="btn btn-sm btn-outline-light">Cerrar sesión</a>
+            </div>
+        </header>
+
+        <!-- Contenedor dinámico donde carga cada página -->
+        <main class="flex-grow-1 p-4">
+            <div class="container-fluid">
+                @Body
+            </div>
+        </main>
+
+        <!-- Pie de página -->
+        <footer class="bg-white text-center py-2 text-muted small border-top">
+            Pontificia Universidad Católica del Perú &copy; @DateTime.Now.Year - Sistema de Gestión de Espacios y Eventos
+        </footer>
+    </div>
+</div>

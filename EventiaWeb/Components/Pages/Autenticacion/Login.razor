@@ -1,0 +1,29 @@
+@page "/login"
+@layout AuthLayout
+
+<PageTitle>Iniciar sesión - Eventia</PageTitle>
+
+<h1 class="h5 fw-bold text-center mb-3">Iniciar sesión</h1>
+
+<div class="mb-3">
+    <label class="form-label" for="codigo">Código PUCP</label>
+    <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-person"></i></span>
+        <input id="codigo" type="text" class="form-control" placeholder="Ej. 20210958" />
+    </div>
+</div>
+
+<div class="mb-4">
+    <label class="form-label" for="clave">Contraseña institucional</label>
+    <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+        <input id="clave" type="password" class="form-control" placeholder="********" />
+    </div>
+</div>
+
+<!-- Solo visual (Lab 9): el botón navega al inicio sin validar credenciales -->
+<a href="" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right me-1"></i>Ingresar</a>
+
+<p class="text-center text-muted small mt-3 mb-0">
+    El acceso se realiza con las credenciales del sistema institucional de la PUCP.
+</p>
