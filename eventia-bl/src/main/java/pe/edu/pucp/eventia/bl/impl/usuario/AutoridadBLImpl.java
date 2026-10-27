@@ -5,6 +5,7 @@ import pe.edu.pucp.eventia.bl.usuario.AutoridadBL;
 import pe.edu.pucp.eventia.bl.BusinessLogicException;
 import pe.edu.pucp.eventia.dao.usuario.AutoridadDAO;
 import pe.edu.pucp.eventia.dao.impl.usuario.AutoridadDAOImpl;
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.usuario.Autoridad;
 
 import java.util.List;
@@ -35,9 +36,12 @@ public class AutoridadBLImpl implements AutoridadBL {
 
     @Override
     public void eliminar(int idAsistente) throws BusinessLogicException {
-        obtenerPorId(idAsistente);
+        Autoridad autoridad = obtenerPorId(idAsistente);
+        if (autoridad.getEsActivo() == TipoEstado.INACTIVO) {
+            throw new BusinessLogicException("La autoridad ya se encuentra eliminada (inactiva).");
+        }
         if (!autoridadDAO.remove(idAsistente)) {
-            throw new BusinessLogicException("No se pudo eliminar a la autoridad");
+            throw new BusinessLogicException("No se pudo eliminar el rol de autoridad.");
         }
     }
 

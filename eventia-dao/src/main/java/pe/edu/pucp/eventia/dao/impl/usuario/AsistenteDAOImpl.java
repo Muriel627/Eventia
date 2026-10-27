@@ -78,7 +78,7 @@ public class AsistenteDAOImpl implements AsistenteDAO {
             return filasAfectadas > 0;
 
         } catch (SQLException e) {
-            System.out.println("Error al eliminar asistente: " + e.getMessage());
+            System.out.println("Error al dar de baja al asistente: " + e.getMessage());
             return false;
         }
     }
