@@ -1,0 +1,12 @@
+@page "/organizador/mis-eventos"
+@using EventiaWeb.Components.Pages.Solicitudes
+
+@* =====================================================================
+   PERSONA 3: Solicitud de Reserva y Gestión del Organizador
+   Pantalla: MisEventosOrganizador.razor (Ruta: /organizador/mis-eventos)
+   Tabla con los eventos creados por el organizador, mostrando badges de
+   colores según el estado (PENDIENTE, APROBADO, CANCELADO, REPROGRAMADO).
+   Botón "Reprogramar" habilitado si el evento fue cancelado.
+   ===================================================================== *@
+
+<ListarSolicitudes />

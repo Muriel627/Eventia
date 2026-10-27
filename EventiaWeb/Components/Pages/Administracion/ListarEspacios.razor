@@ -1,0 +1,123 @@
+@page "/espacios/listar"
+
+<PageTitle>Espacios - Eventia</PageTitle>
+
+<PageHeader Eyebrow="Administración" Title="Gestionar Espacios" Subtitle="Aulas, laboratorios, auditorios y áreas verdes del campus.">
+    <Actions>
+        <a href="@Rutas.EspacioRegistrar" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Registrar espacio</a>
+    </Actions>
+</PageHeader>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="nombre" class="form-label">Ingrese nombre o ubicación</label>
+                <input id="nombre" class="form-control" placeholder="Ej. Auditorio" @bind="texto" />
+            </div>
+            <div class="col-md-3">
+                <label for="tipo" class="form-label">Tipo</label>
+                <select id="tipo" class="form-select" @bind="tipo">
+                    <option value="">Todos</option>
+                    @foreach (var t in DatosDemo.TiposEspacio)
+                    {
+                        <option value="@t">@DatosDemo.Etiqueta(t)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="estado" class="form-label">Estado</label>
+                <select id="estado" class="form-select" @bind="estado">
+                    <option value="">Todos</option>
+                    @foreach (var s in DatosDemo.EstadosRecurso)
+                    {
+                        <option value="@s">@DatosDemo.Etiqueta(s)</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+            <button type="button" class="btn btn-primary" @onclick="Buscar"><i class="bi bi-search me-1"></i>Buscar</button>
+            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtro</button>
+        </div>
+    </div>
+</div>
+
+<p role="status"><strong>Resultados: @lista.Count</strong></p>
+
+@if (lista.Count == 0)
+{
+    <div class="alert alert-info" role="status">No se encontraron espacios con esos filtros.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <caption>Resultados de la búsqueda</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Código</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Ubicación</th>
+                    <th scope="col">Capacidad</th>
+                    <th scope="col">Oficina responsable</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in lista)
+                {
+                    var espacio = e;
+                    <tr>
+                        <td>@e.IdEspacio</td>
+                        <td class="fw-semibold">@e.Nombre</td>
+                        <td>@DatosDemo.Etiqueta(e.TipoEspacio)</td>
+                        <td>@e.Ubicacion</td>
+                        <td>@e.CapacidadMaxima</td>
+                        <td>@e.Oficina</td>
+                        <td><EstadoBadge Estado="@e.Estado" /></td>
+                        <td class="text-nowrap">
+                            <AccionesFila UrlEditar="@Rutas.EspacioEditar(e.IdEspacio)" OnEliminar="() => AbrirEliminar(espacio)" TextoEliminar="Dar de baja" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <Paginacion Total="1" />
+}
+
+<ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Dar de baja" Icono="bi-exclamation-triangle text-danger"
+                   TextoCancelar="No" TextoConfirmar="Sí, dar de baja" ClaseConfirmar="btn-danger">
+    ¿Desea dar de baja <strong>@seleccionado?.Nombre</strong>? El espacio pasará al estado <EstadoBadge Estado="DE_BAJA" /> y ya no podrá reservarse.
+</ModalConfirmacion>
+
+@code {
+    private string texto = "";
+    private string tipo = "";
+    private string estado = "";
+    private bool mostrarModal;
+    private EspacioVM? seleccionado;
+    private List<EspacioVM> lista = DatosDemo.Espacios.ToList();
+
+    private void Buscar() => lista = DatosDemo.Espacios
+        .Where(e => texto == "" || e.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                                || e.Ubicacion.Contains(texto, StringComparison.OrdinalIgnoreCase))
+        .Where(e => tipo == "" || e.TipoEspacio == tipo)
+        .Where(e => estado == "" || e.Estado == estado)
+        .ToList();
+
+    private void Limpiar()
+    {
+        texto = tipo = estado = "";
+        lista = DatosDemo.Espacios.ToList();
+    }
+
+    private void AbrirEliminar(EspacioVM e)
+    {
+        seleccionado = e;
+        mostrarModal = true;
+    }
+}

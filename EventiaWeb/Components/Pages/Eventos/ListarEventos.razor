@@ -1,0 +1,124 @@
+@page "/eventos/listar"
+
+<PageTitle>Eventos - Eventia</PageTitle>
+
+<PageHeader Eyebrow="Catálogo" Title="Listar Eventos" Subtitle="Busca los eventos publicados de la comunidad PUCP.">
+    <Actions>
+        <div class="btn-group">
+            <button class="btn btn-sm @(vistaLista ? "btn-outline-primary" : "btn-primary")" @onclick="() => vistaLista = false" title="Ver como tarjetas"><i class="bi bi-grid-3x3-gap"></i></button>
+            <button class="btn btn-sm @(vistaLista ? "btn-primary" : "btn-outline-primary")" @onclick="() => vistaLista = true" title="Ver como lista"><i class="bi bi-list-ul"></i></button>
+        </div>
+    </Actions>
+</PageHeader>
+
+@* Filtros como en ListarPlatos de clase: tarjeta, botón Buscar y Limpiar filtro. *@
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-lg-4">
+                <label for="texto" class="form-label">Palabra clave</label>
+                <input id="texto" class="form-control" placeholder="Nombre o descripción del evento" @bind="texto" />
+            </div>
+            <div class="col-md-6 col-lg-2">
+                <label for="tipo" class="form-label">Tipo de evento</label>
+                <select id="tipo" class="form-select" @bind="tipo">
+                    <option value="">Todos</option>
+                    @foreach (var t in DatosDemo.TiposEvento)
+                    {
+                        <option value="@t">@DatosDemo.Etiqueta(t)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6 col-lg-2">
+                <label for="modalidad" class="form-label">Modalidad</label>
+                <select id="modalidad" class="form-select" @bind="modalidad">
+                    <option value="">Todas</option>
+                    @foreach (var m in DatosDemo.Modalidades)
+                    {
+                        <option value="@m">@DatosDemo.Etiqueta(m)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6 col-lg-2">
+                <label for="facultad" class="form-label">Facultad</label>
+                <select id="facultad" class="form-select" @bind="facultad">
+                    <option value="">Todas</option>
+                    @foreach (var f in DatosDemo.Facultades)
+                    {
+                        <option value="@f">@f</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6 col-lg-2">
+                <label for="lugar" class="form-label">Lugar</label>
+                <select id="lugar" class="form-select" @bind="lugar">
+                    <option value="">Todos</option>
+                    @foreach (var l in Lugares)
+                    {
+                        <option value="@l">@l</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+            <button type="button" class="btn btn-primary" @onclick="Buscar"><i class="bi bi-search me-1"></i>Buscar</button>
+            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtro</button>
+        </div>
+    </div>
+</div>
+
+<p role="status"><strong>Resultados: @resultados.Count</strong></p>
+
+@if (resultados.Count == 0)
+{
+    <div class="alert alert-info" role="status">No se encontraron eventos con esos filtros.</div>
+}
+else if (!vistaLista)
+{
+    <div class="row g-3">
+        @foreach (var ev in resultados)
+        {
+            <div class="col-md-6 col-xl-4"><EventoCard Evento="ev" /></div>
+        }
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <caption>Resultados de la búsqueda</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Evento</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Hora inicio</th>
+                    <th scope="col">Hora fin</th>
+                    <th scope="col">Facultad</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Inscritos / Capacidad</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ev in resultados)
+                {
+                    <tr>
+                        <td class="fw-semibold">@ev.Nombre</td>
+                        <td>@ev.Fecha.ToString("dd/MM/yyyy")</td>
+                        <td>@ev.HoraInicio.ToString("HH:mm")</td>
+                        <td>@ev.HoraFin.ToString("HH:mm")</td>
+                        <td>@ev.Facultad</td>
+                        <td>@DatosDemo.Etiqueta(ev.TipoEvento)</td>
+                        <td>@ev.CantidadInscritos / @ev.Capacidad</td>
+                        <td class="text-nowrap">
+                            <AccionesFila UrlVer="@Rutas.EventoVer(ev.IdEvento)">
+                                <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
+                            </AccionesFila>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <Paginacion Total="1" />
+}

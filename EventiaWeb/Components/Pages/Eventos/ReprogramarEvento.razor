@@ -1,0 +1,181 @@
+@page "/eventos/reprogramar"
+@page "/eventos/reprogramar/{Id}"
+@inject NavigationManager Nav
+@inject SesionUsuario Sesion
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="No encontramos este evento" Mensaje="El código no existe o el evento no pertenece a tu organización." Volver="@Rutas.SolicitudesListar" />
+}
+else
+{
+    <PageTitle>Reprogramar evento - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Mis eventos" Title="Reprogramar Evento" Subtitle="Formulario para ingresar nueva fecha y nuevo rango de horas tras recibir una cancelación administrativa." />
+
+    @if (evento.Estado == "CANCELADO")
+    {
+        <div class="alert alert-danger d-flex align-items-center mb-4" role="alert">
+            <i class="bi bi-exclamation-octagon-fill fs-4 me-3 text-danger"></i>
+            <div>
+                <strong>Cancelación administrativa:</strong> Este evento fue cancelado administrativamente. Puedes proponer una nueva fecha y nuevo rango de horas para su reevaluación.
+            </div>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header fw-bold">Programación actual / cancelada</div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge bg-secondary font-monospace">@evento.IdEvento</span>
+                        <EstadoBadge Estado="@evento.Estado" />
+                    </div>
+                    <h2 class="h6 fw-bold text-pucp">@evento.Nombre</h2>
+                    <ul class="list-unstyled small mt-3 mb-0">
+                        <li class="mb-2"><i class="bi bi-calendar-event me-2 text-primary"></i><strong>Fecha previa:</strong> @evento.Fecha.ToString("dd/MM/yyyy")</li>
+                        <li class="mb-2"><i class="bi bi-clock me-2 text-primary"></i><strong>Horario previo:</strong> @evento.Horario</li>
+                        <li class="mb-2"><i class="bi bi-door-open me-2 text-primary"></i><strong>Espacio:</strong> @evento.Espacio</li>
+                        <li class="mb-2"><i class="bi bi-people me-2 text-primary"></i><strong>Aforo:</strong> @evento.Capacidad personas (@evento.CantidadInscritos inscritos)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header fw-bold">Nueva propuesta de programación</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="fecha" class="form-label fw-semibold">Nueva fecha</label>
+                            <input id="fecha" type="date" class="form-control"
+                                   min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")"
+                                   value="@nuevaFecha.ToString("yyyy-MM-dd")"
+                                   @onchange="OnFechaChanged" />
+                        </div>
+                        <div class="col-md-4">
+                            <label for="inicio" class="form-label fw-semibold">Hora de inicio</label>
+                            <input id="inicio" type="time" class="form-control"
+                                   value="@nuevaHoraInicio.ToString("HH:mm")"
+                                   @onchange="OnInicioChanged" />
+                        </div>
+                        <div class="col-md-4">
+                            <label for="fin" class="form-label fw-semibold">Hora de fin</label>
+                            <input id="fin" type="time" class="form-control"
+                                   value="@nuevaHoraFin.ToString("HH:mm")"
+                                   @onchange="OnFinChanged" />
+                        </div>
+                        <div class="col-12">
+                            <label for="espacio" class="form-label fw-semibold">Espacio solicitado</label>
+                            <select id="espacio" class="form-select" @bind="espacioSeleccionado">
+                                @foreach (var e in DatosDemo.Espacios.Where(x => x.Estado == "DISPONIBLE"))
+                                {
+                                    <option value="@e.Nombre">@e.Nombre (capacidad @e.CapacidadMaxima)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="motivo" class="form-label fw-semibold">Motivo / Justificación</label>
+                            <select id="motivo" class="form-select" @bind="motivoSeleccionado">
+                                <option>Cancelado administrativamente por la autoridad o infraestructura</option>
+                                <option>Desplazado por un evento de mayor prioridad</option>
+                                <option>Mantenimiento preventivo del espacio</option>
+                                <option>Motivos propios del organizador</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="notificar" checked />
+                                <label class="form-check-label" for="notificar">Notificar a los inscritos sobre el cambio de programación</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="button" class="btn btn-primary" @onclick="EjecutarReprogramacion">
+                            <i class="bi bi-check2-circle me-1"></i>Reprogramar Evento
+                        </button>
+                        <a href="@Rutas.SolicitudesListar" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Reprogramación enviada" Icono="bi-check-circle text-success"
+                       TextoCancelar="Cerrar" TextoConfirmar="Ir a mis eventos" OnConfirmar="@(() => Nav.NavigateTo(Rutas.SolicitudesListar))">
+        La nueva programación ha sido registrada y remitida al administrador del espacio. El evento pasó a estado <strong>REPROGRAMADO</strong>.
+    </ModalConfirmacion>
+}
+
+@code {
+    [Parameter] public string? Id { get; set; }
+    private EventoVM evento = default!;
+    private bool noExiste;
+    private bool mostrarModal;
+
+    private DateOnly nuevaFecha = DateOnly.FromDateTime(DateTime.Today.AddDays(7));
+    private TimeOnly nuevaHoraInicio = new(16, 0);
+    private TimeOnly nuevaHoraFin = new(18, 0);
+    private string espacioSeleccionado = "";
+    private string motivoSeleccionado = "Cancelado administrativamente por la autoridad o infraestructura";
+
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrEmpty(Sesion.Organizacion))
+        {
+            Sesion.IniciarComo("Organizador");
+        }
+
+        if (string.IsNullOrWhiteSpace(Id))
+        {
+            evento = DatosDemo.Eventos.FirstOrDefault(e => e.Organizador == Sesion.Organizacion && e.Estado == "CANCELADO")
+                     ?? DatosDemo.Eventos.FirstOrDefault(e => e.Organizador == Sesion.Organizacion)!;
+        }
+        else
+        {
+            evento = DatosDemo.BuscarEvento(Id)!;
+        }
+
+        noExiste = evento is null || evento.Organizador != Sesion.Organizacion;
+
+        if (evento != null)
+        {
+            nuevaFecha = evento.Fecha.AddDays(7);
+            nuevaHoraInicio = evento.HoraInicio;
+            nuevaHoraFin = evento.HoraFin;
+            espacioSeleccionado = evento.Espacio;
+        }
+    }
+
+    private void OnFechaChanged(ChangeEventArgs e)
+    {
+        if (DateOnly.TryParse(e.Value?.ToString(), out var d)) nuevaFecha = d;
+    }
+
+    private void OnInicioChanged(ChangeEventArgs e)
+    {
+        if (TimeOnly.TryParse(e.Value?.ToString(), out var t)) nuevaHoraInicio = t;
+    }
+
+    private void OnFinChanged(ChangeEventArgs e)
+    {
+        if (TimeOnly.TryParse(e.Value?.ToString(), out var t)) nuevaHoraFin = t;
+    }
+
+    private void EjecutarReprogramacion()
+    {
+        if (evento != null)
+        {
+            evento.Estado = "REPROGRAMADO";
+            evento.Fecha = nuevaFecha;
+            evento.HoraInicio = nuevaHoraInicio;
+            evento.HoraFin = nuevaHoraFin;
+            if (!string.IsNullOrEmpty(espacioSeleccionado))
+            {
+                evento.Espacio = espacioSeleccionado;
+            }
+        }
+        mostrarModal = true;
+    }
+}

@@ -1,0 +1,30 @@
+@page "/"
+@page "/login"
+@layout LoginLayout
+
+<PageTitle>Bienvenido - Eventia</PageTitle>
+
+@* Pantalla inicial: el usuario elige su tipo de usuario (como en PazCitas). *@
+<div class="inicio-page">
+    <div class="text-center mb-5">
+        <span class="brand-badge mb-3" style="width:56px;height:56px;font-size:24px"><i class="bi bi-calendar2-event"></i></span>
+        <h1 class="inicio-titulo mb-1">Bienvenido a Eventia</h1>
+        <p class="text-secondary mb-0">Seleccione su tipo de usuario</p>
+    </div>
+
+    <div class="row g-4 w-100" style="max-width:1200px">
+        @foreach (var tema in DatosDemo.Temas)
+        {
+            <div class="col-sm-6 col-xl-3">
+                <div class="tipo-usuario @tema.Clase">
+                    <i class="bi @tema.Icono icono"></i>
+                    <h2>@tema.Titulo</h2>
+                    <p>@tema.Descripcion</p>
+                    <a href="@Rutas.Login(tema.Rol)" class="btn btn-primary px-4">@tema.TextoBoton</a>
+                </div>
+            </div>
+        }
+    </div>
+
+    <p class="login-footer">Programación 3 · Pontificia Universidad Católica del Perú</p>
+</div>

@@ -1,29 +1,44 @@
-@page "/login"
-@layout AuthLayout
+@page "/login/{Rol}"
+@layout LoginLayout
 
 <PageTitle>Iniciar sesión - Eventia</PageTitle>
 
-<h1 class="h5 fw-bold text-center mb-3">Iniciar sesión</h1>
+@* Login por tipo de usuario: panel de color a la izquierda y formulario a la derecha (como PazCitas). *@
+<div class="login-page @tema.Clase">
+    <div class="login-split">
+        <div class="login-panel">
+            <i class="bi @tema.Icono icono"></i>
+            <h2>@tema.Saludo</h2>
+            <p class="mb-0 opacity-75">@tema.SubSaludo</p>
+        </div>
 
-<div class="mb-3">
-    <label class="form-label" for="codigo">Código PUCP</label>
-    <div class="input-group">
-        <span class="input-group-text"><i class="bi bi-person"></i></span>
-        <input id="codigo" type="text" class="form-control" placeholder="Ej. 20210958" />
+        <div class="login-form">
+            <h1><i class="bi bi-person-check-fill"></i>Iniciar sesión</h1>
+            <p class="text-secondary mb-4">Ingresa con tu cuenta institucional PUCP.</p>
+
+            <div class="mb-3">
+                <label for="codigo" class="form-label"><i class="bi bi-person-vcard"></i>Código PUCP:</label>
+                <input id="codigo" class="form-control" placeholder="Ingrese su código PUCP" maxlength="8" @bind="codigo" />
+            </div>
+
+            <div class="mb-3">
+                <label for="clave" class="form-label"><i class="bi bi-lock-fill"></i>Contraseña:</label>
+                <input id="clave" type="password" class="form-control" placeholder="Ingrese su contraseña" @bind="clave" />
+            </div>
+
+            @if (mostrarError)
+            {
+                <p class="login-error mb-3">*Ingrese su código PUCP y su contraseña para continuar*</p>
+            }
+
+            <button type="button" class="btn btn-oscuro w-100 mb-3" @onclick="Ingresar">Iniciar sesión</button>
+
+            <a href="@Rutas.SeleccionUsuario" class="small text-secondary"><i class="bi bi-arrow-left me-1"></i>Elegir otro tipo de usuario</a>
+
+            <div class="alert alert-light border small mt-4 mb-0">
+                <i class="bi bi-info-circle me-1"></i>Demo: entrarás como <strong>@persona.NombreCorto</strong> (@persona.Codigo).
+                La validación con la cuenta PUCP se hará en el backend Java.
+            </div>
+        </div>
     </div>
 </div>
-
-<div class="mb-4">
-    <label class="form-label" for="clave">Contraseña institucional</label>
-    <div class="input-group">
-        <span class="input-group-text"><i class="bi bi-lock"></i></span>
-        <input id="clave" type="password" class="form-control" placeholder="********" />
-    </div>
-</div>
-
-<!-- Solo visual (Lab 9): el botón navega al inicio sin validar credenciales -->
-<a href="" class="btn btn-primary w-100"><i class="bi bi-box-arrow-in-right me-1"></i>Ingresar</a>
-
-<p class="text-center text-muted small mt-3 mb-0">
-    El acceso se realiza con las credenciales del sistema institucional de la PUCP.
-</p>

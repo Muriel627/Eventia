@@ -6,6 +6,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+// Sesión de demostración (una por usuario conectado). Solo para la vista.
+builder.Services.AddScoped<EventiaWeb.Services.SesionUsuario>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

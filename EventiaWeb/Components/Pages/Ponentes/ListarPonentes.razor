@@ -1,0 +1,91 @@
+@page "/ponentes/listar/{Id}"
+@inject SesionUsuario Sesion
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="No encontramos este evento" Mensaje="El código no existe o el evento no pertenece a tu organización." Volver="@Volver" />
+}
+else
+{
+    <PageTitle>Ponentes - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Ponentes" Title="Listar Ponentes" Subtitle="@evento.Nombre">
+        <Actions>
+            <button type="button" class="btn btn-primary" @onclick="AbrirNuevo"><i class="bi bi-person-plus me-1"></i>Registrar ponente</button>
+        </Actions>
+    </PageHeader>
+
+    @if (!string.IsNullOrEmpty(mensaje))
+    {
+        <div class="alert alert-success" role="status">@mensaje</div>
+    }
+
+    <p role="status"><strong>Resultados: @DatosDemo.Ponentes.Count</strong></p>
+
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <caption>Ponentes del evento</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Foto</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Afiliación</th>
+                    <th scope="col">Biografía</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in DatosDemo.Ponentes)
+                {
+                    <tr>
+                        <td><span class="avatar-circulo"><i class="bi bi-person"></i></span></td>
+                        <td class="fw-semibold">@p.Nombre</td>
+                        <td>@p.Afiliacion</td>
+                        <td class="small">@p.Biografia</td>
+                        <td class="text-nowrap">
+                            <AccionesFila OnEliminar="() => mostrarEliminar = true">
+                                <button type="button" class="btn-accion accion-editar" title="Editar" @onclick="AbrirNuevo"><i class="bi bi-pencil-fill"></i></button>
+                            </AccionesFila>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <a href="@Volver" class="btn btn-outline-secondary mt-4"><i class="bi bi-arrow-left me-1"></i>Regresar</a>
+
+    <ModalConfirmacion @bind-Visible="mostrarFormulario" Titulo="Datos del ponente" TextoConfirmar="Guardar" OnConfirmar="Guardar">
+        <div class="mb-3"><label for="nombre" class="form-label">Nombre completo</label><input id="nombre" class="form-control" /></div>
+        <div class="mb-3"><label for="afiliacion" class="form-label">Afiliación institucional</label><input id="afiliacion" class="form-control" placeholder="Ej. PUCP - Departamento de Ingeniería" /></div>
+        <div class="mb-3"><label for="bio" class="form-label">Biografía</label><textarea id="bio" class="form-control" rows="3"></textarea></div>
+        <div><label class="form-label">Foto</label><InputFile class="form-control" accept="image/*" /></div>
+    </ModalConfirmacion>
+
+    <ModalConfirmacion @bind-Visible="mostrarEliminar" Titulo="Eliminar ponente" Icono="bi-exclamation-triangle text-danger"
+                       TextoCancelar="No" TextoConfirmar="Sí, eliminar" ClaseConfirmar="btn-danger">
+        ¿Desea eliminar este ponente del evento?
+    </ModalConfirmacion>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private EventoVM evento = default!;
+    private bool noExiste;
+    private bool mostrarFormulario;
+    private bool mostrarEliminar;
+    private string mensaje = "";
+
+    private string Volver => Sesion.Es("Administrador") ? Rutas.Panel : Rutas.SolicitudesListar;
+
+    protected override void OnParametersSet()
+    {
+        evento = DatosDemo.BuscarEvento(Id)!;
+        noExiste = evento is null || (Sesion.Es("Organizador") && evento.Organizador != Sesion.Organizacion);
+    }
+
+    private void AbrirNuevo() => mostrarFormulario = true;
+
+    // Solo visual: muestra el mensaje como en RegistrarCliente de clase.
+    private void Guardar() => mensaje = "El ponente se registró correctamente.";
+}

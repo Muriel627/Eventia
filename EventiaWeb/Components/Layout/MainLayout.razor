@@ -1,39 +1,138 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject SesionUsuario Sesion
+@inject NavigationManager Nav
 
-<div class="d-flex flex-column flex-lg-row min-vh-100">
-    <!-- Menú lateral -->
+@* Toda la aplicación toma el color del rol actual (clase rol-*). *@
+<div class="app-shell @Sesion.ClaseRol">
     <NavMenu />
 
-    <!-- Área de contenido -->
-    <div class="flex-grow-1 d-flex flex-column eventia-content">
-        <!-- Barra superior institucional -->
-        <header class="eventia-topbar py-2 px-4 d-flex justify-content-between align-items-center shadow-sm">
-            <div class="d-flex align-items-center gap-2">
-                <span class="fs-5 fw-bold">EVENTIA</span>
-                <span class="badge bg-light text-dark d-none d-md-inline">PUCP</span>
-            </div>
+    <div class="app-main">
+        <!-- Barra superior: saludo y usuario (como PazCitas) -->
+        <header class="app-topbar">
+            <h2>@Sesion.Saludo</h2>
+
             <div class="d-flex align-items-center gap-3">
-                <a href="notificaciones" class="text-white position-relative text-decoration-none" title="Notificaciones">
-                    <i class="bi bi-bell fs-5"></i>
-                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">3</span>
+                <a href="@Rutas.NotificacionesListar" class="topbar-icono" title="Notificaciones">
+                    <i class="bi bi-bell"></i><span class="punto-notif"></span>
                 </a>
-                <span class="small d-none d-sm-inline opacity-75">
-                    <i class="bi bi-person-circle me-1"></i>Usuario: Comunidad PUCP
-                </span>
-                <a href="login" class="btn btn-sm btn-outline-light">Cerrar sesión</a>
+
+                <div class="position-relative">
+                    <button class="btn usuario-chip d-flex align-items-center gap-2" @onclick="() => menuUsuario = !menuUsuario">
+                        <span class="avatar-iniciales">@Sesion.Iniciales</span>
+                        <span class="d-none d-sm-block text-start lh-sm">
+                            <span class="d-block fw-semibold small">@Sesion.NombreCorto</span>
+                            <span class="d-block text-muted" style="font-size:.75rem">@Sesion.Rol</span>
+                        </span>
+                        <i class="bi bi-chevron-down small text-muted"></i>
+                    </button>
+
+                    @if (menuUsuario)
+                    {
+                        <div class="capa-cierre" @onclick="() => menuUsuario = false"></div>
+                        <div class="dropdown-menu dropdown-menu-end show menu-usuario shadow-sm">
+                            <div class="px-3 pt-2 pb-1">
+                                <div class="fw-semibold small">@Sesion.Nombre</div>
+                                <div class="text-muted" style="font-size:.75rem">@Sesion.Codigo · @DatosDemo.Etiqueta(Sesion.Categoria)</div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <h6 class="dropdown-header">Cambiar de cuenta (demo)</h6>
+                            @foreach (var p in DatosDemo.Personas)
+                            {
+                                var persona = p;
+                                var actual = persona.Codigo == Sesion.Codigo;
+                                <button class="dropdown-item @(actual ? "cuenta-actual" : "")" @onclick="() => CambiarCuenta(persona)">
+                                    <i class="bi @DatosDemo.Tema(persona.Rol).Icono"></i>
+                                    <span class="flex-grow-1 lh-sm">
+                                        <span class="d-block small">@persona.NombreCorto</span>
+                                        <span class="d-block text-muted" style="font-size:.72rem">@persona.Rol</span>
+                                    </span>
+                                    @if (actual)
+                                    {
+                                        <i class="bi bi-check2"></i>
+                                    }
+                                </button>
+                            }
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item text-danger" href="@Rutas.SeleccionUsuario" @onclick="() => menuUsuario = false">
+                                <i class="bi bi-box-arrow-right"></i>Cerrar sesión
+                            </a>
+                        </div>
+                    }
+                </div>
             </div>
         </header>
 
-        <!-- Contenedor dinámico donde carga cada página -->
-        <main class="flex-grow-1 p-4">
-            <div class="container-fluid">
-                @Body
+        <main class="app-content">
+            @* @key: al cambiar de cuenta la página se vuelve a crear con los datos del nuevo usuario. *@
+            <div @key="ClaveSesion">
+                @if (RolesPermitidos is { } roles && !Sesion.Es(roles))
+                {
+                    <AccesoRestringido Roles="roles" />
+                }
+                else
+                {
+                    @Body
+                }
             </div>
         </main>
-
-        <!-- Pie de página -->
-        <footer class="bg-white text-center py-2 text-muted small border-top">
-            Pontificia Universidad Católica del Perú &copy; @DateTime.Now.Year - Sistema de Gestión de Espacios y Eventos
-        </footer>
     </div>
 </div>
+
+@code {
+    private bool menuUsuario;
+    private string ClaveSesion => $"{Sesion.Codigo}-{Sesion.Rol}";
+
+    // Qué roles pueden abrir cada grupo de pantallas (gana la primera regla que coincide).
+    // Es solo para la navegación de la demo; en la integración también lo validará el backend.
+    private static readonly (string Prefijo, string[] Roles)[] Reglas =
+    {
+        ("aprobaciones/autoridad", new[] { "Autoridad" }),
+        ("aprobaciones/administrador", new[] { "Administrador" }),
+        ("aprobaciones/", new[] { "Autoridad", "Administrador" }),
+        ("panel/", new[] { "Administrador" }),
+        ("espacios/buscar", new[] { "Organizador", "Administrador" }),
+        ("espacios/", new[] { "Administrador" }),
+        ("usuarios/", new[] { "Administrador" }),
+        ("solicitudes/listar", new[] { "Organizador" }),
+        ("solicitudes/", new[] { "Organizador", "Administrador" }),
+        ("ponentes/", new[] { "Organizador", "Administrador" }),
+        ("eventos/reprogramar", new[] { "Organizador" }),
+    };
+
+    private string[]? RolesPermitidos
+    {
+        get
+        {
+            var ruta = Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].ToLowerInvariant();
+            foreach (var (prefijo, roles) in Reglas)
+            {
+                if (ruta.StartsWith(prefijo)) return roles;
+            }
+            return null; // pantalla para todos los roles
+        }
+    }
+
+    // Solo demo: entra con otra cuenta y vuelve al inicio.
+    private void CambiarCuenta(PersonaDemo persona)
+    {
+        menuUsuario = false;
+        Sesion.IniciarComo(persona.Rol);
+        Nav.NavigateTo(Rutas.Inicio);
+    }
+
+    protected override void OnInitialized()
+    {
+        Sesion.OnCambio += Refrescar;
+        Nav.LocationChanged += AlNavegar;
+    }
+
+    private void Refrescar() => InvokeAsync(StateHasChanged);
+    private void AlNavegar(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Sesion.OnCambio -= Refrescar;
+        Nav.LocationChanged -= AlNavegar;
+    }
+}

@@ -1,0 +1,115 @@
+@page "/aprobaciones/administrador/listar"
+
+<PageTitle>Aprobaciones - Eventia</PageTitle>
+
+<PageHeader Eyebrow="Administrador · Paso 2" Title="Aprobación de Espacios" Subtitle="Reservas con visto bueno, ordenadas por prioridad del organizador (1 = mayor) y fecha de envío." />
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-7">
+                <label for="texto" class="form-label">Ingrese evento, organizador o espacio</label>
+                <input id="texto" class="form-control" placeholder="Ej. Sala de Usos Múltiples" @bind="texto" />
+            </div>
+            <div class="col-md-5">
+                <label for="estado" class="form-label">Estado</label>
+                <select id="estado" class="form-select" @bind="estado">
+                    <option value="">Todos</option>
+                    <option value="PENDIENTE">Pendiente</option>
+                    <option value="APROBADO">Aprobado</option>
+                    <option value="RECHAZADO">Rechazado</option>
+                </select>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+            <button type="button" class="btn btn-primary" @onclick="Buscar"><i class="bi bi-search me-1"></i>Buscar</button>
+            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtro</button>
+        </div>
+    </div>
+</div>
+
+<p role="status"><strong>Resultados: @lista.Count</strong></p>
+
+@if (lista.Count == 0)
+{
+    <div class="alert alert-info" role="status">No se encontraron solicitudes con esos filtros.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <caption>Resultados de la búsqueda</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Prioridad</th>
+                    <th scope="col">Evento</th>
+                    <th scope="col">Organizador</th>
+                    <th scope="col">Espacio y horario</th>
+                    <th scope="col">Lista de espera</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in lista)
+                {
+                    var ev = DatosDemo.ObtenerEvento(s.IdEvento);
+                    <tr>
+                        <td><span class="estado prioridad-@s.NivelPrioridad">Nivel @s.NivelPrioridad</span></td>
+                        <td class="fw-semibold">
+                            @ev.Nombre
+                            @if (s.TieneConflicto)
+                            {
+                                <span class="estado estado-error ms-1">Conflicto</span>
+                            }
+                        </td>
+                        <td>@s.Organizador<div class="small text-muted">@DatosDemo.Etiqueta(s.Categoria)</div></td>
+                        <td>@ev.Espacio<div class="small text-muted">@ev.Fecha.ToString("dd/MM/yyyy") · @ev.Horario</div></td>
+                        <td>@(s.PosicionListaEspera.HasValue ? $"Posición {s.PosicionListaEspera}" : "—")</td>
+                        <td><EstadoBadge Estado="@s.Estado" /></td>
+                        <td class="text-nowrap">
+                            @if (s.Estado == "PENDIENTE")
+                            {
+                                <a href="@Rutas.AprobacionEvaluar(s.IdAprobacion)" class="btn btn-sm btn-primary">Evaluar</a>
+                            }
+                            else
+                            {
+                                <AccionesFila UrlVer="@Rutas.AprobacionEvaluar(s.IdAprobacion)" />
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <Paginacion Total="1" />
+}
+
+@code {
+    private string texto = "";
+    private string estado = "";
+
+    // Orden de atención: nivel de prioridad y luego fecha de envío.
+    private static IEnumerable<SolicitudVM> Todas => DatosDemo.Solicitudes
+        .Where(s => s.TipoAprobacion == "ADMINISTRADOR_ESPACIO")
+        .OrderBy(s => s.NivelPrioridad).ThenBy(s => s.FechaEmision);
+
+    private List<SolicitudVM> lista = Todas.ToList();
+
+    private void Buscar() => lista = Todas
+        .Where(s =>
+        {
+            var ev = DatosDemo.ObtenerEvento(s.IdEvento);
+            return texto == "" || s.Organizador.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                               || ev.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                               || ev.Espacio.Contains(texto, StringComparison.OrdinalIgnoreCase);
+        })
+        .Where(s => estado == "" || s.Estado == estado)
+        .ToList();
+
+    private void Limpiar()
+    {
+        texto = estado = "";
+        lista = Todas.ToList();
+    }
+}

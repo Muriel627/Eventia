@@ -1,0 +1,92 @@
+@page "/inscripciones/registrar/{Id}"
+@inject NavigationManager Nav
+@inject SesionUsuario Sesion
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="Este evento no admite inscripciones" Mensaje="El evento no existe o todavía no está publicado." Volver="@Rutas.EventosListar" TextoVolver="Ir a eventos" />
+}
+else
+{
+    <PageTitle>Inscripción - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Asistente" Title="Registrar Inscripción" Subtitle="Revisa los datos antes de confirmar tu participación." />
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header">Evento seleccionado</div>
+                <div class="card-body">
+                    <h2 class="h5 fw-bold">@evento.Nombre</h2>
+                    <p class="text-muted">@evento.Facultad · @DatosDemo.Etiqueta(evento.TipoEvento) · @DatosDemo.Etiqueta(evento.TipoModalidad)</p>
+                    <div class="row g-2">
+                        <div class="col-sm-6"><i class="bi bi-calendar-event me-1"></i>@evento.Fecha.ToString("dd/MM/yyyy")</div>
+                        <div class="col-sm-6"><i class="bi bi-clock me-1"></i>@evento.Horario</div>
+                        <div class="col-sm-6"><i class="bi bi-geo-alt me-1"></i>@evento.Ubicacion</div>
+                        <div class="col-sm-6"><i class="bi bi-people me-1"></i>Vacantes: @(evento.Capacidad - evento.CantidadInscritos)</div>
+                    </div>
+                    @if (evento.Requisitos.Count > 0)
+                    {
+                        <hr />
+                        <p class="form-label mb-1">Requisitos para asistir</p>
+                        <p class="small text-muted mb-2">Confirma que cumples cada uno.</p>
+                        @for (int i = 0; i < evento.Requisitos.Count; i++)
+                        {
+                            var indice = i;
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="@($"req{indice}")"
+                                       checked="@marcados[indice]" @onchange="e => marcados[indice] = (bool)(e.Value ?? false)" />
+                                <label class="form-check-label" for="@($"req{indice}")">@evento.Requisitos[indice]</label>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header">Datos del asistente</div>
+                <div class="card-body">
+                    <div class="mb-3"><label class="form-label">Código PUCP</label><input class="form-control" value="@Sesion.Codigo" disabled /></div>
+                    <div class="mb-3"><label class="form-label">Nombre completo</label><input class="form-control" value="@Sesion.Nombre" disabled /></div>
+                    <div class="mb-3"><label class="form-label">Correo institucional</label><input class="form-control" value="@Sesion.Correo" disabled /></div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="recordatorio" checked />
+                        <label class="form-check-label" for="recordatorio">Deseo recibir un recordatorio 24 h antes</label>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-primary" disabled="@(!CumpleRequisitos)" @onclick="() => mostrarModal = true">Confirmar inscripción</button>
+                        <a href="@Rutas.EventoVer(evento.IdEvento)" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                    @if (!CumpleRequisitos)
+                    {
+                        <p class="login-error mt-2 mb-0">*Marque todos los requisitos para poder inscribirse*</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Inscripción registrada" Icono="bi-check-circle text-success"
+                       TextoCancelar="Seguir explorando" TextoConfirmar="Ver mis inscripciones" OnConfirmar="@(() => Nav.NavigateTo(Rutas.InscripcionesListar))">
+        Inscripción registrada correctamente en <strong>@evento.Nombre</strong>. Recibirá una confirmación por correo.
+    </ModalConfirmacion>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private EventoVM evento = default!;
+    private bool noExiste;
+    private bool mostrarModal;
+
+    // Un checkbox por requisito (validación del formulario, no lógica de negocio).
+    private bool[] marcados = Array.Empty<bool>();
+    private bool CumpleRequisitos => marcados.All(m => m);
+
+    protected override void OnParametersSet()
+    {
+        evento = DatosDemo.BuscarEvento(Id)!;
+        noExiste = evento is null || evento.Estado is not ("APROBADO" or "REPROGRAMADO");
+        marcados = new bool[evento?.Requisitos.Count ?? 0];
+    }
+}
