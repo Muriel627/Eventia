@@ -1,0 +1,80 @@
+﻿@page "/evento/invitacion"
+@inject NavigationManager Navigation
+
+<PageHeader Title="Invitación Digital"
+            Subtitle="Pase personal e intransferible para el ingreso al evento."
+            Icon="bi-qr-code-scan">
+    <Actions>
+        <button class="btn btn-outline-secondary" @onclick='() => Navigation.NavigateTo("/mis-inscripciones")'>
+            <i class="bi bi-arrow-left me-1"></i> Volver a Mis Inscripciones
+        </button>
+    </Actions>
+</PageHeader>
+
+<div class="row justify-content-center mb-5">
+    <div class="col-md-8 col-lg-5">
+        <div class="card shadow border-0 rounded-4 overflow-hidden">
+            <!-- Cabecera del Ticket -->
+            <div class="p-4 text-white text-center" style="background-color: #002855;">
+                <div class="mb-2">
+                    <EstadoBadge Estado="CONFIRMADA" />
+                </div>
+                <h4 class="fw-bold mb-1">Coloquio de Ingeniería Informática y Software</h4>
+                <p class="mb-0 opacity-75 small">Pontificia Universidad Católica del Perú</p>
+            </div>
+
+            <!-- Datos del Alumno y Evento -->
+            <div class="card-body p-4 bg-white">
+                <div class="text-center mb-4 pb-3 border-bottom">
+                    <small class="text-muted text-uppercase fw-semibold">Datos del Alumno</small>
+                    <h5 class="fw-bold mt-1 mb-1 text-pucp">Astrid Carolina Serna Garrampie</h5>
+                    <span class="badge bg-light text-dark border">
+                        <i class="bi bi-person-badge me-1"></i> Código PUCP: 20210958
+                    </span>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-6">
+                        <small class="text-muted d-block"><i class="bi bi-calendar-event me-1"></i>FECHA</small>
+                        <span class="fw-semibold">15 de Noviembre, 2026</span>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block"><i class="bi bi-clock me-1"></i>HORA</small>
+                        <span class="fw-semibold">3:00 PM (Ingreso 2:45 PM)</span>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block"><i class="bi bi-geo-alt me-1"></i>ESPACIO</small>
+                        <span class="fw-semibold">Auditorio de Ciencias</span>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted d-block"><i class="bi bi-laptop me-1"></i>MODALIDAD</small>
+                        <span class="fw-semibold">Presencial</span>
+                    </div>
+                </div>
+
+                <!-- Simulación visual de QR -->
+                <div class="p-3 bg-light rounded-3 text-center mb-4 border">
+                    <i class="bi bi-qr-code display-3 text-pucp d-block mb-2"></i>
+                    <div class="fw-bold font-monospace small text-pucp">PASE-PUCP-20210958-EVT01</div>
+                    <small class="text-muted">Muestra este código al encargado del control de asistencia</small>
+                </div>
+
+                <!-- Instrucciones de ingreso -->
+                <div class="alert alert-info small mb-0 border-0">
+                    <strong class="d-block mb-1"><i class="bi bi-info-circle-fill me-1"></i>Instrucciones de ingreso:</strong>
+                    <ul class="mb-0 ps-3">
+                        <li>Presentar tu TIU física o digital vigente al ingresar al auditorio.</li>
+                        <li>Se recomienda llegar 15 minutos antes para agilizar el registro.</li>
+                        <li>En caso de no poder asistir, cancela tu inscripción con anticipación.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card-footer bg-light p-3 text-center border-top-0">
+                <button class="btn btn-sm btn-outline-dark" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i> Imprimir / Descargar Pase
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

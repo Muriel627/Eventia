@@ -1,0 +1,87 @@
+﻿
+@page "/mis-inscripciones"
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+
+<PageHeader Title="Mis Inscripciones"
+            Subtitle="Consulta los eventos a los que te has inscrito, accede a tu pase y registra tu asistencia."
+            Icon="bi-ticket-perforated">
+    <Actions>
+        <button class="btn btn-primary" @onclick='() => Navigation.NavigateTo("/admin/asistencia")'>
+            <i class="bi bi-check2-square me-1"></i> Marcar mi Asistencia
+        </button>
+        <button class="btn btn-outline-primary" @onclick='() => Navigation.NavigateTo("/notificaciones")'>
+            <i class="bi bi-bell me-1"></i> Mis Notificaciones
+        </button>
+    </Actions>
+</PageHeader>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Evento</th>
+                        <th>Fecha y Hora</th>
+                        <th>Ubicación</th>
+                        <th>Estado</th>
+                        <th class="text-end pe-4">Acciones del Asistente</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in inscripciones)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <div class="fw-semibold text-pucp">@item.Evento</div>
+                                <small class="text-muted"><i class="bi bi-tag me-1"></i>@item.Tipo</small>
+                            </td>
+                            <td>
+                                <i class="bi bi-calendar3 text-muted me-1"></i> @item.Fecha
+                            </td>
+                            <td>
+                                <i class="bi bi-geo-alt text-muted me-1"></i> @item.Lugar
+                            </td>
+                            <td>
+                                <EstadoBadge Estado="@item.Estado" />
+                            </td>
+                            <td class="text-end pe-4">
+                                @if (item.Estado == "CONFIRMADA")
+                                {
+                                    <div class="d-inline-flex gap-2">
+                                        <button class="btn btn-sm btn-primary"
+                                                @onclick='() => Navigation.NavigateTo("/evento/invitacion")'>
+                                            <i class="bi bi-qr-code me-1"></i> Ver Entrada/Invitación
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-success"
+                                                @onclick='() => Navigation.NavigateTo("/admin/asistencia")'>
+                                            <i class="bi bi-person-check me-1"></i> Asistencia
+                                        </button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-outline-secondary" disabled>
+                                        <i class="bi bi-slash-circle me-1"></i> Cancelado
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@code {
+    private record InscripcionMock(string Evento, string Tipo, string Fecha, string Lugar, string Estado);
+
+    private List<InscripcionMock> inscripciones = new()
+    {
+        new("Coloquio de Ingeniería Informática y Software", "Conferencia Académica", "15/11/2026 - 15:00", "Auditorio de Ciencias e Ingeniería", "CONFIRMADA"),
+        new("Taller de Arquitectura Cloud y Microservicios", "Taller Práctico", "20/11/2026 - 10:00", "Laboratorio V205", "CONFIRMADA"),
+        new("Seminario de Ciberseguridad Universitaria", "Seminario", "05/11/2026 - 18:00", "Sala de Conferencias Polideportivo", "CANCELADA")
+    };
+}

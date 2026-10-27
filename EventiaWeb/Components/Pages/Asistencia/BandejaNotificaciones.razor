@@ -1,0 +1,95 @@
+﻿@page "/notificaciones"
+@inject NavigationManager Navigation
+
+<PageHeader Title="Bandeja de Notificaciones"
+            Subtitle="Avisos de tus reservas, inscripciones y recordatorios de próximos eventos."
+            Icon="bi-bell">
+    <Actions>
+        <button class="btn btn-outline-secondary btn-sm" @onclick="MarcarTodasComoLeidas">
+            <i class="bi bi-check2-all me-1"></i> Marcar todas como leídas
+        </button>
+    </Actions>
+</PageHeader>
+
+<div class="list-group shadow-sm">
+    @foreach (var n in listaNotificaciones)
+    {
+        <div class="list-group-item list-group-item-action p-4 @(n.Estado == "ENVIADA" ? "bg-light border-start border-4 border-primary" : "bg-white")">
+            <div class="d-flex w-100 justify-content-between align-items-start mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi @n.Icono fs-5 text-pucp"></i>
+                    <h6 class="mb-0 fw-bold text-pucp">@n.Titulo</h6>
+                    <EstadoBadge Estado="@n.Estado" />
+                </div>
+                <small class="text-muted"><i class="bi bi-clock me-1"></i>@n.Tiempo</small>
+            </div>
+            <p class="mb-2 text-secondary ps-4">@n.Detalle</p>
+            <div class="ps-4 d-flex gap-2 mt-2">
+                @if (!string.IsNullOrEmpty(n.RutaDestino))
+                {
+                    <button class="btn btn-sm btn-outline-primary" @onclick='() => Navigation.NavigateTo(n.RutaDestino)'>
+                        @n.TextoAccion
+                    </button>
+                }
+                @if (n.Estado == "ENVIADA")
+                {
+                    <button class="btn btn-sm btn-link text-decoration-none text-muted" @onclick='() => n.Estado = "LEIDA"'>
+                        Marcar como leída
+                    </button>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    public class NotificacionModel
+    {
+        public string Icono { get; set; } = "";
+        public string Titulo { get; set; } = "";
+        public string Detalle { get; set; } = "";
+        public string Tiempo { get; set; } = "";
+        public string Estado { get; set; } = "ENVIADA"; // Usa ENVIADA o LEIDA según EstadoBadge
+        public string RutaDestino { get; set; } = "";
+        public string TextoAccion { get; set; } = "";
+    }
+
+    private List<NotificacionModel> listaNotificaciones = new()
+    {
+        new NotificacionModel {
+            Icono = "bi-check-circle-fill",
+            Titulo = "Tu evento ha sido aprobado",
+            Detalle = "La solicitud de espacio para el 'Coloquio de Ingeniería Informática y Software' fue aprobada por la administración.",
+            Tiempo = "Hace 10 minutos",
+            Estado = "ENVIADA",
+            RutaDestino = "/mis-inscripciones",
+            TextoAccion = "Ver mis inscripciones"
+        },
+        new NotificacionModel {
+            Icono = "bi-alarm-fill",
+            Titulo = "Recordatorio: evento mañana a las 3:00 pm",
+            Detalle = "No olvides asistir al Auditorio de Ciencias e Ingeniería y tener lista tu invitación digital.",
+            Tiempo = "Hace 1 hora",
+            Estado = "ENVIADA",
+            RutaDestino = "/evento/invitacion",
+            TextoAccion = "Ver Invitación Digital"
+        },
+        new NotificacionModel {
+            Icono = "bi-ticket-perforated-fill",
+            Titulo = "Inscripción confirmada",
+            Detalle = "Tu registro en el 'Taller de Arquitectura Cloud y Microservicios' ha sido confirmado exitosamente.",
+            Tiempo = "Ayer",
+            Estado = "LEIDA",
+            RutaDestino = "/mis-inscripciones",
+            TextoAccion = "Ir a Mis Inscripciones"
+        }
+    };
+
+    private void MarcarTodasComoLeidas()
+    {
+        foreach (var item in listaNotificaciones)
+        {
+            item.Estado = "LEIDA";
+        }
+    }
+}
