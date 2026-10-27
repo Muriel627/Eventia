@@ -1,0 +1,45 @@
+@page "/notificaciones/listar"
+@inject SesionUsuario Sesion
+
+<PageTitle>Notificaciones - Eventia</PageTitle>
+
+<PageHeader Eyebrow="Avisos" Title="Notificaciones" Subtitle="Aprobaciones, cancelaciones, reprogramaciones y recordatorios.">
+    <Actions>
+        <button type="button" class="btn btn-outline-primary"><i class="bi bi-check2-all me-1"></i>Marcar todas como leídas</button>
+    </Actions>
+</PageHeader>
+
+<p role="status"><strong>Resultados: @Mias.Count</strong></p>
+
+<div class="list-group">
+    @foreach (var n in Mias)
+    {
+        <div class="list-group-item p-3 @(n.Estado == "LEIDA" ? "" : "notif-nueva")">
+            <div class="d-flex gap-3">
+                <div class="notif-icono"><i class="bi @n.Icono"></i></div>
+                <div class="flex-grow-1">
+                    <div class="d-flex justify-content-between flex-wrap gap-2">
+                        <span class="fw-semibold">@n.Asunto</span>
+                        <span class="small text-muted">@n.FechaEnvio.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                    <p class="small mb-2 text-secondary">@n.Mensaje</p>
+                    <div class="d-flex gap-2 align-items-center">
+                        <EstadoBadge Estado="@n.Estado" />
+                        @if (!string.IsNullOrEmpty(n.Enlace))
+                        {
+                            <a href="@n.Enlace" class="small fw-semibold">Ver detalle →</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    // Cada rol recibe sus avisos; todos reciben además los de asistente (recordatorios y cambios de eventos).
+    private List<NotificacionVM> Mias => DatosDemo.Notificaciones
+        .Where(n => n.Destino == "Asistente" || n.Destino == Sesion.Rol)
+        .OrderByDescending(n => n.FechaEnvio)
+        .ToList();
+}

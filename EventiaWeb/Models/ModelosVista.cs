@@ -1,0 +1,129 @@
+namespace EventiaWeb.Models;
+
+// =====================================================================
+// MODELOS DE VISTA (solo presentación - Laboratorio 9)
+// Reflejan las entidades del backend Java (eventia-model) únicamente
+// para poder mostrar datos de ejemplo en las pantallas. No contienen
+// lógica de negocio: cuando se integren los servicios web, estos datos
+// vendrán del backend.
+// =====================================================================
+
+public class EventoVM
+{
+    public string IdEvento { get; set; } = "";
+    public string Nombre { get; set; } = "";
+    public string Descripcion { get; set; } = "";
+    public string TipoEvento { get; set; } = "";       // TipoEvento
+    public string TipoModalidad { get; set; } = "";    // TipoModalidad
+    public string Estado { get; set; } = "";           // TipoEstadoEvento
+    public string Facultad { get; set; } = "";
+    public string Espacio { get; set; } = "";
+    public string Ubicacion { get; set; } = "";
+    public string Organizador { get; set; } = "";
+    public string Url { get; set; } = "";
+    public DateOnly Fecha { get; set; }
+    public TimeOnly HoraInicio { get; set; }
+    public TimeOnly HoraFin { get; set; }
+    public int Capacidad { get; set; }
+    public int CantidadInscritos { get; set; }
+    public List<string> Requisitos { get; set; } = new();
+    public string ColorBanner { get; set; } = "#042354";
+
+    public int PorcentajeOcupacion => Capacidad == 0 ? 0 : CantidadInscritos * 100 / Capacidad;
+    public string Horario => $"{HoraInicio:HH\\:mm} - {HoraFin:HH\\:mm}";
+}
+
+public class EspacioVM
+{
+    public int IdEspacio { get; set; }
+    public string Nombre { get; set; } = "";
+    public string TipoEspacio { get; set; } = "";      // TipoEspacio
+    public string Ubicacion { get; set; } = "";
+    public int CapacidadMaxima { get; set; }
+    public string Oficina { get; set; } = "";
+    public string Estado { get; set; } = "";           // TipoEstadoRecurso
+    public List<ItemInventarioVM> Inventario { get; set; } = new();
+}
+
+public class ItemInventarioVM
+{
+    public int IdItem { get; set; }
+    public string Nombre { get; set; } = "";
+    public int Cantidad { get; set; }
+    public string Estado { get; set; } = "";           // TipoEstadoRecurso
+}
+
+
+public class InscripcionVM
+{
+    public int IdInscripcion { get; set; }
+    public string IdEvento { get; set; } = "";
+    public DateTime FechaInscripcion { get; set; }
+    public string Estado { get; set; } = "";           // TipoEstadoInscripcion
+    public bool AsistioAlEvento { get; set; }
+}
+
+public class SolicitudVM
+{
+    public int IdAprobacion { get; set; }
+    public string IdEvento { get; set; } = "";
+    public string Organizador { get; set; } = "";
+    public string Categoria { get; set; } = "";        // CategoriaUsuario
+    public int NivelPrioridad { get; set; }
+    public DateTime FechaEmision { get; set; }
+    public string Estado { get; set; } = "";           // EstadoAprobacion
+    public string TipoAprobacion { get; set; } = "";   // TipoAprobacion
+    public bool TieneConflicto { get; set; }
+    public int? PosicionListaEspera { get; set; }
+    public DateTime? FechaRespuesta { get; set; }       // cuándo se aprobó o rechazó
+    public string Responsable { get; set; } = "";      // quién decidió
+    public string MotivoRechazo { get; set; } = "";
+}
+
+public class NotificacionVM
+{
+    public int IdNotificacion { get; set; }
+    public string Asunto { get; set; } = "";
+    public string Mensaje { get; set; } = "";
+    public DateTime FechaEnvio { get; set; }
+    public string Estado { get; set; } = "";           // EstadoNotificacion
+    public string Icono { get; set; } = "bi-bell";
+    public string? IdEvento { get; set; }
+    public string? Enlace { get; set; }
+    public string Destino { get; set; } = "Asistente";  // perfil que la recibe
+}
+
+public class UsuarioVM
+{
+    public int IdUsuario { get; set; }
+    public string CodigoPUCP { get; set; } = "";
+    public string Nombres { get; set; } = "";
+    public string Apellidos { get; set; } = "";
+    public string Correo { get; set; } = "";
+    public string Rol { get; set; } = "";
+    public string Categoria { get; set; } = "";        // CategoriaUsuario
+    public string Estado { get; set; } = "";           // TipoEstado
+    public DateTime UltimoAcceso { get; set; }
+}
+
+
+
+
+
+
+public class PonenteVM
+{
+    public int IdPonente { get; set; }
+    public string Nombre { get; set; } = "";
+    public string Afiliacion { get; set; } = "";
+    public string Biografia { get; set; } = "";
+}
+
+// Persona de demostración usada por el login visual (Lab 9).
+public record PersonaDemo(string Rol, string Nombre, string NombreCorto, string Codigo,
+                          string Correo, string Categoria, string Icono, string Descripcion,
+                          string Organizacion = "", bool Femenino = false);
+
+// Apariencia de cada rol (color, ícono y textos), como los tipos de usuario de PazCitas.
+public record TemaRol(string Rol, string Clase, string Icono, string Titulo, string Descripcion,
+                      string TextoBoton, string Saludo, string SubSaludo);

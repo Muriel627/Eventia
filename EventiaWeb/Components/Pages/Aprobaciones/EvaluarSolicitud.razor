@@ -1,0 +1,127 @@
+@page "/aprobaciones/evaluar/{Id:int}"
+
+@if (solicitud is null)
+{
+    <NoEncontrado Titulo="No encontramos esta solicitud" Mensaje="@($"No existe una solicitud con el número {Id}.")" Volver="@Bandeja" TextoVolver="Ir a la bandeja" />
+}
+else if (!EsDeMiPaso)
+{
+    <NoEncontrado Titulo="Esta solicitud no está en tu bandeja" Icono="bi-signpost-split"
+                  Mensaje="@(EsPasoAutoridad ? "Corresponde al visto bueno de la autoridad (paso 1)." : "Corresponde a la aprobación del espacio (paso 2).")"
+                  Volver="@Bandeja" TextoVolver="Ir a mi bandeja" />
+}
+else
+{
+    <PageTitle>Solicitud @solicitud.IdAprobacion - Eventia</PageTitle>
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="@Bandeja">@(EsPasoAutoridad ? "Visto bueno" : "Aprobaciones")</a></li>
+            <li class="breadcrumb-item active">Solicitud N.º @solicitud.IdAprobacion</li>
+        </ol>
+    </nav>
+
+    <PageHeader Eyebrow="@(EsPasoAutoridad ? "Paso 1 · Visto bueno" : "Paso 2 · Aprobación de espacio")" Title="@evento.Nombre"
+                Subtitle="@($"Solicitud N.º {solicitud.IdAprobacion} · enviada el {solicitud.FechaEmision:dd/MM/yyyy HH:mm} por {solicitud.Organizador}")" />
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body py-3"><Pasos Actual="PasoActual" Rechazado="@(solicitud.Estado == "RECHAZADO")" /></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card mb-4">
+                <div class="card-header">Ficha del evento</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-sm-6"><div class="text-muted small">Tipo</div>@DatosDemo.Etiqueta(evento.TipoEvento) · @DatosDemo.Etiqueta(evento.TipoModalidad)</div>
+                        <div class="col-sm-6"><div class="text-muted small">Facultad</div>@evento.Facultad</div>
+                        <div class="col-sm-6"><div class="text-muted small">Fecha y horario</div>@evento.Fecha.ToString("dd/MM/yyyy") · @evento.Horario</div>
+                        <div class="col-sm-6"><div class="text-muted small">Espacio</div>@evento.Espacio</div>
+                        <div class="col-sm-6"><div class="text-muted small">Capacidad solicitada</div>@evento.Capacidad personas</div>
+                        <div class="col-sm-6"><div class="text-muted small">Categoría del organizador</div>@DatosDemo.Etiqueta(solicitud.Categoria) · nivel @solicitud.NivelPrioridad</div>
+                        <div class="col-12"><div class="text-muted small">Descripción</div>@evento.Descripcion</div>
+                    </div>
+                </div>
+            </div>
+
+            @if (solicitud.TieneConflicto)
+            {
+                <div class="card">
+                    <div class="card-header text-danger"><i class="bi bi-exclamation-octagon me-2"></i>Conflicto de horario</div>
+                    <div class="table-responsive border-0">
+                        <table class="table table-striped align-middle">
+                            <thead><tr><th scope="col">Posición</th><th scope="col">Organizador</th><th scope="col">Prioridad</th><th scope="col">Enviada</th></tr></thead>
+                            <tbody>
+                                <tr><td>1</td><td>Facultad de Ciencias e Ingeniería</td><td>Nivel 2</td><td>22/10 10:00</td></tr>
+                                <tr class="table-warning"><td>2</td><td>@solicitud.Organizador (esta solicitud)</td><td>Nivel @solicitud.NivelPrioridad</td><td>@solicitud.FechaEmision.ToString("dd/MM HH:mm")</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-body small text-muted">
+                        Con más de 48 h de anticipación, la de mayor prioridad desplaza a la otra, que recibe opciones para reprogramar.
+                        Con menos de 48 h, el desplazamiento requiere un motivo justificatorio.
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-5">
+            @if (solicitud.Estado == "PENDIENTE")
+            {
+                <div class="card">
+                    <div class="card-header">Decisión</div>
+                    <div class="card-body">
+                        <div class="d-flex gap-2 mb-3">
+                            <button type="button" class="btn flex-fill @(rechazar ? "btn-outline-success" : "btn-success")" @onclick="() => rechazar = false"><i class="bi bi-check-lg me-1"></i>Aprobar</button>
+                            <button type="button" class="btn flex-fill @(rechazar ? "btn-danger" : "btn-outline-danger")" @onclick="() => rechazar = true"><i class="bi bi-x-lg me-1"></i>Rechazar</button>
+                        </div>
+                        @if (rechazar)
+                        {
+                            <label for="motivo" class="form-label">Motivo del rechazo</label>
+                            <textarea id="motivo" class="form-control mb-1" rows="4" placeholder="Se enviará al organizador." @bind="motivo"></textarea>
+                            @if (mostrarError)
+                            {
+                                <p class="login-error mb-2">*Ingrese el motivo del rechazo*</p>
+                            }
+                        }
+                        else
+                        {
+                            <label for="observaciones" class="form-label">Observaciones (opcional)</label>
+                            <textarea id="observaciones" class="form-control mb-3" rows="3"></textarea>
+                        }
+                        <div class="d-flex gap-2 mt-3">
+                            <button type="button" class="btn btn-primary" @onclick="Confirmar">Registrar decisión</button>
+                            <a href="@Bandeja" class="btn btn-outline-secondary">Regresar</a>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                @* Ya fue evaluada: solo lectura *@
+                <div class="card">
+                    <div class="card-header">Decisión registrada</div>
+                    <div class="card-body">
+                        <div class="mb-3"><EstadoBadge Estado="@solicitud.Estado" /></div>
+                        <p class="mb-1"><strong>Evaluada por:</strong> @(string.IsNullOrEmpty(solicitud.Responsable) ? "—" : solicitud.Responsable)</p>
+                        <p class="mb-3"><strong>Fecha:</strong> @(solicitud.FechaRespuesta?.ToString("dd/MM/yyyy HH:mm") ?? "—")</p>
+                        @if (solicitud.Estado == "RECHAZADO" && !string.IsNullOrEmpty(solicitud.MotivoRechazo))
+                        {
+                            <div class="alert alert-danger small"><strong>Motivo:</strong> @solicitud.MotivoRechazo</div>
+                        }
+                        <p class="small text-muted">Esta solicitud ya fue evaluada y no admite cambios.</p>
+                        <a href="@Bandeja" class="btn btn-outline-secondary">Regresar</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Confirmar decisión"
+                       TextoCancelar="No" TextoConfirmar="@(rechazar ? "Sí, rechazar" : "Sí, aprobar")" ClaseConfirmar="@(rechazar ? "btn-danger" : "btn-success")"
+                       OnConfirmar="IrBandeja">
+        ¿Desea <strong>@(rechazar ? "rechazar" : "aprobar")</strong> la solicitud de <strong>@evento.Nombre</strong>?
+        Se notificará al organizador por correo.
+    </ModalConfirmacion>
+}

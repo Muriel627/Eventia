@@ -1,0 +1,24 @@
+@* Botones cuadrados de las grillas, como en PazCitas: verde = editar, rojo = eliminar, azul = ver. *@
+<div class="d-inline-flex gap-1">
+    @if (!string.IsNullOrEmpty(UrlEditar))
+    {
+        <a href="@UrlEditar" class="btn-accion accion-editar" title="Editar"><i class="bi bi-pencil-fill"></i></a>
+    }
+    @if (OnEliminar.HasDelegate)
+    {
+        <button type="button" class="btn-accion accion-eliminar" title="@TextoEliminar" @onclick="OnEliminar"><i class="bi bi-trash-fill"></i></button>
+    }
+    @if (!string.IsNullOrEmpty(UrlVer))
+    {
+        <a href="@UrlVer" class="btn-accion accion-ver" title="Ver"><i class="bi bi-eye-fill"></i></a>
+    }
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public string? UrlEditar { get; set; }
+    [Parameter] public string? UrlVer { get; set; }
+    [Parameter] public EventCallback OnEliminar { get; set; }
+    [Parameter] public string TextoEliminar { get; set; } = "Eliminar";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

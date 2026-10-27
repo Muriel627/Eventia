@@ -1,55 +1,65 @@
-<aside class="eventia-sidebar flex-shrink-0">
-    <div class="sidebar-brand d-flex justify-content-between align-items-center px-3 py-3">
-        <a href="" class="text-white text-decoration-none fw-bold fs-5">
-            <i class="bi bi-calendar2-event me-2"></i>EVENTIA
+@implements IDisposable
+@inject SesionUsuario Sesion
+
+@* Menú lateral. Muestra solo las opciones del rol con el que se ingresó. *@
+<aside class="app-sidebar @(abierto ? "abierto" : "")">
+    <div class="d-flex justify-content-between align-items-center">
+        <a href="@Rutas.Inicio" class="app-brand">
+            <span class="brand-badge"><i class="bi bi-calendar2-event"></i></span>
+            <span><strong>Eventia</strong><small>Eventos PUCP</small></span>
         </a>
-        <button type="button" class="btn btn-sm btn-outline-light d-lg-none" @onclick="Alternar" aria-label="Abrir menú">
+        <button type="button" class="btn btn-sm btn-light d-lg-none" @onclick="() => abierto = !abierto" aria-label="Abrir menú">
             <i class="bi bi-list"></i>
         </button>
     </div>
 
-    <nav class="sidebar-nav pb-3 @(mostrarMenu ? "" : "d-none d-lg-block")" @onclick="Cerrar">
+    <nav class="menu-colapsable d-lg-block" @onclick="() => abierto = false">
+        <NavLink class="nav-link" href="@Rutas.Inicio"><i class="bi bi-house"></i> Inicio</NavLink>
 
-        <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-            <i class="bi bi-house-door"></i> Inicio
-        </NavLink>
+        @if (Sesion.Es("Administrador"))
+        {
+            <NavLink class="nav-link" href="@Rutas.Panel"><i class="bi bi-speedometer2"></i> Panel de control</NavLink>
+            <NavLink class="nav-link" href="@Rutas.AprobacionesAdministrador"><i class="bi bi-check2-square"></i> Aprobaciones</NavLink>
 
-        <!-- ASISTENTE (todos los usuarios) -->
-        <div class="nav-section">Asistente</div>
-        <NavLink class="nav-link" href="eventos"><i class="bi bi-grid"></i> Catálogo de eventos</NavLink>
-        <NavLink class="nav-link" href="eventos/busqueda-inteligente"><i class="bi bi-stars"></i> Búsqueda inteligente</NavLink>
-        <NavLink class="nav-link" href="calendario"><i class="bi bi-calendar3"></i> Calendario</NavLink>
-        <NavLink class="nav-link" href="mis-inscripciones"><i class="bi bi-ticket-perforated"></i> Mis inscripciones</NavLink>
-        <NavLink class="nav-link" href="notificaciones"><i class="bi bi-bell"></i> Notificaciones</NavLink>
+            <div class="nav-section">Gestión</div>
+            <NavLink class="nav-link" href="@Rutas.EspaciosListar"><i class="bi bi-building"></i> Espacios</NavLink>
+            <NavLink class="nav-link" href="@Rutas.UsuariosListar"><i class="bi bi-people"></i> Usuarios y roles</NavLink>
+            <NavLink class="nav-link" href="@Rutas.EspaciosBuscar"><i class="bi bi-search"></i> Reservar espacio</NavLink>
 
-        <!-- ORGANIZADOR ESTUDIANTIL -->
-        <div class="nav-section">Organizador</div>
-        <NavLink class="nav-link" href="espacios/buscar"><i class="bi bi-search"></i> Buscar espacios</NavLink>
-        <NavLink class="nav-link" href="organizador/eventos/nuevo"><i class="bi bi-plus-circle"></i> Solicitar reserva</NavLink>
-        <NavLink class="nav-link" href="organizador/mis-eventos"><i class="bi bi-calendar-check"></i> Mis eventos</NavLink>
+            <div class="nav-section">General</div>
+            <NavLink class="nav-link" href="@Rutas.EventosListar"><i class="bi bi-grid"></i> Catálogo</NavLink>
+            <NavLink class="nav-link" href="@Rutas.NotificacionesListar"><i class="bi bi-bell"></i> Notificaciones</NavLink>
+        }
+        else
+        {
+            <NavLink class="nav-link" href="@Rutas.EventosListar"><i class="bi bi-grid"></i> Eventos</NavLink>
+            <NavLink class="nav-link" href="@Rutas.InscripcionesListar"><i class="bi bi-ticket-perforated"></i> Mis inscripciones</NavLink>
+            <NavLink class="nav-link" href="@Rutas.NotificacionesListar"><i class="bi bi-bell"></i> Notificaciones</NavLink>
 
-        <!-- AUTORIDAD -->
-        <div class="nav-section">Autoridad</div>
-        <NavLink class="nav-link" href="aprobaciones/autoridad"><i class="bi bi-patch-check"></i> Visto bueno (paso 1)</NavLink>
+            @if (Sesion.Es("Organizador"))
+            {
+                <div class="nav-section">Organizar</div>
+                <NavLink class="nav-link" href="@Rutas.SolicitudesListar"><i class="bi bi-calendar-check"></i> Mis eventos</NavLink>
+                <NavLink class="nav-link" href="@Rutas.EspaciosBuscar"><i class="bi bi-search"></i> Reservar espacio</NavLink>
+            }
 
-        <!-- ADMINISTRADOR -->
-        <div class="nav-section">Administrador</div>
-        <NavLink class="nav-link" href="aprobaciones/administrador"><i class="bi bi-check2-square"></i> Aprobación de espacio (paso 2)</NavLink>
-        <NavLink class="nav-link" href="admin/eventos"><i class="bi bi-x-octagon"></i> Cancelaciones</NavLink>
-        <NavLink class="nav-link" href="admin/espacios"><i class="bi bi-building"></i> Espacios</NavLink>
-        <NavLink class="nav-link" href="admin/direcciones"><i class="bi bi-diagram-3"></i> Direcciones</NavLink>
-        <NavLink class="nav-link" href="admin/oficinas"><i class="bi bi-briefcase"></i> Oficinas</NavLink>
-        <NavLink class="nav-link" href="admin/actas"><i class="bi bi-file-earmark-text"></i> Actas e incidentes</NavLink>
-        <NavLink class="nav-link" href="admin/usuarios"><i class="bi bi-people"></i> Usuarios</NavLink>
-        <NavLink class="nav-link" href="admin/reportes"><i class="bi bi-bar-chart"></i> Reportes</NavLink>
-        <NavLink class="nav-link" href="admin/auditoria"><i class="bi bi-shield-check"></i> Auditoría</NavLink>
+            @if (Sesion.Es("Autoridad"))
+            {
+                <div class="nav-section">Autoridad</div>
+                <NavLink class="nav-link" href="@Rutas.AprobacionesAutoridad"><i class="bi bi-patch-check"></i> Visto bueno</NavLink>
+            }
+        }
     </nav>
+
+    <div class="sidebar-pie d-none d-lg-block">
+        <i class="bi bi-calendar2-event me-1"></i>Eventia v1.0 · PUCP
+    </div>
 </aside>
 
 @code {
-    private bool mostrarMenu;
+    private bool abierto;
 
-    private void Alternar() => mostrarMenu = !mostrarMenu;
-
-    private void Cerrar() => mostrarMenu = false;
+    protected override void OnInitialized() => Sesion.OnCambio += Refrescar;
+    private void Refrescar() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Sesion.OnCambio -= Refrescar;
 }

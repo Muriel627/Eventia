@@ -1,0 +1,87 @@
+@page "/espacios/registrar"
+@page "/espacios/editar/{Id:int}"
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="No encontramos este espacio" Mensaje="@($"No existe un espacio con el código {Id}.")" Volver="@Rutas.EspaciosListar" TextoVolver="Ir a espacios" />
+}
+else
+{
+    <PageTitle>@(Id.HasValue ? "Editar espacio" : "Registrar espacio") - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Espacio" : "Registrar Espacio")" Subtitle="Datos generales del espacio físico." />
+
+    <div class="card shadow-sm" style="max-width:900px">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label for="nombre" class="form-label">Nombre</label>
+                    <input id="nombre" class="form-control" value="@(espacio?.Nombre)" placeholder="Ej. Auditorio de Ciencias e Ingeniería" />
+                </div>
+                <div class="col-md-4">
+                    <label for="tipo" class="form-label">Tipo de espacio</label>
+                    <select id="tipo" class="form-select">
+                        @foreach (var t in DatosDemo.TiposEspacio)
+                        {
+                            <option selected="@(espacio?.TipoEspacio == t)">@DatosDemo.Etiqueta(t)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-8">
+                    <label for="ubicacion" class="form-label">Ubicación</label>
+                    <input id="ubicacion" class="form-control" value="@(espacio?.Ubicacion)" placeholder="Ej. Pabellón V, 2.º piso" />
+                </div>
+                <div class="col-md-4">
+                    <label for="capacidad" class="form-label">Capacidad máxima</label>
+                    <input id="capacidad" type="number" class="form-control" min="1" value="@(espacio?.CapacidadMaxima)" />
+                </div>
+                <div class="col-md-8">
+                    <label for="oficina" class="form-label">Oficina responsable</label>
+                    <select id="oficina" class="form-select">
+                        @foreach (var o in DatosDemo.Espacios.Select(x => x.Oficina).Distinct())
+                        {
+                            <option selected="@(espacio?.Oficina == o)">@o</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="estado" class="form-label">Estado</label>
+                    <select id="estado" class="form-select">
+                        @foreach (var s in DatosDemo.EstadosRecurso)
+                        {
+                            <option selected="@(espacio?.Estado == s)">@DatosDemo.Etiqueta(s)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar")</button>
+                <a href="@Rutas.EspaciosListar" class="btn btn-outline-secondary">Regresar</a>
+            </div>
+
+            @* Mensaje como en RegistrarCliente de clase (solo visual, no se guarda). *@
+            @if (!string.IsNullOrWhiteSpace(mensaje))
+            {
+                <div class="alert alert-success mt-3 mb-0" role="status">@mensaje</div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    private EspacioVM? espacio;
+    private bool noExiste;
+    private string mensaje = "";
+
+    protected override void OnParametersSet()
+    {
+        espacio = Id.HasValue ? DatosDemo.BuscarEspacio(Id) : null;
+        noExiste = Id.HasValue && espacio is null;
+        mensaje = "";
+    }
+
+    private void Guardar() =>
+        mensaje = Id.HasValue ? "El espacio se actualizó correctamente." : "El espacio se registró correctamente.";
+}

@@ -1,0 +1,174 @@
+@page "/solicitudes/registrar"
+@page "/solicitudes/editar/{Id}"
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="No se puede editar esta solicitud" Mensaje="No existe, no es de tu organización o ya fue evaluada." Volver="@Rutas.SolicitudesListar" />
+}
+else
+{
+    <PageTitle>@(EsEdicion ? "Editar solicitud" : "Registrar solicitud") - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Reserva de espacio" Title="Reserva tu espacio paso a paso"
+                Subtitle="La solicitud quedará pendiente hasta que la autoridad y el administrador la aprueben." />
+
+    @* Indicador de pasos *@
+    <div class="pasos-reserva">
+        @for (int i = 1; i <= nombresPasos.Length; i++)
+        {
+            var n = i;
+            <div class="paso-reserva @(n < paso ? "hecho" : n == paso ? "actual" : "")">
+                <span class="num">@(n < paso ? "✓" : n.ToString())</span>@nombresPasos[n - 1]
+            </div>
+        }
+    </div>
+
+    @if (Espera)
+    {
+        <div class="alert alert-warning">
+            <i class="bi bi-hourglass-split me-1"></i><strong>Este horario ya está reservado.</strong>
+            Tu solicitud entrará a la lista de espera, ordenada por prioridad del organizador y fecha de envío.
+        </div>
+    }
+
+    <EditForm Model="formulario" OnValidSubmit="Registrar" FormName="solicitudReserva">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="alert alert-warning" />
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                @if (paso == 1)
+                {
+                    <div class="titulo-paso">Paso 1: Espacio y horario</div>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label for="espacio" class="form-label">Espacio</label>
+                            <InputSelect id="espacio" class="form-select" @bind-Value="formulario.IdEspacio">
+                                <option value="0">Selecciona un espacio</option>
+                                @foreach (var e in DatosDemo.Espacios.Where(x => x.Estado == "DISPONIBLE"))
+                                {
+                                    <option value="@e.IdEspacio">@e.Nombre (capacidad @e.CapacidadMaxima)</option>
+                                }
+                            </InputSelect>
+                            <a href="@Rutas.EspaciosBuscar" class="small"><i class="bi bi-search me-1"></i>Buscar otro espacio disponible</a>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="capacidad" class="form-label">Capacidad de asistentes</label>
+                            <InputNumber id="capacidad" class="form-control" @bind-Value="formulario.Capacidad" />
+                        </div>
+                        <div class="col-md-4">
+                            <label for="fecha" class="form-label">Fecha</label>
+                            <InputDate id="fecha" class="form-control" @bind-Value="formulario.Fecha" />
+                        </div>
+                        <div class="col-md-4">
+                            <label for="inicio" class="form-label">Hora de inicio</label>
+                            <InputDate id="inicio" Type="InputDateType.Time" class="form-control" @bind-Value="formulario.HoraInicio" />
+                        </div>
+                        <div class="col-md-4">
+                            <label for="fin" class="form-label">Hora de fin</label>
+                            <InputDate id="fin" Type="InputDateType.Time" class="form-control" @bind-Value="formulario.HoraFin" />
+                        </div>
+                    </div>
+                }
+                else if (paso == 2)
+                {
+                    <div class="titulo-paso">Paso 2: Datos del evento</div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label for="titulo" class="form-label">Título</label>
+                            <InputText id="titulo" class="form-control" placeholder="Ej. Hackatón Smart Campus" @bind-Value="formulario.Titulo" />
+                            <ValidationMessage For="@(() => formulario.Titulo)" />
+                        </div>
+                        <div class="col-md-4">
+                            <label for="tipoEvento" class="form-label">Tipo de evento</label>
+                            <InputSelect id="tipoEvento" class="form-select" @bind-Value="formulario.TipoEvento">
+                                @foreach (var t in DatosDemo.TiposEvento)
+                                {
+                                    <option value="@t">@DatosDemo.Etiqueta(t)</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="modalidad" class="form-label">Modalidad</label>
+                            <InputSelect id="modalidad" class="form-select" @bind-Value="formulario.Modalidad">
+                                @foreach (var m in DatosDemo.Modalidades)
+                                {
+                                    <option value="@m">@DatosDemo.Etiqueta(m)</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="facultad" class="form-label">Facultad</label>
+                            <InputSelect id="facultad" class="form-select" @bind-Value="formulario.Facultad">
+                                @foreach (var f in DatosDemo.Facultades)
+                                {
+                                    <option value="@f">@f</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-12">
+                            <label for="descripcion" class="form-label">Descripción</label>
+                            <InputTextArea id="descripcion" class="form-control" rows="3" @bind-Value="formulario.Descripcion" />
+                            <ValidationMessage For="@(() => formulario.Descripcion)" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="requisitos" class="form-label">Requisitos para asistir</label>
+                            <InputText id="requisitos" class="form-control" placeholder="Ej. Traer laptop" @bind-Value="formulario.Requisitos" />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="url" class="form-label">URL (si es virtual o híbrido)</label>
+                            <InputText id="url" class="form-control" placeholder="https://" @bind-Value="formulario.Url" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Banner del evento</label>
+                            <InputFile class="form-control" accept="image/*" />
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="titulo-paso">Paso 3: Confirmación</div>
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Espacio:</strong> @(EspacioElegido?.Nombre ?? "—")</p>
+                            <p class="mb-1"><strong>Fecha:</strong> @formulario.Fecha.ToString("dd/MM/yyyy")</p>
+                            <p class="mb-1"><strong>Horario:</strong> @formulario.HoraInicio.ToString("HH:mm") - @formulario.HoraFin.ToString("HH:mm")</p>
+                            <p class="mb-0"><strong>Capacidad:</strong> @formulario.Capacidad asistentes</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Título:</strong> @(string.IsNullOrWhiteSpace(formulario.Titulo) ? "—" : formulario.Titulo)</p>
+                            <p class="mb-1"><strong>Tipo:</strong> @DatosDemo.Etiqueta(formulario.TipoEvento) · @DatosDemo.Etiqueta(formulario.Modalidad)</p>
+                            <p class="mb-1"><strong>Facultad:</strong> @formulario.Facultad</p>
+                            <p class="mb-0"><strong>Solicita:</strong> @Sesion.NombreCorto · prioridad @Sesion.NivelPrioridad</p>
+                        </div>
+                    </div>
+                }
+
+                <div class="d-flex justify-content-center gap-3 mt-4 pt-3 border-top">
+                    @if (paso > 1)
+                    {
+                        <button type="button" class="btn btn-outline-secondary px-4" @onclick="() => paso--"><i class="bi bi-arrow-left me-1"></i>Atrás</button>
+                    }
+                    else
+                    {
+                        <a href="@Volver" class="btn btn-outline-secondary px-4">Cancelar</a>
+                    }
+
+                    @if (paso < nombresPasos.Length)
+                    {
+                        <button type="button" class="btn btn-primary px-4" @onclick="() => paso++">Siguiente<i class="bi bi-arrow-right ms-1"></i></button>
+                    }
+                    else
+                    {
+                        <button type="submit" class="btn btn-success px-4"><i class="bi bi-check-circle me-1"></i>@(EsEdicion ? "Guardar cambios" : "Confirmar y registrar")</button>
+                    }
+                </div>
+            </div>
+        </div>
+    </EditForm>
+
+    <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Solicitud registrada" Icono="bi-check-circle text-success"
+                       TextoCancelar="Cerrar" TextoConfirmar="Ver comprobante" OnConfirmar="IrComprobante">
+        Solicitud registrada correctamente@(Espera ? " en la lista de espera" : ""). Recibirá una confirmación por correo.
+    </ModalConfirmacion>
+}

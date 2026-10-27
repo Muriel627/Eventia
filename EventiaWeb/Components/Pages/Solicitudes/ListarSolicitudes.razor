@@ -1,0 +1,106 @@
+@page "/solicitudes/listar"
+
+<PageTitle>Mis eventos - Eventia</PageTitle>
+
+<PageHeader Eyebrow="Organizador" Title="Mis Eventos" Subtitle="@($"Solicitudes de reserva y eventos de {Sesion.Organizacion}.")">
+    <Actions>
+        <a href="@Rutas.EspaciosBuscar" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nueva solicitud</a>
+    </Actions>
+</PageHeader>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="texto" class="form-label">Nombre del evento</label>
+                <input id="texto" class="form-control" placeholder="Ingrese el nombre del evento" @bind="texto" />
+            </div>
+            <div class="col-md-6">
+                <label for="estado" class="form-label">Estado</label>
+                <select id="estado" class="form-select" @bind="estado">
+                    <option value="">Todos</option>
+                    @foreach (var e in DatosDemo.EstadosEvento)
+                    {
+                        <option value="@e">@DatosDemo.Etiqueta(e)</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+            <button type="button" class="btn btn-primary" @onclick="Buscar"><i class="bi bi-search me-1"></i>Buscar</button>
+            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtro</button>
+        </div>
+    </div>
+</div>
+
+<p role="status"><strong>Resultados: @lista.Count</strong></p>
+
+@if (lista.Count == 0)
+{
+    <div class="alert alert-info" role="status">No se encontraron eventos con esos filtros.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <caption>Resultados de la búsqueda</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Código</th>
+                    <th scope="col">Evento</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Espacio</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ev in lista)
+                {
+                    <tr>
+                        <td>@ev.IdEvento</td>
+                        <td>
+                            <span class="fw-semibold">@ev.Nombre</span>
+                            @if (PosicionEspera(ev.IdEvento) is int pos)
+                            {
+                                <div class="small text-warning-emphasis"><i class="bi bi-hourglass-split"></i> Lista de espera: posición @pos</div>
+                            }
+                        </td>
+                        <td>@ev.Fecha.ToString("dd/MM/yyyy")<div class="small text-muted">@ev.Horario</div></td>
+                        <td>@ev.Espacio</td>
+                        <td><EstadoBadge Estado="@ev.Estado" /></td>
+                        <td class="text-nowrap">
+                            <AccionesFila UrlEditar="@(ev.Estado == "PENDIENTE" ? Rutas.SolicitudEditar(ev.IdEvento) : null)"
+                                          UrlVer="@Rutas.SolicitudSeguimiento(ev.IdEvento)"
+                                          OnEliminar="@(PuedeCancelar(ev) ? EventCallback.Factory.Create(this, () => AbrirCancelar(ev)) : default)"
+                                          TextoEliminar="Cancelar evento">
+                                <a href="@Rutas.SolicitudComprobante(ev.IdEvento)" class="btn-accion accion-otra" title="Comprobante"><i class="bi bi-receipt"></i></a>
+                                @if (ev.Estado is not ("RECHAZADO" or "CANCELADO"))
+                                {
+                                    <a href="@Rutas.PonentesListar(ev.IdEvento)" class="btn-accion accion-otra" title="Ponentes"><i class="bi bi-person-video3"></i></a>
+                                }
+                                @if (ev.Estado is "APROBADO" or "REPROGRAMADO")
+                                {
+                                    <a href="@Rutas.EventoReprogramar(ev.IdEvento)" class="btn-accion accion-otra" title="Reprogramar"><i class="bi bi-calendar2-week"></i></a>
+                                }
+                            </AccionesFila>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <Paginacion Total="1" />
+    <p class="small text-muted mt-2">
+        <span class="btn-accion accion-ver" style="width:22px;height:22px"><i class="bi bi-eye-fill small"></i></span> Ver seguimiento ·
+        <span class="btn-accion accion-editar" style="width:22px;height:22px"><i class="bi bi-pencil-fill small"></i></span> Editar (solo pendientes) ·
+        <span class="btn-accion accion-eliminar" style="width:22px;height:22px"><i class="bi bi-trash-fill small"></i></span> Cancelar evento
+    </p>
+}
+
+<ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Cancelar evento" Icono="bi-exclamation-triangle text-danger"
+                   TextoCancelar="No" TextoConfirmar="Sí, cancelar" ClaseConfirmar="btn-danger">
+    <p>¿Desea cancelar <strong>@seleccionado?.Nombre</strong>? Se avisará a todos los inscritos.</p>
+    <label for="motivoCancelacion" class="form-label">Motivo</label>
+    <textarea id="motivoCancelacion" class="form-control" rows="3"></textarea>
+</ModalConfirmacion>

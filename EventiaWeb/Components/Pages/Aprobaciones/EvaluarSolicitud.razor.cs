@@ -1,0 +1,53 @@
+using EventiaWeb.Data;
+using EventiaWeb.Models;
+using EventiaWeb.Services;
+using Microsoft.AspNetCore.Components;
+
+namespace EventiaWeb.Components.Pages.Aprobaciones;
+
+public partial class EvaluarSolicitud
+{
+    [Parameter] public int Id { get; set; }
+
+    [Inject] private NavigationManager Nav { get; set; } = default!;
+    [Inject] private SesionUsuario Sesion { get; set; } = default!;
+
+    private SolicitudVM? solicitud;
+    private EventoVM evento = default!;
+    private bool rechazar;
+    private string motivo = "";
+    private bool mostrarError;
+    private bool mostrarModal;
+
+    private bool EsPasoAutoridad => solicitud?.TipoAprobacion == "AUTORIDAD";
+
+    // La autoridad solo evalúa el paso 1; el administrador, el paso 2.
+    private bool EsDeMiPaso => Sesion.Es("Autoridad") ? EsPasoAutoridad : !EsPasoAutoridad;
+
+    private string Bandeja => Sesion.Es("Autoridad") ? Rutas.AprobacionesAutoridad : Rutas.AprobacionesAdministrador;
+
+    // Paso que se marca en la barra según el tipo de solicitud y su estado.
+    private int PasoActual => (EsPasoAutoridad, solicitud?.Estado) switch
+    {
+        (true, "APROBADO") => 3,
+        (true, _) => 2,
+        (false, "APROBADO") => 5,
+        _ => 3
+    };
+
+    protected override void OnParametersSet()
+    {
+        solicitud = DatosDemo.BuscarSolicitud(Id);
+        if (solicitud is not null) evento = DatosDemo.ObtenerEvento(solicitud.IdEvento);
+    }
+
+    // Validación del formulario: al rechazar, el motivo es obligatorio.
+    private void Confirmar()
+    {
+        mostrarError = rechazar && string.IsNullOrWhiteSpace(motivo);
+        if (!mostrarError) mostrarModal = true;
+    }
+
+    // Solo visual (Lab 9): no se registra la decisión, se regresa a la bandeja.
+    private void IrBandeja() => Nav.NavigateTo(Bandeja);
+}

@@ -1,0 +1,72 @@
+@page "/solicitudes/seguimiento/{Id}"
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="No encontramos esta solicitud" Mensaje="El código no existe o el evento no pertenece a tu organización." Volver="@Volver" />
+}
+else
+{
+    <PageTitle>Seguimiento - Eventia</PageTitle>
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="@Volver">Mis eventos</a></li>
+            <li class="breadcrumb-item active">Seguimiento</li>
+        </ol>
+    </nav>
+
+    <PageHeader Eyebrow="Seguimiento de solicitud" Title="@evento.Nombre" Subtitle="@($"{evento.Espacio} · {evento.Fecha:dd/MM/yyyy} · {evento.Horario}")">
+        <Actions>
+            <EstadoBadge Estado="@evento.Estado" />
+        </Actions>
+    </PageHeader>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header">Estado de la solicitud</div>
+                <div class="card-body">
+                    <ol class="linea-tiempo">
+                        @foreach (var e in etapas)
+                        {
+                            <li class="etapa etapa-@e.Estado">
+                                <span class="etapa-marca"><i class="bi @IconoEtapa(e.Estado)"></i></span>
+                                <div class="etapa-texto">
+                                    <div class="fw-semibold">@e.Titulo</div>
+                                    <div class="small text-muted">@e.Detalle</div>
+                                    @if (!string.IsNullOrEmpty(e.Nota))
+                                    {
+                                        <div class="small mt-2 p-2 rounded @(e.Estado == "rechazado" ? "bg-danger-subtle text-danger-emphasis" : "bg-warning-subtle text-warning-emphasis")">@e.Nota</div>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header">Opciones</div>
+                <div class="card-body d-grid gap-2">
+                    @if (evento.Estado == "PENDIENTE")
+                    {
+                        <a href="@Rutas.SolicitudEditar(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-pencil me-2"></i>Editar la solicitud</a>
+                    }
+                    @if (evento.Estado == "RECHAZADO")
+                    {
+                        <a href="@Rutas.EspaciosBuscar" class="btn btn-primary text-start"><i class="bi bi-arrow-repeat me-2"></i>Enviar una nueva solicitud</a>
+                    }
+                    @if (evento.Estado is "APROBADO" or "REPROGRAMADO")
+                    {
+                        <a href="@Rutas.EventoVer(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-eye me-2"></i>Ver la publicación</a>
+                        <a href="@Rutas.EventoReprogramar(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-calendar2-week me-2"></i>Reprogramar</a>
+                    }
+                    <a href="@Rutas.SolicitudComprobante(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-envelope me-2"></i>Ver correo de confirmación</a>
+                    <a href="@Volver" class="btn btn-outline-secondary text-start"><i class="bi bi-arrow-left me-2"></i>Regresar</a>
+                </div>
+            </div>
+        </div>
+    </div>
+}

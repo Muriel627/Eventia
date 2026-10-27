@@ -1,0 +1,62 @@
+@page "/solicitudes/comprobante/{Id}"
+@inject SesionUsuario Sesion
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="No encontramos este evento" Mensaje="El código no existe o el evento no pertenece a tu organización." Volver="@Volver" />
+}
+else
+{
+    <PageTitle>Correo de confirmación - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Comprobante" Title="Correo de Confirmación" Subtitle="Vista previa del correo que recibe el organizador al registrar su solicitud.">
+        <Actions>
+            <a href="@Rutas.SolicitudSeguimiento(evento.IdEvento)" class="btn btn-outline-primary">Ver seguimiento</a>
+            <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimir</button>
+        </Actions>
+    </PageHeader>
+
+    @* Formato del correo como en el proyecto de referencia (PazCitas). *@
+    <div class="card correo">
+        <div class="correo-cabecera">
+            <span class="avatar-iniciales"><i class="bi bi-calendar2-event"></i></span>
+            <div class="flex-grow-1">
+                <div class="fw-semibold">✅ Confirmación de su solicitud en Eventia</div>
+                <div class="small text-muted">notificaciones.eventia@pucp.edu.pe · para @Sesion.Correo</div>
+            </div>
+            <span class="small text-muted">@($"SOL-2026-{evento.IdEvento[3..]}")</span>
+        </div>
+        <div class="correo-cuerpo">
+            <h2>¡Solicitud registrada!</h2>
+            <p>Estimado/a <strong>@Sesion.Nombre</strong>,</p>
+            <p>Le confirmamos que su solicitud de reserva ha sido registrada con éxito con los siguientes detalles:</p>
+            <ul>
+                <li><strong>Evento:</strong> @evento.Nombre</li>
+                <li><strong>Organización:</strong> @evento.Organizador</li>
+                <li><strong>Tipo:</strong> @DatosDemo.Etiqueta(evento.TipoEvento) · @DatosDemo.Etiqueta(evento.TipoModalidad)</li>
+                <li><strong>Espacio:</strong> @evento.Espacio (@evento.Ubicacion)</li>
+                <li><strong>Fecha y hora:</strong> @evento.Fecha.ToString("dd/MM/yyyy") · @evento.Horario</li>
+                <li><strong>Capacidad:</strong> @evento.Capacidad asistentes</li>
+                <li><strong>Estado actual:</strong> @DatosDemo.Etiqueta(evento.Estado)</li>
+            </ul>
+            <p>Le avisaremos por este medio cada vez que su solicitud cambie de estado.</p>
+            <p class="mb-0">Gracias por usar Eventia.</p>
+        </div>
+    </div>
+
+    <a href="@Volver" class="btn btn-primary mt-4">Continuar</a>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private EventoVM evento = default!;
+    private bool noExiste;
+
+    private string Volver => Sesion.Es("Administrador") ? Rutas.Panel : Rutas.SolicitudesListar;
+
+    protected override void OnParametersSet()
+    {
+        evento = DatosDemo.BuscarEvento(Id)!;
+        noExiste = evento is null || (Sesion.Es("Organizador") && evento.Organizador != Sesion.Organizacion);
+    }
+}
