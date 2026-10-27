@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -9,14 +9,9 @@
 
   <ItemGroup>
     <Folder Include="Components\Pages\Actas\" />
-    <Folder Include="Components\Pages\Aprobaciones\" />
     <Folder Include="Components\Pages\Asistencia\" />
-    <Folder Include="Components\Pages\Eventos\" />
-    <Folder Include="Components\Pages\Espacios\" />
-    <Folder Include="Components\Pages\Notificaciones\" />
     <Folder Include="Components\Pages\Organizacion\" />
     <Folder Include="Components\Pages\Reportes\" />
-    <Folder Include="Components\Pages\Usuarios\" />
   </ItemGroup>
 
 </Project>

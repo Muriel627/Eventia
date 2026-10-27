@@ -1,0 +1,98 @@
+@page "/eventos/reprogramar/{Id}"
+@inject NavigationManager Nav
+@inject SesionUsuario Sesion
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="No encontramos este evento" Mensaje="El código no existe o el evento no pertenece a tu organización." Volver="@Rutas.SolicitudesListar" />
+}
+else
+{
+    <PageTitle>Reprogramar evento - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Mis eventos" Title="Reprogramar Evento" Subtitle="Selecciona la nueva fecha, el horario y el espacio." />
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header">Programación actual</div>
+                <div class="card-body">
+                    <h2 class="h6 fw-bold">@evento.Nombre</h2>
+                    <EstadoBadge Estado="@evento.Estado" />
+                    <ul class="list-unstyled small mt-3 mb-0">
+                        <li class="mb-1"><i class="bi bi-calendar-event me-2"></i>@evento.Fecha.ToString("dd/MM/yyyy")</li>
+                        <li class="mb-1"><i class="bi bi-clock me-2"></i>@evento.Horario</li>
+                        <li class="mb-1"><i class="bi bi-door-open me-2"></i>@evento.Espacio</li>
+                        <li><i class="bi bi-people me-2"></i>@evento.CantidadInscritos inscritos</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header">Nueva programación</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="fecha" class="form-label">Nueva fecha</label>
+                            <input id="fecha" type="date" class="form-control" value="2026-11-22" />
+                        </div>
+                        <div class="col-md-4">
+                            <label for="inicio" class="form-label">Hora de inicio</label>
+                            <input id="inicio" type="time" class="form-control" value="16:00" />
+                        </div>
+                        <div class="col-md-4">
+                            <label for="fin" class="form-label">Hora de fin</label>
+                            <input id="fin" type="time" class="form-control" value="18:00" />
+                        </div>
+                        <div class="col-12">
+                            <label for="espacio" class="form-label">Espacio</label>
+                            <select id="espacio" class="form-select">
+                                @foreach (var e in DatosDemo.Espacios.Where(x => x.Estado == "DISPONIBLE"))
+                                {
+                                    <option>@e.Nombre (capacidad @e.CapacidadMaxima)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="motivo" class="form-label">Motivo</label>
+                            <select id="motivo" class="form-select">
+                                <option>Desplazado por un evento de mayor prioridad</option>
+                                <option>Cancelado por el administrador</option>
+                                <option>Motivos propios del organizador</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="notificar" checked />
+                                <label class="form-check-label" for="notificar">Notificar a los inscritos sobre el cambio</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="button" class="btn btn-primary" @onclick="() => mostrarModal = true">Reprogramar</button>
+                        <a href="@Rutas.SolicitudesListar" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Reprogramación enviada" Icono="bi-check-circle text-success"
+                       TextoCancelar="Cerrar" TextoConfirmar="Ir a mis eventos" OnConfirmar="@(() => Nav.NavigateTo(Rutas.SolicitudesListar))">
+        La nueva programación será evaluada por el administrador del espacio. Recibirá una confirmación por correo.
+    </ModalConfirmacion>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private EventoVM evento = default!;
+    private bool noExiste;
+    private bool mostrarModal;
+
+    protected override void OnParametersSet()
+    {
+        evento = DatosDemo.BuscarEvento(Id)!;
+        noExiste = evento is null || evento.Organizador != Sesion.Organizacion;
+    }
+}

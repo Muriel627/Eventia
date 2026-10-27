@@ -1,0 +1,104 @@
+@page "/panel/ver"
+
+<PageTitle>Panel de control - Eventia</PageTitle>
+
+<PageHeader Eyebrow="Administración" Title="Panel de Control" Subtitle="Eventos por estado, inscripciones, reprogramaciones y cancelaciones." />
+
+<div class="row g-3 mb-4">
+    @foreach (var e in DatosDemo.EstadosEvento)
+    {
+        var estadoTarjeta = e;
+        <div class="col-6 col-md-4 col-xl">
+            <button type="button" class="metrica @(filtro == estadoTarjeta ? "activa" : "")" @onclick="() => filtro = estadoTarjeta">
+                <span>@DatosDemo.Etiqueta(estadoTarjeta)</span>
+                <strong>@DatosDemo.Eventos.Count(x => x.Estado == estadoTarjeta)</strong>
+            </button>
+        </div>
+    }
+    <div class="col-6 col-md-4 col-xl">
+        <div class="metrica"><span>Inscripciones</span><strong>@DatosDemo.Eventos.Sum(x => x.CantidadInscritos)</strong></div>
+    </div>
+</div>
+
+<p role="status"><strong>Eventos en estado @DatosDemo.Etiqueta(filtro).ToLower(): @Lista.Count</strong></p>
+
+@if (Lista.Count == 0)
+{
+    <div class="alert alert-info" role="status">No hay eventos en este estado.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <caption>Eventos filtrados por estado</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Código</th>
+                    <th scope="col">Evento</th>
+                    <th scope="col">Organizador</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Espacio</th>
+                    <th scope="col">Inscritos</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ev in Lista)
+                {
+                    var evento = ev;
+                    var publicado = ev.Estado is "APROBADO" or "REPROGRAMADO";
+                    <tr>
+                        <td>@ev.IdEvento</td>
+                        <td class="fw-semibold">@ev.Nombre</td>
+                        <td>@ev.Organizador</td>
+                        <td>@ev.Fecha.ToString("dd/MM/yyyy")</td>
+                        <td>@ev.Espacio</td>
+                        <td>@ev.CantidadInscritos / @ev.Capacidad</td>
+                        <td class="text-nowrap">
+                            <AccionesFila UrlVer="@Rutas.EventoVer(ev.IdEvento)"
+                                          OnEliminar="@(publicado ? EventCallback.Factory.Create(this, () => AbrirCancelar(evento)) : default)"
+                                          TextoEliminar="Cancelar evento">
+                                @if (publicado)
+                                {
+                                    <a href="@Rutas.PonentesListar(ev.IdEvento)" class="btn-accion accion-otra" title="Ponentes"><i class="bi bi-person-video3"></i></a>
+                                }
+                                @if (ev.Estado == "PENDIENTE")
+                                {
+                                    <a href="@Rutas.AprobacionesAdministrador" class="btn btn-sm btn-primary ms-1">Evaluar</a>
+                                }
+                            </AccionesFila>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <Paginacion Total="1" />
+}
+
+@* Cancelación por el administrador: con menos de 48 h el motivo es obligatorio. *@
+<ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Cancelar evento" Icono="bi-exclamation-triangle text-danger"
+                   TextoCancelar="No" TextoConfirmar="Cancelar y notificar" ClaseConfirmar="btn-danger">
+    @if (seleccionado is not null)
+    {
+        <p class="mb-2">¿Desea cancelar <strong>@seleccionado.Nombre</strong> (@seleccionado.Fecha.ToString("dd/MM/yyyy") · @seleccionado.Horario)?</p>
+        <div class="alert alert-danger small py-2">Faltan menos de 48 horas para el evento: el motivo es obligatorio.</div>
+        <label for="motivoCancelacion" class="form-label">Motivo</label>
+        <textarea id="motivoCancelacion" class="form-control mb-2" rows="3"></textarea>
+        <div class="small text-muted">Se notificará al organizador (con opción de reprogramar) y a los @seleccionado.CantidadInscritos inscritos.</div>
+    }
+</ModalConfirmacion>
+
+@code {
+    private string filtro = "PENDIENTE";
+    private bool mostrarModal;
+    private EventoVM? seleccionado;
+
+    private List<EventoVM> Lista => DatosDemo.Eventos.Where(x => x.Estado == filtro).ToList();
+
+    private void AbrirCancelar(EventoVM ev)
+    {
+        seleccionado = ev;
+        mostrarModal = true;
+    }
+}

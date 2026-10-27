@@ -1,0 +1,94 @@
+@page "/usuarios/registrar"
+@page "/usuarios/editar/{Id:int}"
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="No encontramos este usuario" Mensaje="@($"No existe un usuario con el código {Id}.")" Volver="@Rutas.UsuariosListar" TextoVolver="Ir a usuarios" />
+}
+else
+{
+    <PageTitle>@(Id.HasValue ? "Editar usuario" : "Registrar usuario") - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Usuario" : "Registrar Usuario")"
+                Subtitle="La identidad se valida con la cuenta PUCP; aquí se asignan el rol y la categoría en Eventia." />
+
+    <div class="card shadow-sm" style="max-width:900px">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="codigo" class="form-label">Código PUCP</label>
+                    <input id="codigo" class="form-control" value="@(usuario?.CodigoPUCP)" />
+                </div>
+                <div class="col-md-4">
+                    <label for="dni" class="form-label">Documento de identidad</label>
+                    <input id="dni" class="form-control" placeholder="DNI o CE" />
+                </div>
+                <div class="col-md-4">
+                    <label for="correo" class="form-label">Correo PUCP</label>
+                    <input id="correo" type="email" class="form-control" value="@(usuario?.Correo)" />
+                </div>
+                <div class="col-md-6">
+                    <label for="nombres" class="form-label">Nombres</label>
+                    <input id="nombres" class="form-control" value="@(usuario?.Nombres)" />
+                </div>
+                <div class="col-md-6">
+                    <label for="apellidos" class="form-label">Apellidos</label>
+                    <input id="apellidos" class="form-control" value="@(usuario?.Apellidos)" />
+                </div>
+                <div class="col-md-4">
+                    <label for="rol" class="form-label">Rol</label>
+                    <select id="rol" class="form-select">
+                        @foreach (var r in DatosDemo.Roles)
+                        {
+                            <option selected="@(usuario?.Rol == r)">@r</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label for="categoria" class="form-label">Categoría (prioridad)</label>
+                    <select id="categoria" class="form-select">
+                        @foreach (var c in DatosDemo.Categorias)
+                        {
+                            <option selected="@(usuario?.Categoria == c)">@DatosDemo.Etiqueta(c) · nivel @DatosDemo.NivelPrioridad(c)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="estado" class="form-label">Estado</label>
+                    <select id="estado" class="form-select">
+                        <option selected="@(usuario?.Estado != "INACTIVO")">Activo</option>
+                        <option selected="@(usuario?.Estado == "INACTIVO")">Inactivo</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar")</button>
+                <a href="@Rutas.UsuariosListar" class="btn btn-outline-secondary">Regresar</a>
+            </div>
+
+            @* Mensaje como en RegistrarCliente de clase (solo visual, no se guarda). *@
+            @if (!string.IsNullOrWhiteSpace(mensaje))
+            {
+                <div class="alert alert-success mt-3 mb-0" role="status">@mensaje</div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    private UsuarioVM? usuario;
+    private bool noExiste;
+    private string mensaje = "";
+
+    protected override void OnParametersSet()
+    {
+        usuario = Id.HasValue ? DatosDemo.Usuarios.FirstOrDefault(u => u.IdUsuario == Id) : null;
+        noExiste = Id.HasValue && usuario is null;
+        mensaje = "";
+    }
+
+    private void Guardar() =>
+        mensaje = Id.HasValue ? "El usuario se actualizó correctamente." : "El usuario se registró correctamente.";
+}

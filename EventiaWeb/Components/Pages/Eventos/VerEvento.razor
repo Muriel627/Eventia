@@ -1,0 +1,87 @@
+@page "/eventos/ver/{Id}"
+
+@if (evento is null)
+{
+    <NoEncontrado Titulo="No encontramos este evento" Mensaje="@($"No existe un evento con el código {Id}.")" Volver="@Rutas.EventosListar" TextoVolver="Ir a eventos" />
+}
+else
+{
+    <PageTitle>@evento.Nombre - Eventia</PageTitle>
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="@Rutas.EventosListar">Eventos</a></li>
+            <li class="breadcrumb-item active">@evento.Nombre</li>
+        </ol>
+    </nav>
+
+    <div class="detalle-banner mb-4" style="background-color:@evento.ColorBanner">
+        <span class="badge bg-light text-dark me-1">@DatosDemo.Etiqueta(evento.TipoEvento)</span>
+        <span class="badge bg-dark bg-opacity-50 me-1">@DatosDemo.Etiqueta(evento.TipoModalidad)</span>
+        <EstadoBadge Estado="@evento.Estado" />
+        <h1 class="h3 fw-bold mt-2 mb-1">@evento.Nombre</h1>
+        <div class="opacity-75">@evento.Facultad · Organiza: @evento.Organizador</div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header">Descripción</div>
+                <div class="card-body"><p class="mb-0">@evento.Descripcion</p></div>
+            </div>
+            <div class="card">
+                <div class="card-header">Requisitos para asistir</div>
+                <div class="card-body">
+                    @if (evento.Requisitos.Count == 0)
+                    {
+                        <p class="text-muted mb-0">Este evento no tiene requisitos especiales.</p>
+                    }
+                    else
+                    {
+                        <ul class="mb-0">
+                            @foreach (var r in evento.Requisitos)
+                            {
+                                <li>@r</li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <ul class="list-unstyled mb-3">
+                        <li class="mb-2"><i class="bi bi-calendar-event me-2"></i><strong>Fecha:</strong> @evento.Fecha.ToString("dd/MM/yyyy")</li>
+                        <li class="mb-2"><i class="bi bi-clock me-2"></i><strong>Horario:</strong> @evento.Horario</li>
+                        <li class="mb-2"><i class="bi bi-geo-alt me-2"></i><strong>Ubicación:</strong> @evento.Ubicacion</li>
+                        <li class="mb-2"><i class="bi bi-door-open me-2"></i><strong>Espacio:</strong> @evento.Espacio</li>
+                        @if (!string.IsNullOrEmpty(evento.Url))
+                        {
+                            <li class="mb-2"><i class="bi bi-link-45deg me-2"></i><strong>URL:</strong> <a href="@evento.Url" target="_blank">@evento.Url</a></li>
+                        }
+                    </ul>
+                    <div class="small d-flex justify-content-between mb-1">
+                        <span>Inscritos</span><span class="fw-semibold">@evento.CantidadInscritos / @evento.Capacidad</span>
+                    </div>
+                    <div class="progress mb-3" style="height:8px">
+                        <div class="progress-bar" style="width:@(evento.PorcentajeOcupacion)%"></div>
+                    </div>
+                    @if (evento.Estado is "APROBADO" or "REPROGRAMADO")
+                    {
+                        <a href="@Rutas.InscripcionRegistrar(evento.IdEvento)" class="btn btn-primary w-100 mb-2">Inscribirme</a>
+                    }
+                    <a href="@Rutas.EventosListar" class="btn btn-outline-secondary w-100">Volver al catálogo</a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private EventoVM? evento;
+
+    protected override void OnParametersSet() => evento = DatosDemo.BuscarEvento(Id);
+}

@@ -1,0 +1,18 @@
+@* Paginación de las grillas (solo visual en este laboratorio). *@
+<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Paginación">
+    <span class="small text-muted">Página @Actual de @Total</span>
+    <ul class="pagination pagination-sm mb-0">
+        @for (int i = 1; i <= Total; i++)
+        {
+            var pagina = i;
+            <li class="page-item @(pagina == Actual ? "active" : "")">
+                <button class="page-link" @onclick="() => Actual = pagina">@pagina</button>
+            </li>
+        }
+    </ul>
+</nav>
+
+@code {
+    [Parameter] public int Total { get; set; } = 1;
+    private int Actual { get; set; } = 1;
+}

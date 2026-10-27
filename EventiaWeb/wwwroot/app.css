@@ -1,204 +1,1175 @@
-/* DISEÑO INSTITUCIONAL PUCP - EVENTIA */
+
 :root {
-    --pucp-azul: #042354;
-    --pucp-azul-hover: #021738;
-    --pucp-celeste: #0072ce;
-    --pucp-fondo: #f4f6f9;
-    --pucp-card-border: #e2e8f0;
+    --app-primary: #042354; /* azul PUCP */
+    --app-primary-dark: #021738;
+    --app-background: #f4f6fb;
+    --app-text: #20304a;
+    --app-muted: #69768b;
+    --app-border: #e4e9f2;
+    /* Color del rol actual (se redefine en .rol-*) */
+    --rol: var(--app-primary);
+    --rol-oscuro: var(--app-primary-dark);
+    --rol-suave: #eef2ff;
+}
+
+.rol-asistente {
+    --rol: #0284c7;
+    --rol-oscuro: #0369a1;
+    --rol-suave: #e0f2fe;
+}
+
+.rol-organizador {
+    --rol: #d97706;
+    --rol-oscuro: #b45309;
+    --rol-suave: #fef3c7;
+}
+
+.rol-autoridad {
+    --rol: #7c3aed;
+    --rol-oscuro: #6d28d9;
+    --rol-suave: #ede9fe;
+}
+
+.rol-administrador {
+    --rol: #16a34a;
+    --rol-oscuro: #15803d;
+    --rol-suave: #dcfce7;
 }
 
 body {
-    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-    background-color: var(--pucp-fondo);
-    color: #1e293b;
     margin: 0;
+    background: var(--app-background);
+    color: var(--app-text);
+    font-family: "Segoe UI", Arial, sans-serif;
 }
 
-/* BOTONES CORPORATIVOS */
-.btn-primary {
-    background-color: var(--pucp-azul) !important;
-    border-color: var(--pucp-azul) !important;
-    font-weight: 500;
+a {
+    text-decoration: none;
+    color: var(--rol);
 }
 
-    .btn-primary:hover {
-        background-color: var(--pucp-azul-hover) !important;
-        border-color: var(--pucp-azul-hover) !important;
+    a:hover {
+        color: var(--rol-oscuro);
     }
+
+/* ---------- Botones (como en clase) ---------- */
+.btn {
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.btn-primary {
+    --bs-btn-bg: var(--rol);
+    --bs-btn-border-color: var(--rol);
+    --bs-btn-hover-bg: var(--rol-oscuro);
+    --bs-btn-hover-border-color: var(--rol-oscuro);
+    --bs-btn-active-bg: var(--rol-oscuro);
+    --bs-btn-active-border-color: var(--rol-oscuro);
+    --bs-btn-disabled-bg: var(--rol);
+    --bs-btn-disabled-border-color: var(--rol);
+}
 
 .btn-outline-primary {
-    color: var(--pucp-azul) !important;
-    border-color: var(--pucp-azul) !important;
+    --bs-btn-color: var(--rol);
+    --bs-btn-border-color: var(--rol);
+    --bs-btn-hover-bg: var(--rol);
+    --bs-btn-hover-border-color: var(--rol);
+    --bs-btn-active-bg: var(--rol-oscuro);
 }
 
-    .btn-outline-primary:hover {
-        background-color: var(--pucp-azul) !important;
-        color: #fff !important;
+.btn-oscuro {
+    background: #1f2937;
+    color: #fff;
+}
+
+    .btn-oscuro:hover {
+        background: #111827;
+        color: #fff;
     }
 
-/* TARJETAS */
+/* Botones cuadrados de acción en las grillas (PazCitas): editar, eliminar, ver */
+.btn-accion {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+}
+
+    .btn-accion:hover {
+        color: #fff;
+        filter: brightness(.9);
+    }
+
+.accion-editar {
+    background: #198754;
+}
+
+.accion-eliminar {
+    background: #dc3545;
+}
+
+.accion-ver {
+    background: #0d6efd;
+}
+
+.accion-otra {
+    background: #6c757d;
+}
+
+/* ---------- Formularios (como en clase) ---------- */
+.form-label {
+    font-weight: 600;
+}
+
+.form-control,
+.form-select {
+    min-height: 44px;
+    border-color: #dce3ee;
+    border-radius: 10px;
+}
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: var(--rol);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--rol) 15%, transparent);
+    }
+
+textarea.form-control {
+    min-height: auto;
+}
+
+/* ---------- Tarjetas y tablas (como en clase) ---------- */
 .card {
-    border: 1px solid var(--pucp-card-border) !important;
-    border-radius: 10px !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    background-color: #ffffff;
+    border-color: var(--app-border);
+    border-radius: 16px;
+}
+
+.card-body {
+    padding: 24px;
 }
 
 .card-header {
-    background-color: #ffffff !important;
-    border-bottom: 1px solid var(--pucp-card-border) !important;
+    background: #fff;
+    border-bottom-color: var(--app-border);
     font-weight: 600;
+    padding: 14px 24px;
 }
 
-/* TABLAS */
-.table th {
-    background-color: #f8fafc;
+    .card-header:first-child {
+        border-radius: 16px 16px 0 0;
+    }
+
+.table-responsive {
+    border: 1px solid var(--app-border);
+    border-radius: 14px;
+    background: white;
+}
+
+.table {
+    margin-bottom: 0;
+}
+
+    .table > :not(caption) > * > * {
+        padding: 14px 18px;
+    }
+
+    /* Encabezado de grilla con el color del rol */
+    .table thead th {
+        background: var(--rol);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        border-color: var(--rol);
+    }
+
+    .table caption {
+        padding: 10px 18px;
+        color: var(--app-muted);
+        font-size: 13px;
+    }
+
+.resultados {
+    color: var(--app-text);
+}
+
+/* Paginación */
+.pagination .page-link {
+    color: var(--rol);
+    border-radius: 8px;
+    margin: 0 2px;
+}
+
+.pagination .active > .page-link {
+    background: var(--rol);
+    border-color: var(--rol);
+    color: #fff;
+}
+
+/* ---------- Estados (badges suaves) ---------- */
+.estado {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .75rem;
+    font-weight: 600;
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.estado-punto {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.estado-ok {
+    background: #e7f6ec;
+    color: #15803d;
+}
+
+.estado-pendiente {
+    background: #fef6e0;
+    color: #a16207;
+}
+
+.estado-error {
+    background: #fdecec;
+    color: #b91c1c;
+}
+
+.estado-info {
+    background: #e6f2fc;
+    color: #0369a1;
+}
+
+.estado-neutro {
+    background: #f1f5f9;
     color: #475569;
-    font-weight: 600;
-    text-transform: uppercase;
-    font-size: 0.75rem;
-    letter-spacing: 0.05em;
-    padding-top: 12px;
-    padding-bottom: 12px;
 }
 
-/* ESTRELLAS Y TICKETS */
-.rating-stars {
-    color: #f59e0b;
-    font-size: 1.1rem;
+.prioridad-1 {
+    background: #fdecec;
+    color: #991b1b;
 }
 
-.ticket-wrapper {
-    background: #ffffff;
-    border: 2px dashed #cbd5e1;
-    border-radius: 12px;
-    overflow: hidden;
+.prioridad-2 {
+    background: #fdeee6;
+    color: #b4400f;
 }
 
-.ticket-header {
-    background: var(--pucp-azul);
-    color: #ffffff;
-    padding: 16px 20px;
+.prioridad-3 {
+    background: #fef6e0;
+    color: #a16207;
 }
 
-.ticket-qr-mock {
-    width: 120px;
-    height: 120px;
-    border: 2px solid #0f172a;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #f8fafc;
-    font-family: monospace;
-    font-weight: bold;
+.prioridad-4 {
+    background: #eef2ff;
+    color: #4338ca;
 }
 
-/* ============ TEXTO / UTILIDADES ============ */
-.text-pucp {
-    color: var(--pucp-azul);
+.prioridad-5 {
+    background: #f1f5f9;
+    color: #475569;
 }
 
-/* ============ BARRA SUPERIOR ============ */
-.eventia-topbar {
-    background-color: var(--pucp-azul);
-    color: #ffffff;
+/* ---------- Encabezado de página (como en clase) ---------- */
+.page-heading {
+    margin-bottom: 28px;
 }
 
-.eventia-content {
-    min-width: 0;
-}
-
-/* ============ MENÚ LATERAL ============ */
-.eventia-sidebar {
-    background-color: var(--pucp-azul);
-    width: 100%;
-}
-
-@media (min-width: 992px) {
-    .eventia-sidebar {
-        width: 270px;
-        position: sticky;
-        top: 0;
-        height: 100vh;
-        overflow-y: auto;
-    }
-}
-
-.sidebar-brand {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.eventia-sidebar .nav-section {
-    color: rgba(255, 255, 255, 0.5);
-    font-size: 0.7rem;
+.eyebrow {
+    color: var(--rol);
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 1.5px;
     text-transform: uppercase;
-    padding: 1rem 1.25rem 0.35rem;
 }
 
-.eventia-sidebar .nav-link {
-    color: rgba(255, 255, 255, 0.82);
-    padding: 0.5rem 1.25rem;
-    font-size: 0.9rem;
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
+.page-heading h1 {
+    margin: 8px 0;
+    font-size: clamp(24px, 3.5vw, 30px);
+    font-weight: 700;
 }
 
-    .eventia-sidebar .nav-link:hover {
-        background-color: rgba(255, 255, 255, 0.08);
-        color: #ffffff;
+.page-heading p {
+    color: var(--app-muted);
+    margin-bottom: 0;
+}
+
+/* ---------- Tarjetas de menú del inicio (como en clase) ---------- */
+.menu-card {
+    display: block;
+    height: 100%;
+    padding: 28px;
+    background: white;
+    border: 1px solid var(--app-border);
+    border-radius: 18px;
+    color: var(--app-text);
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+    .menu-card:hover {
+        transform: translateY(-4px);
+        border-color: color-mix(in srgb, var(--rol) 40%, white);
+        box-shadow: 0 12px 28px rgba(32, 48, 74, 0.08);
+        color: var(--app-text);
     }
 
-    .eventia-sidebar .nav-link.active {
-        background-color: var(--pucp-celeste);
-        color: #ffffff;
+.menu-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 22px;
+    background: var(--rol-suave);
+    border-radius: 13px;
+    color: var(--rol);
+    font-size: 22px;
+}
+
+.menu-card h2 {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.menu-card p {
+    margin: 12px 0 20px;
+    color: var(--app-muted);
+    line-height: 1.6;
+}
+
+.menu-link {
+    color: var(--rol);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* ---------- Estructura: menú lateral + barra superior (PazCitas) ---------- */
+.app-shell {
+    min-height: 100vh;
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+}
+
+.app-sidebar {
+    width: 250px;
+    flex-shrink: 0;
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 18px;
+    padding: 22px 14px;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 20px;
+    height: calc(100vh - 40px);
+}
+
+.app-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px 20px;
+    color: var(--app-text);
+}
+
+    .app-brand:hover {
+        color: var(--app-text);
+    }
+
+.brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--app-primary);
+    color: #fff;
+    display: inline-grid;
+    place-items: center;
+    font-size: 18px;
+}
+
+.app-brand strong {
+    display: block;
+    font-size: 19px;
+    line-height: 1.1;
+    color: var(--app-primary);
+}
+
+.app-brand small {
+    color: var(--app-muted);
+    font-size: 12px;
+}
+
+.app-sidebar .nav-section {
+    color: var(--app-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 16px 12px 6px;
+}
+
+.app-sidebar .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    margin-bottom: 2px;
+    border-radius: 10px;
+    color: #475569;
+    font-weight: 500;
+    font-size: 15px;
+}
+
+    .app-sidebar .nav-link:hover {
+        background: var(--rol-suave);
+        color: var(--rol-oscuro);
+    }
+
+    .app-sidebar .nav-link.active {
+        background: var(--rol);
+        color: #fff;
         font-weight: 600;
     }
 
-/* ============ TARJETAS DE INICIO ============ */
-.quick-card {
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+.sidebar-pie {
+    margin-top: auto;
+    padding: 14px 12px 0;
+    border-top: 1px solid var(--app-border);
+    color: var(--app-muted);
+    font-size: 12px;
 }
 
-    .quick-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 6px 16px rgba(4, 35, 84, 0.12);
+.app-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.app-topbar {
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 18px;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 20px;
+    z-index: 1020;
+}
+
+    .app-topbar h2 {
+        font-size: 19px;
+        font-weight: 600;
+        margin: 0;
     }
 
-/* ============ LOGIN ============ */
-.auth-wrapper {
-    background: linear-gradient(135deg, var(--pucp-azul) 0%, var(--pucp-celeste) 100%);
+.app-content {
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 18px;
+    padding: 32px;
+    flex: 1;
 }
 
-.auth-card {
-    width: 100%;
-    max-width: 420px;
+@media (max-width: 991px) {
+    .app-shell {
+        flex-direction: column;
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .app-sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        padding: 14px;
+    }
+
+        .app-sidebar .menu-colapsable {
+            display: none;
+        }
+
+        .app-sidebar.abierto .menu-colapsable {
+            display: block;
+        }
+
+    .app-brand {
+        padding-bottom: 0;
+    }
+
+    .app-topbar {
+        position: static;
+    }
+
+    .app-content {
+        padding: 20px;
+    }
 }
 
-.auth-logo {
-    width: 64px;
-    height: 64px;
+.topbar-icono {
+    color: #475569;
+    font-size: 1.25rem;
+    position: relative;
+}
+
+.punto-notif {
+    position: absolute;
+    top: 2px;
+    right: -3px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background-color: var(--pucp-azul);
-    color: #ffffff;
+    background: #ef4444;
+    border: 2px solid #fff;
+}
+
+.usuario-chip {
+    border: 0;
+    padding: 4px 8px;
+    background: transparent;
+}
+
+    .usuario-chip:hover {
+        background: var(--app-background);
+    }
+
+.avatar-iniciales {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--rol-suave);
+    color: var(--rol-oscuro);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: .85rem;
+    flex-shrink: 0;
+}
+
+.avatar-circulo {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--rol-suave);
+    color: var(--rol);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.8rem;
+    font-size: 1.4rem;
 }
 
-/* ============ ERROR DE BLAZOR ============ */
+.capa-cierre {
+    position: fixed;
+    inset: 0;
+    z-index: 1025;
+}
+
+.menu-usuario {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 1030;
+    min-width: 260px;
+    border-radius: 12px;
+    border-color: var(--app-border);
+}
+
+    .menu-usuario .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px;
+    }
+
+        .menu-usuario .dropdown-item i {
+            width: 1.1rem;
+            text-align: center;
+        }
+
+.cuenta-actual {
+    background: var(--app-background);
+}
+
+/* ---------- Pantalla inicial y login por rol (PazCitas) ---------- */
+.inicio-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    background: radial-gradient(circle at top left, #dce6ff, transparent 55%), var(--app-background);
+}
+
+.inicio-titulo {
+    color: var(--app-primary);
+    font-weight: 700;
+    font-size: clamp(30px, 5vw, 44px);
+}
+
+.tipo-usuario {
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 18px;
+    padding: 32px 24px;
+    text-align: center;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 10px 30px rgba(32, 48, 74, 0.06);
+    transition: transform .2s, box-shadow .2s;
+}
+
+    .tipo-usuario:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 16px 36px rgba(32, 48, 74, 0.1);
+    }
+
+    .tipo-usuario .icono {
+        font-size: 46px;
+        color: var(--rol);
+        line-height: 1;
+        margin-bottom: 18px;
+    }
+
+    .tipo-usuario h2 {
+        font-size: 21px;
+        font-weight: 600;
+    }
+
+    .tipo-usuario p {
+        color: var(--app-muted);
+        font-size: 14px;
+        flex: 1;
+    }
+
+.login-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--rol-suave);
+}
+
+.login-split {
+    width: 100%;
+    max-width: 860px;
+    display: flex;
+    background: #fff;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(32, 48, 74, 0.12);
+}
+
+.login-panel {
+    width: 46%;
+    background: var(--rol);
+    color: #fff;
+    padding: 40px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+    .login-panel .icono {
+        font-size: 54px;
+        margin-bottom: 16px;
+    }
+
+    .login-panel h2 {
+        font-size: 26px;
+        font-weight: 600;
+    }
+
+.login-form {
+    flex: 1;
+    padding: 44px 40px;
+}
+
+    .login-form h1 {
+        font-size: 24px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+        .login-form h1 i {
+            color: var(--rol);
+        }
+
+    .login-form .form-label i {
+        color: var(--app-muted);
+        margin-right: 6px;
+    }
+
+    .login-form .btn-oscuro {
+        min-height: 46px;
+    }
+
+.login-error {
+    color: #dc3545;
+    font-size: 14px;
+}
+
+@media (max-width: 767px) {
+    .login-split {
+        flex-direction: column;
+    }
+
+    .login-panel {
+        width: 100%;
+        padding: 28px;
+    }
+
+    .login-form {
+        padding: 28px 22px;
+    }
+}
+
+.login-footer {
+    margin: 24px 0 0;
+    color: var(--app-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+/* ---------- Catálogo de eventos ---------- */
+.evento-card {
+    overflow: hidden;
+    transition: box-shadow .15s, transform .15s;
+    color: var(--app-text);
+}
+
+    .evento-card:hover {
+        box-shadow: 0 8px 22px rgba(4,35,84,.08);
+        transform: translateY(-2px);
+        color: var(--app-text);
+    }
+
+.evento-banner {
+    height: 110px;
+    padding: .85rem;
+    display: flex;
+    align-items: flex-start;
+    background: linear-gradient(135deg, var(--color), color-mix(in srgb, var(--color) 55%, #ffffff));
+}
+
+.detalle-banner {
+    color: #fff;
+    border-radius: 16px;
+    padding: 2rem 1.75rem;
+    background-image: linear-gradient(120deg, rgba(0,0,0,.25), rgba(255,255,255,.08));
+}
+
+.fecha-bloque {
+    width: 50px;
+    flex-shrink: 0;
+    text-align: center;
+    border-radius: 10px;
+    background: var(--rol-suave);
+    color: var(--rol-oscuro);
+    padding: .35rem 0;
+    line-height: 1.1;
+}
+
+    .fecha-bloque .dia {
+        display: block;
+        font-weight: 700;
+        font-size: 1.15rem;
+    }
+
+    .fecha-bloque .mes {
+        display: block;
+        font-size: .7rem;
+        text-transform: uppercase;
+    }
+
+.fecha-bloque-claro {
+    background: rgba(255,255,255,.95);
+    color: var(--app-text);
+}
+
+.buscador {
+    position: relative;
+}
+
+    .buscador i {
+        position: absolute;
+        left: .9rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--app-muted);
+    }
+
+    .buscador input {
+        padding-left: 2.4rem;
+    }
+
+/* ---------- Reserva paso a paso ---------- */
+.pasos-reserva {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
+
+.paso-reserva {
+    flex: 1;
+    min-width: 150px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--app-background);
+    color: var(--app-muted);
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+    .paso-reserva .num {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #cbd5e1;
+        color: #fff;
+        display: inline-grid;
+        place-items: center;
+        font-size: 13px;
+    }
+
+    .paso-reserva.actual {
+        background: var(--rol-suave);
+        color: var(--rol-oscuro);
+    }
+
+        .paso-reserva.actual .num {
+            background: var(--rol);
+        }
+
+    .paso-reserva.hecho {
+        color: #15803d;
+        background: #e7f6ec;
+    }
+
+        .paso-reserva.hecho .num {
+            background: #16a34a;
+        }
+
+.titulo-paso {
+    border-left: 4px solid var(--rol);
+    padding-left: 12px;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+/* ---------- Flujo de aprobación ---------- */
+.paso {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .3rem .7rem;
+    border-radius: 999px;
+}
+
+.paso-num {
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.paso-hecho {
+    background: #e7f6ec;
+    color: #166534;
+}
+
+    .paso-hecho .paso-num {
+        background: #16a34a;
+        color: #fff;
+    }
+
+.paso-actual {
+    background: var(--rol-suave);
+    color: var(--rol-oscuro);
+    font-weight: 600;
+}
+
+    .paso-actual .paso-num {
+        background: var(--rol);
+        color: #fff;
+    }
+
+.paso-pendiente {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+    .paso-pendiente .paso-num {
+        background: #cbd5e1;
+        color: #fff;
+    }
+
+.paso-rechazado {
+    background: #fdecec;
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+    .paso-rechazado .paso-num {
+        background: #dc2626;
+        color: #fff;
+    }
+
+/* ---------- Línea de tiempo del seguimiento ---------- */
+.linea-tiempo {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.etapa {
+    display: flex;
+    gap: 1rem;
+    position: relative;
+    padding-bottom: 1.5rem;
+}
+
+    .etapa:last-child {
+        padding-bottom: 0;
+    }
+
+    .etapa:not(:last-child)::before {
+        content: "";
+        position: absolute;
+        left: 17px;
+        top: 38px;
+        bottom: 4px;
+        width: 2px;
+        background: var(--app-border);
+    }
+
+.etapa-hecho:not(:last-child)::before {
+    background: #86efac;
+}
+
+.etapa-marca {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    color: #94a3b8;
+}
+
+.etapa-hecho .etapa-marca {
+    background: #16a34a;
+    color: #fff;
+}
+
+.etapa-rechazado .etapa-marca {
+    background: #dc2626;
+    color: #fff;
+}
+
+.etapa-en-curso .etapa-marca {
+    background: #fef3c7;
+    color: #b45309;
+    box-shadow: 0 0 0 4px #fffbeb;
+}
+
+.etapa-pendiente .etapa-texto {
+    color: #94a3b8;
+}
+
+.etapa-texto {
+    padding-top: .35rem;
+    flex: 1;
+}
+
+/* ---------- Notificaciones ---------- */
+.notif-nueva {
+    background: #f6faff;
+}
+
+.notif-icono {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--rol-suave);
+    color: var(--rol-oscuro);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+}
+
+/* ---------- Correo de comprobante (como el de PazCitas) ---------- */
+.correo {
+    max-width: 680px;
+}
+
+.correo-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.correo-cuerpo {
+    padding: 28px 32px;
+}
+
+    .correo-cuerpo h2 {
+        font-size: 26px;
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    .correo-cuerpo ul {
+        padding-left: 1.2rem;
+    }
+
+    .correo-cuerpo li {
+        margin-bottom: 4px;
+    }
+
+/* ---------- Varios ---------- */
+.metrica {
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 16px;
+    padding: 1rem 1.2rem;
+    text-align: left;
+    width: 100%;
+}
+
+    .metrica span {
+        display: block;
+        color: var(--app-muted);
+        font-size: .85rem;
+    }
+
+    .metrica strong {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--app-text);
+    }
+
+button.metrica:hover {
+    border-color: var(--rol);
+}
+
+.metrica.activa {
+    border-color: var(--rol);
+    box-shadow: 0 0 0 3px var(--rol-suave);
+}
+
+.rating-stars {
+    color: #f59e0b;
+}
+
+.estado-vacio {
+    max-width: 460px;
+    padding: 3rem 1rem;
+}
+
+.estado-vacio-icono {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background: var(--rol-suave);
+    color: var(--rol);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.7rem;
+}
+
+.modal-content {
+    border-radius: 16px;
+    border: 0;
+}
+
+.nav-pills .nav-link {
+    color: #475569;
+    border-radius: 999px;
+}
+
+    .nav-pills .nav-link.active {
+        background-color: var(--rol);
+    }
+
+.progress-bar {
+    background-color: var(--rol);
+}
+
+a:focus-visible,
+button:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--rol) 50%, white);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .menu-card, .tipo-usuario, .evento-card {
+        transition: none;
+    }
+
+        .menu-card:hover, .tipo-usuario:hover, .evento-card:hover {
+            transform: none;
+        }
+}
+
+@media print {
+    .app-sidebar, .app-topbar, .btn {
+        display: none !important;
+    }
+
+    .app-content {
+        border: 0;
+        padding: 0;
+    }
+}
+
+/* ---------- Error de Blazor ---------- */
 #blazor-error-ui {
     color-scheme: light only;
     background: lightyellow;
     bottom: 0;
-    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 -1px 2px rgba(0,0,0,.2);
     box-sizing: border-box;
     display: none;
     left: 0;
-    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    padding: .6rem 1.25rem .7rem 1.25rem;
     position: fixed;
     width: 100%;
     z-index: 1000;
@@ -207,6 +1178,6 @@ body {
     #blazor-error-ui .dismiss {
         cursor: pointer;
         position: absolute;
-        right: 0.75rem;
-        top: 0.5rem;
+        right: .75rem;
+        top: .5rem;
     }

@@ -1,0 +1,61 @@
+@page "/encuestas/registrar/{Id}"
+@inject NavigationManager Nav
+
+@if (evento is null)
+{
+    <NoEncontrado Titulo="No encontramos este evento" Volver="@Rutas.InscripcionesListar" TextoVolver="Ir a mis inscripciones" />
+}
+else
+{
+    <PageTitle>Encuesta de satisfacción - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Asistente" Title="Encuesta de Satisfacción" Subtitle="@evento.Nombre" />
+
+    <div class="card" style="max-width:680px">
+        <div class="card-body">
+            @foreach (var pregunta in preguntas)
+            {
+                var clave = pregunta;
+                <div class="mb-4">
+                    <label class="form-label">@clave</label>
+                    <div class="rating-stars fs-4">
+                        @for (int s = 1; s <= 5; s++)
+                        {
+                            var valor = s;
+                            <i class="bi @(Puntaje(clave) >= valor ? "bi-star-fill" : "bi-star") me-1" role="button"
+                               @onclick="() => puntajes[clave] = valor"></i>
+                        }
+                    </div>
+                </div>
+            }
+            <div class="mb-4">
+                <label for="comentarios" class="form-label">Comentarios (opcional)</label>
+                <textarea id="comentarios" class="form-control" rows="3" placeholder="¿Qué mejorarías?"></textarea>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary" @onclick="() => enviada = true">Enviar encuesta</button>
+                <a href="@Rutas.InscripcionesListar" class="btn btn-outline-secondary">Volver</a>
+            </div>
+
+            @* Mensaje como en RegistrarCliente de clase *@
+            @if (enviada)
+            {
+                <div class="alert alert-success mt-3 mb-0" role="status">La encuesta se registró correctamente. ¡Gracias por tu opinión!</div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private EventoVM? evento;
+    private bool enviada;
+
+    private readonly string[] preguntas = { "Contenido del evento", "Ponentes", "Organización", "Espacio" };
+
+    // Estrellas seleccionadas (solo visual, no se guarda).
+    private readonly Dictionary<string, int> puntajes = new();
+    private int Puntaje(string p) => puntajes.TryGetValue(p, out var v) ? v : 0;
+
+    protected override void OnParametersSet() => evento = DatosDemo.BuscarEvento(Id);
+}

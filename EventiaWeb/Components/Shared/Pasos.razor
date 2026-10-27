@@ -1,0 +1,25 @@
+@* Flujo de aprobación: Solicitud -> Visto bueno de autoridad -> Aprobación de espacio -> Publicado *@
+<div class="d-flex align-items-center gap-2 flex-wrap small">
+    @for (int i = 0; i < Etiquetas.Length; i++)
+    {
+        var n = i + 1;
+        var rechazadoAqui = Rechazado && n == Actual;
+        var clase = rechazadoAqui ? "paso-rechazado" : n < Actual ? "paso-hecho" : n == Actual ? "paso-actual" : "paso-pendiente";
+        var simbolo = rechazadoAqui ? "✕" : n < Actual ? "✓" : n.ToString();
+        <span class="paso @clase"><span class="paso-num">@simbolo</span>@Etiquetas[i]</span>
+        @if (n < Etiquetas.Length)
+        {
+            <i class="bi bi-chevron-right text-muted"></i>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string[] Etiquetas { get; set; } = { "Solicitud enviada", "Visto bueno de autoridad", "Aprobación de espacio", "Publicado" };
+
+    // Paso en curso (1 a 4). Con 5, todos los pasos aparecen completados.
+    [Parameter] public int Actual { get; set; } = 1;
+
+    // Marca en rojo el paso actual cuando la solicitud fue rechazada ahí.
+    [Parameter] public bool Rechazado { get; set; }
+}
