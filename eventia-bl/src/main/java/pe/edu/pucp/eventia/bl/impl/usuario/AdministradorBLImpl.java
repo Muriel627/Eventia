@@ -5,6 +5,7 @@ import pe.edu.pucp.eventia.bl.usuario.AsistenteBL;
 import pe.edu.pucp.eventia.bl.BusinessLogicException;
 import pe.edu.pucp.eventia.dao.usuario.AdministradorDAO;
 import pe.edu.pucp.eventia.dao.impl.usuario.AdministradorDAOImpl;
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.usuario.Administrador;
 
 import java.util.List;
@@ -40,9 +41,12 @@ public class AdministradorBLImpl implements AdministradorBL {
 
     @Override
     public void eliminar(int idAsistente) throws BusinessLogicException {
-        obtenerPorId(idAsistente);
+        Administrador administrador = obtenerPorId(idAsistente);
+        if (administrador.getEsActivo() == TipoEstado.INACTIVO) {
+            throw new BusinessLogicException("El administrador ya se encuentra eliminado (inactivo).");
+        }
         if (!administradorDAO.remove(idAsistente)) {
-            throw new BusinessLogicException("No se pudo eliminar al administrador");
+            throw new BusinessLogicException("No se pudo eliminar el rol de administrador.");
         }
     }
 

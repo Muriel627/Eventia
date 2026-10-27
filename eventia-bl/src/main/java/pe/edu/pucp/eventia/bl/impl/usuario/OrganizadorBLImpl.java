@@ -5,6 +5,7 @@ import pe.edu.pucp.eventia.bl.BusinessLogicException;
 import pe.edu.pucp.eventia.bl.usuario.OrganizadorBL;
 import pe.edu.pucp.eventia.dao.usuario.OrganizadorDAO;
 import pe.edu.pucp.eventia.dao.impl.usuario.OrganizadorDAOImpl;
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.usuario.Organizador;
 
 import java.util.List;
@@ -43,9 +44,13 @@ public class OrganizadorBLImpl implements OrganizadorBL {
 
     @Override
     public void eliminar(int idAsistente) throws BusinessLogicException {
-        obtenerPorId(idAsistente);
+        Organizador organizador = obtenerPorId(idAsistente);
+        if (organizador.getEsActivo() == TipoEstado.INACTIVO) {
+            throw new BusinessLogicException("El organizador ya se encuentra eliminado (inactivo).");
+        }
+        // Ejecutamos la baja del rol en BD
         if (!organizadorDAO.remove(idAsistente)) {
-            throw new BusinessLogicException("No se pudo eliminar al organizador");
+            throw new BusinessLogicException("No se pudo eliminar el rol de organizador. Verifica si tiene eventos asociados.");
         }
     }
 

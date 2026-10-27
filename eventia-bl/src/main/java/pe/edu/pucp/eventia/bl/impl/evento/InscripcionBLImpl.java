@@ -10,6 +10,7 @@ import pe.edu.pucp.eventia.model.evento.Inscripcion;
 import pe.edu.pucp.eventia.model.usuario.Asistente;
 import pe.edu.pucp.eventia.bl.evento.InscripcionBL;
 
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
 
@@ -69,7 +70,24 @@ public class InscripcionBLImpl implements InscripcionBL {
         if (inscripcion.getEstadoInscripcion() == TipoEstadoInscripcion.CANCELADA) {
             throw new BusinessLogicException("La inscripción ya se encuentra cancelada.");
         }
+        // REGLA DE NEGOCIO: Bloqueo de cancelación a menos de 24 hrs
+        if (inscripcion.getEvento() != null) {
+            LocalDateTime fechaHoraEvento = LocalDateTime.of(
+                    inscripcion.getEvento().getFecha(),
+                    inscripcion.getEvento().getHoraInicio()
+            );
+
+            // Calculamos cuál es la fecha y hora límite para cancelar
+            LocalDateTime limiteCancelacion = fechaHoraEvento.minusHours(24);
+
+            // Si el momento actual ya superó ese límite, bloqueamos
+            if (LocalDateTime.now().isAfter(limiteCancelacion)) {
+                throw new BusinessLogicException("No se puede cancelar: Faltan menos de 24 horas para el inicio del evento.");
+            }
+        }
+
         return inscripcionDAO.cancelar(idInscripcion);
+
     }
 
     @Override
@@ -81,6 +99,9 @@ public class InscripcionBLImpl implements InscripcionBL {
         if (inscripcion.getEstadoInscripcion() == TipoEstadoInscripcion.CANCELADA) {
             throw new BusinessLogicException("No se puede marcar asistencia de una inscripción cancelada.");
         }
+        // (Opcional) Actualizar el modelo en memoria antes de persistir
+        inscripcion.registrarAsistenciaEfectiva();
+
         return inscripcionDAO.marcarAsistencia(idInscripcion);
     }
 
