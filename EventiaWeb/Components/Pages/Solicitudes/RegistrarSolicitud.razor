@@ -50,6 +50,23 @@ else
                                     <option value="@e.IdEspacio">@e.Nombre (capacidad @e.CapacidadMaxima)</option>
                                 }
                             </InputSelect>
+                            @if (formulario.IdEspacio > 0)
+                        {
+                             var espacioSel = DatosDemo.Espacios.FirstOrDefault(e => e.IdEspacio == formulario.IdEspacio);
+    
+                            if (espacioSel != null && espacioSel.Inventario.Any(i => i.Estado == "DISPONIBLE"))
+                            {
+                                <div class="mt-2 p-2 border rounded bg-light small">
+                               <strong class="text-muted"><i class="bi bi-box me-1"></i>Equipamiento del espacio:</strong>
+                               <div class="mt-1">
+                               @foreach (var item in espacioSel.Inventario.Where(i => i.Estado == "DISPONIBLE"))
+                                {
+                                 <span class="badge bg-secondary fw-normal me-1 mb-1">@item.Nombre (@item.Cantidad)</span>
+                             }
+                            </div>
+                            </div>
+                             }
+                                }
                             <a href="@Rutas.EspaciosBuscar" class="small"><i class="bi bi-search me-1"></i>Buscar otro espacio disponible</a>
                         </div>
                         <div class="col-md-4">

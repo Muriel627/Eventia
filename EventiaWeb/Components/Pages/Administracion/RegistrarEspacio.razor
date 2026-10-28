@@ -3,64 +3,125 @@
 
 @if (noExiste)
 {
-    <NoEncontrado Titulo="No encontramos este espacio" Mensaje="@($"No existe un espacio con el código {Id}.")" Volver="@Rutas.EspaciosListar" TextoVolver="Ir a espacios" />
+    <NoEncontrado Titulo="No encontramos este espacio" Mensaje="@($"No existe un espacio con el ID {Id}.")" Volver="@Rutas.EspaciosListar" TextoVolver="Ir a espacios" />
 }
 else
 {
     <PageTitle>@(Id.HasValue ? "Editar espacio" : "Registrar espacio") - Eventia</PageTitle>
 
-    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Espacio" : "Registrar Espacio")" Subtitle="Datos generales del espacio físico." />
+    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Espacio" : "Registrar Espacio")" 
+                Subtitle="Configura los detalles del espacio y su equipamiento inicial." />
 
     <div class="card shadow-sm" style="max-width:900px">
         <div class="card-body">
+            <!-- DATOS PRINCIPALES DEL ESPACIO -->
             <div class="row g-3">
                 <div class="col-md-8">
-                    <label for="nombre" class="form-label">Nombre</label>
-                    <input id="nombre" class="form-control" value="@(espacio?.Nombre)" placeholder="Ej. Auditorio de Ciencias e Ingeniería" />
+                    <label for="nombre" class="form-label">Nombre del espacio</label>
+                    <input id="nombre" class="form-control" @bind="espacio.Nombre" placeholder="Ej. Auditorio de Ciencias" />
                 </div>
                 <div class="col-md-4">
                     <label for="tipo" class="form-label">Tipo de espacio</label>
-                    <select id="tipo" class="form-select">
+                    <select id="tipo" class="form-select" @bind="espacio.TipoEspacio">
+                        <option value="">Seleccione...</option>
                         @foreach (var t in DatosDemo.TiposEspacio)
                         {
-                            <option selected="@(espacio?.TipoEspacio == t)">@DatosDemo.Etiqueta(t)</option>
+                            <option value="@t">@DatosDemo.Etiqueta(t)</option>
                         }
                     </select>
                 </div>
-                <div class="col-md-8">
+                <div class="col-md-6">
                     <label for="ubicacion" class="form-label">Ubicación</label>
-                    <input id="ubicacion" class="form-control" value="@(espacio?.Ubicacion)" placeholder="Ej. Pabellón V, 2.º piso" />
+                    <input id="ubicacion" class="form-control" @bind="espacio.Ubicacion" placeholder="Ej. Pabellón V, 1er piso" />
                 </div>
-                <div class="col-md-4">
-                    <label for="capacidad" class="form-label">Capacidad máxima</label>
-                    <input id="capacidad" type="number" class="form-control" min="1" value="@(espacio?.CapacidadMaxima)" />
+                <div class="col-md-3">
+                    <label for="capacidad" class="form-label">Capacidad máx.</label>
+                    <input id="capacidad" type="number" class="form-control" @bind="espacio.CapacidadMaxima" min="1" />
                 </div>
-                <div class="col-md-8">
-                    <label for="oficina" class="form-label">Oficina responsable</label>
-                    <select id="oficina" class="form-select">
-                        @foreach (var o in DatosDemo.Espacios.Select(x => x.Oficina).Distinct())
-                        {
-                            <option selected="@(espacio?.Oficina == o)">@o</option>
-                        }
-                    </select>
-                </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label for="estado" class="form-label">Estado</label>
-                    <select id="estado" class="form-select">
-                        @foreach (var s in DatosDemo.EstadosRecurso)
+                    <select id="estado" class="form-select" @bind="espacio.Estado">
+                        @foreach (var e in DatosDemo.EstadosRecurso)
                         {
-                            <option selected="@(espacio?.Estado == s)">@DatosDemo.Etiqueta(s)</option>
+                            <option value="@e">@DatosDemo.Etiqueta(e)</option>
                         }
                     </select>
                 </div>
             </div>
 
+            <hr class="my-4" />
+            <h5 class="fw-bold mb-3">Equipamiento del Espacio (Inventario)</h5>
+
+            <!-- INPUTS PARA AÑADIR AL INVENTARIO -->
+            <div class="row g-2 align-items-end mb-3">
+                <div class="col-md-6">
+                    <label class="form-label small text-muted">Artículo</label>
+                    <input class="form-control" placeholder="Ej. Proyector multimedia" @bind="nuevoItem.Nombre" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Cantidad</label>
+                    <input type="number" class="form-control" min="1" @bind="nuevoItem.Cantidad" />
+                </div>
+                <div class="col-md-3">
+                    <button type="button" class="btn btn-outline-primary w-100" @onclick="AgregarItem">
+                        <i class="bi bi-plus-lg me-1"></i> Añadir
+                    </button>
+                </div>
+            </div>
+
+            <!-- TABLA DE INVENTARIO EN MEMORIA (AHORA EDITABLE) -->
+            @if (espacio.Inventario.Count > 0)
+            {
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Artículo</th>
+                                <th style="width: 120px;">Cantidad</th>
+                                <th style="width: 200px;">Estado</th>
+                                <th style="width: 50px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in espacio.Inventario)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@item.Nombre</td>
+                                    <td>
+                                        <!-- Editable directo en la tabla -->
+                                        <input type="number" class="form-control form-control-sm" min="1" @bind="item.Cantidad" />
+                                    </td>
+                                    <td>
+                                        <!-- Desplegable para cambiar el estado de DANIADO a DISPONIBLE y viceversa -->
+                                        <select class="form-select form-select-sm" @bind="item.Estado">
+                                            @foreach (var e in DatosDemo.EstadosRecurso)
+                                            {
+                                                <option value="@e">@DatosDemo.Etiqueta(e)</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn-accion accion-eliminar" title="Quitar ítem" @onclick="() => RemoverItem(item)">
+                                            <i class="bi bi-trash-fill"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="small text-muted fst-italic mb-4">No hay equipamiento registrado aún. Usa los campos de arriba para añadir.</div>
+            }
+
+            <!-- BOTONES DE ACCIÓN FINAL -->
             <div class="d-flex gap-2 mt-4">
-                <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar")</button>
+                <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar espacio")</button>
                 <a href="@Rutas.EspaciosListar" class="btn btn-outline-secondary">Regresar</a>
             </div>
 
-            @* Mensaje como en RegistrarCliente de clase (solo visual, no se guarda). *@
             @if (!string.IsNullOrWhiteSpace(mensaje))
             {
                 <div class="alert alert-success mt-3 mb-0" role="status">@mensaje</div>
@@ -71,17 +132,56 @@ else
 
 @code {
     [Parameter] public int? Id { get; set; }
-    private EspacioVM? espacio;
+
+    private EspacioVM espacio = new EspacioVM();
     private bool noExiste;
     private string mensaje = "";
 
+    // Objeto temporal para vincular con los inputs
+    private ItemInventarioVM nuevoItem = new ItemInventarioVM { Cantidad = 1 };
+
     protected override void OnParametersSet()
     {
-        espacio = Id.HasValue ? DatosDemo.BuscarEspacio(Id) : null;
-        noExiste = Id.HasValue && espacio is null;
+        if (Id.HasValue)
+        {
+            var espacioEncontrado = DatosDemo.Espacios.FirstOrDefault(e => e.IdEspacio == Id);
+            if (espacioEncontrado == null)
+            {
+                noExiste = true;
+            }
+            else
+            {
+                espacio = espacioEncontrado;
+                noExiste = false;
+            }
+        }
+        else
+        {
+            espacio = new EspacioVM { Estado = "DISPONIBLE" };
+        }
         mensaje = "";
     }
 
-    private void Guardar() =>
-        mensaje = Id.HasValue ? "El espacio se actualizó correctamente." : "El espacio se registró correctamente.";
+    private void AgregarItem()
+    {
+        if (!string.IsNullOrWhiteSpace(nuevoItem.Nombre) && nuevoItem.Cantidad > 0)
+        {
+            nuevoItem.Estado = "DISPONIBLE"; 
+            espacio.Inventario.Add(nuevoItem);
+            
+            // Reiniciar inputs para el siguiente artículo
+            nuevoItem = new ItemInventarioVM { Cantidad = 1 }; 
+        }
+    }
+
+    private void RemoverItem(ItemInventarioVM item)
+    {
+        espacio.Inventario.Remove(item);
+    }
+
+    private void Guardar()
+    {
+        // Aquí se conectará con el backend de Java en el futuro
+        mensaje = Id.HasValue ? "El espacio y su inventario se actualizaron correctamente." : "El espacio y su inventario se registraron correctamente.";
+    }
 }
