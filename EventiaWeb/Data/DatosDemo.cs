@@ -268,6 +268,152 @@ public static class DatosDemo
         new() { IdPonente = 2, Nombre = "Ing. Diego Salazar", Afiliacion = "Startup Andina AI", Biografia = "Egresado PUCP, fundador de una startup de soluciones con IA para el agro." },
     };
 
+    // Actas de Entrega / Recepción inicial (cuando el Administrador entrega el espacio al Organizador)
+    public static List<ActaRecepcionVM> ActasRecepcion { get; } = new()
+    {
+        new()
+        {
+            IdActa = "REC-EV-001",
+            IdEvento = "EV-001",
+            Evento = "Taller de Inteligencia Artificial Generativa",
+            Espacio = "Laboratorio de Cómputo V-203",
+            Ubicacion = "Pabellón V, 2.º piso",
+            Organizador = "Círculo de IA PUCP",
+            ResponsableEntrega = "Jorge Paredes (Infraestructura / Admin)",
+            ResponsableRecepcion = "Luciana Pastor (Círculo de IA PUCP)",
+            FechaHoraRegistro = new DateTime(2026, 11, 5, 14, 30, 0),
+            EstadoEspacio = "BUENO",
+            MobiliarioCompleto = true,
+            ObservacionesEntrega = "Se entrega con 40 computadoras de escritorio operativas y 1 proyector con cables HDMI.",
+            Inventario = new()
+            {
+                new() { IdItem = 4, Nombre = "Computadoras de escritorio", CantidadEsperada = 40, CantidadVerificada = 40, Estado = "DISPONIBLE" },
+                new() { IdItem = 5, Nombre = "Pizarra acrílica", CantidadEsperada = 1, CantidadVerificada = 1, Estado = "DISPONIBLE" }
+            }
+        },
+        new()
+        {
+            IdActa = "REC-EV-002",
+            IdEvento = "EV-002",
+            Evento = "Congreso de Derecho Constitucional 2026",
+            Espacio = "Auditorio de Derecho",
+            Ubicacion = "Facultad de Derecho",
+            Organizador = "Facultad de Derecho",
+            ResponsableEntrega = "Jorge Paredes (Infraestructura / Admin)",
+            ResponsableRecepcion = "Dra. Elena Ramos (Decanato)",
+            FechaHoraRegistro = new DateTime(2026, 11, 12, 8, 30, 0),
+            EstadoEspacio = "BUENO",
+            MobiliarioCompleto = true,
+            ObservacionesEntrega = "Auditorio impecable, 4 micrófonos inalámbricos probados, podio y butacas completas.",
+            Inventario = new()
+            {
+                new() { IdItem = 1, Nombre = "Proyector multimedia", CantidadEsperada = 2, CantidadVerificada = 2, Estado = "DISPONIBLE" },
+                new() { IdItem = 2, Nombre = "Micrófono inalámbrico", CantidadEsperada = 4, CantidadVerificada = 4, Estado = "DISPONIBLE" },
+                new() { IdItem = 3, Nombre = "Butacas", CantidadEsperada = 250, CantidadVerificada = 250, Estado = "DISPONIBLE" }
+            }
+        },
+        new()
+        {
+            IdActa = "REC-EV-012",
+            IdEvento = "EV-012",
+            Evento = "Meetup de Machine Learning",
+            Espacio = "Salón E-301",
+            Ubicacion = "Pabellón E, 3.er piso",
+            Organizador = "Círculo de IA PUCP",
+            ResponsableEntrega = "Jorge Paredes (Infraestructura / Admin)",
+            ResponsableRecepcion = "Luciana Pastor (Círculo de IA PUCP)",
+            FechaHoraRegistro = new DateTime(2026, 10, 15, 16, 45, 0),
+            EstadoEspacio = "BUENO",
+            MobiliarioCompleto = true,
+            ObservacionesEntrega = "45 carpetas y conexión HDMI habilitada.",
+            Inventario = new()
+            {
+                new() { IdItem = 6, Nombre = "Carpetas", CantidadEsperada = 45, CantidadVerificada = 45, Estado = "DISPONIBLE" },
+                new() { IdItem = 7, Nombre = "Proyector", CantidadEsperada = 1, CantidadVerificada = 1, Estado = "DISPONIBLE" }
+            }
+        }
+    };
+
+    // Actas de Salida / Devolución final (al concluir el evento)
+    public static List<ActaSalidaVM> ActasSalida { get; } = new()
+    {
+        new()
+        {
+            IdActa = "SAL-EV-001",
+            IdActaRecepcion = "REC-EV-001",
+            IdEvento = "EV-001",
+            Evento = "Taller de Inteligencia Artificial Generativa",
+            Espacio = "Laboratorio de Cómputo V-203",
+            Ubicacion = "Pabellón V, 2.º piso",
+            Organizador = "Círculo de IA PUCP",
+            ResponsableRecepcion = "Jorge Paredes (Infraestructura / Admin)",
+            ResponsableEntrega = "Luciana Pastor (Círculo de IA PUCP)",
+            FechaHoraRegistro = new DateTime(2026, 11, 5, 18, 15, 0),
+            EstadoEspacio = "BUENO",
+            EstadoEquipamientoFinal = "Equipos informáticos y proyector apagados y en perfecto orden",
+            HuboDanios = false,
+            DetalleDanios = "",
+            Puntaje = 5,
+            Vistado = true,
+            Inventario = new()
+            {
+                new() { IdItem = 4, Nombre = "Computadoras de escritorio", CantidadEsperada = 40, CantidadVerificada = 40, Estado = "DISPONIBLE" },
+                new() { IdItem = 5, Nombre = "Pizarra acrílica", CantidadEsperada = 1, CantidadVerificada = 1, Estado = "DISPONIBLE" }
+            }
+        },
+        new()
+        {
+            IdActa = "SAL-EV-012",
+            IdActaRecepcion = "REC-EV-012",
+            IdEvento = "EV-012",
+            Evento = "Meetup de Machine Learning",
+            Espacio = "Salón E-301",
+            Ubicacion = "Pabellón E, 3.er piso",
+            Organizador = "Círculo de IA PUCP",
+            ResponsableRecepcion = "Jorge Paredes (Infraestructura / Admin)",
+            ResponsableEntrega = "Luciana Pastor (Círculo de IA PUCP)",
+            FechaHoraRegistro = new DateTime(2026, 10, 15, 19, 20, 0),
+            EstadoEspacio = "REGULAR",
+            EstadoEquipamientoFinal = "Proyector con cable dañado y 2 sillas rayadas",
+            HuboDanios = true,
+            DetalleDanios = "Cable HDMI roto en la conexión y 2 sillas rayadas con plumón indeleble.",
+            Puntaje = 2,
+            Vistado = false, // Sin visto bueno -> el organizador pierde oportunidad para futuras reservas
+            Inventario = new()
+            {
+                new() { IdItem = 6, Nombre = "Carpetas", CantidadEsperada = 45, CantidadVerificada = 43, Estado = "DANIADO", Observacion = "2 sillas dañadas" },
+                new() { IdItem = 7, Nombre = "Proyector", CantidadEsperada = 1, CantidadVerificada = 1, Estado = "DANIADO", Observacion = "Cable HDMI roto" }
+            }
+        }
+    };
+
+    public static ActaRecepcionVM? BuscarActaRecepcion(string? id) =>
+        ActasRecepcion.FirstOrDefault(a => a.IdActa == id);
+
+    public static ActaSalidaVM? BuscarActaSalida(string? id) =>
+        ActasSalida.FirstOrDefault(a => a.IdActa == id);
+
+    public static ActaRecepcionVM? BuscarActaRecepcionPorEvento(string? idEvento) =>
+        ActasRecepcion.FirstOrDefault(a => a.IdEvento == idEvento);
+
+    public static ActaSalidaVM? BuscarActaSalidaPorEvento(string? idEvento) =>
+        ActasSalida.FirstOrDefault(a => a.IdEvento == idEvento);
+
+    public static void GuardarActaRecepcion(ActaRecepcionVM acta)
+    {
+        var existe = ActasRecepcion.FindIndex(a => a.IdActa == acta.IdActa);
+        if (existe >= 0) ActasRecepcion[existe] = acta;
+        else ActasRecepcion.Insert(0, acta);
+    }
+
+    public static void GuardarActaSalida(ActaSalidaVM acta)
+    {
+        var existe = ActasSalida.FindIndex(a => a.IdActa == acta.IdActa);
+        if (existe >= 0) ActasSalida[existe] = acta;
+        else ActasSalida.Insert(0, acta);
+    }
+
+
     // Nivel de prioridad de cada CategoriaUsuario (igual que el enum Java: 1 = mayor prioridad).
     public static int NivelPrioridad(string categoria) => categoria switch
     {
