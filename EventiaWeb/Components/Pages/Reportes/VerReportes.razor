@@ -1,0 +1,256 @@
+﻿@page "/reportes/ver"
+
+<PageTitle>Reportes - Eventia</PageTitle>
+
+<PageHeader Eyebrow="Administración" Title="Reportes Estadísticos" Subtitle="Volumen de eventos, tasa de asistencia, aforos ocupados y frecuencia de uso de espacios por oficina." />
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label for="desde" class="form-label">Desde</label>
+                <input id="desde" type="date" class="form-control" @bind="desde" />
+            </div>
+            <div class="col-md-3">
+                <label for="hasta" class="form-label">Hasta</label>
+                <input id="hasta" type="date" class="form-control" @bind="hasta" />
+            </div>
+            <div class="col-md-6">
+                <label for="oficina" class="form-label">Oficina</label>
+                <select id="oficina" class="form-select" @bind="oficina">
+                    <option value="">Todas</option>
+                    @foreach (var o in Oficinas)
+                    {
+                        <option value="@o">@o</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+            <button type="button" class="btn btn-primary" @onclick="Aplicar"><i class="bi bi-funnel me-1"></i>Generar reporte</button>
+            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtro</button>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl"><div class="metrica"><span>Eventos realizados</span><strong>@filtrados.Count</strong></div></div>
+    <div class="col-6 col-md-4 col-xl"><div class="metrica"><span>Inscritos</span><strong>@filtrados.Sum(e => e.Inscritos)</strong></div></div>
+    <div class="col-6 col-md-4 col-xl"><div class="metrica"><span>Asistentes</span><strong>@filtrados.Sum(e => e.Asistentes)</strong></div></div>
+    <div class="col-6 col-md-4 col-xl"><div class="metrica"><span>Tasa de asistencia</span><strong>@Pct(filtrados.Sum(e => e.Asistentes), filtrados.Sum(e => e.Inscritos))%</strong></div></div>
+    <div class="col-6 col-md-4 col-xl"><div class="metrica"><span>Aforo ocupado promedio</span><strong>@(filtrados.Count == 0 ? 0 : (int)Math.Round(filtrados.Average(Aforo)))%</strong></div></div>
+</div>
+
+<ul class="nav nav-pills mb-3" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button type="button" role="tab" class="nav-link @(pestana == "asistencia" ? "active" : "")" aria-selected="@(pestana == "asistencia")" @onclick='() => pestana = "asistencia"'>
+            <i class="bi bi-people me-1"></i>Tasa de asistencia
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button type="button" role="tab" class="nav-link @(pestana == "ocupacion" ? "active" : "")" aria-selected="@(pestana == "ocupacion")" @onclick='() => pestana = "ocupacion"'>
+            <i class="bi bi-building me-1"></i>Ocupación de espacios
+        </button>
+    </li>
+</ul>
+
+@if (filtrados.Count == 0)
+{
+    <div class="alert alert-info" role="status">No hay eventos realizados con esos filtros.</div>
+}
+else if (pestana == "asistencia")
+{
+    <h2 class="h6 fw-bold mb-2">Volumen y asistencia por tipo de evento</h2>
+    <div class="table-responsive mb-4">
+        <table class="table table-striped table-hover align-middle">
+            <caption>Eventos realizados agrupados por tipo</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Tipo de evento</th>
+                    <th scope="col">Eventos</th>
+                    <th scope="col">Inscritos</th>
+                    <th scope="col">Asistentes</th>
+                    <th scope="col" style="min-width:180px">Tasa de asistencia</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var g in filtrados.GroupBy(e => e.TipoEvento).OrderByDescending(g => g.Count()))
+                {
+                    var ins = g.Sum(e => e.Inscritos);
+                    var asi = g.Sum(e => e.Asistentes);
+                    <tr>
+                        <td class="fw-semibold">@DatosDemo.Etiqueta(g.Key)</td>
+                        <td>@g.Count()</td>
+                        <td>@ins</td>
+                        <td>@asi</td>
+                        <td>@Barra(Pct(asi, ins))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="h6 fw-bold mb-2">Detalle por evento</h2>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <caption>Asistencia por evento realizado</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Evento</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Espacio</th>
+                    <th scope="col">Inscritos</th>
+                    <th scope="col">Asistentes</th>
+                    <th scope="col" style="min-width:180px">Tasa de asistencia</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in filtrados.OrderByDescending(x => x.Fecha))
+                {
+                    <tr>
+                        <td class="fw-semibold">@e.Nombre<div class="small text-muted">@e.IdEvento · @DatosDemo.Etiqueta(e.TipoEvento)</div></td>
+                        <td>@e.Fecha.ToString("dd/MM/yyyy")</td>
+                        <td>@e.Espacio</td>
+                        <td>@e.Inscritos</td>
+                        <td>@e.Asistentes</td>
+                        <td>@Barra(e.TasaAsistencia)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else
+{
+    <h2 class="h6 fw-bold mb-2">Frecuencia de uso por oficina</h2>
+    <div class="table-responsive mb-4">
+        <table class="table table-striped table-hover align-middle">
+            <caption>Uso de los espacios de cada oficina</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Oficina</th>
+                    <th scope="col">Espacios</th>
+                    <th scope="col">Eventos realizados</th>
+                    <th scope="col">% de los usos</th>
+                    <th scope="col" style="min-width:180px">Aforo ocupado promedio</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in UsoPorOficina)
+                {
+                    <tr>
+                        <td class="fw-semibold">@o.Oficina</td>
+                        <td>@o.Espacios</td>
+                        <td>@o.Eventos</td>
+                        <td>@Pct(o.Eventos, filtrados.Count)%</td>
+                        <td>@Barra(o.AforoPromedio)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="h6 fw-bold mb-2">Ocupación por espacio</h2>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <caption>Aforo ocupado y frecuencia de uso por espacio</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Espacio</th>
+                    <th scope="col">Oficina</th>
+                    <th scope="col">Capacidad máxima</th>
+                    <th scope="col">Veces usado</th>
+                    <th scope="col">Asistentes</th>
+                    <th scope="col" style="min-width:180px">Aforo ocupado promedio</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in UsoPorEspacio)
+                {
+                    <tr>
+                        <td class="fw-semibold">@u.Espacio.Nombre<div class="small text-muted">@DatosDemo.Etiqueta(u.Espacio.TipoEspacio)</div></td>
+                        <td>@u.Espacio.Oficina</td>
+                        <td>@u.Espacio.CapacidadMaxima</td>
+                        <td>@u.Usos</td>
+                        <td>@u.Asistentes</td>
+                        <td>
+                            @if (u.Usos == 0)
+                            {
+                                <span class="text-muted">Sin usos</span>
+                            }
+                            else
+                            {
+                                @Barra(u.AforoPromedio)
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private DateOnly? desde;
+    private DateOnly? hasta;
+    private string oficina = "";
+    private string pestana = "asistencia";
+    private List<EventoRealizadoVM> filtrados = new();
+
+    private record UsoOficina(string Oficina, int Espacios, int Eventos, int AforoPromedio);
+    private record UsoEspacio(EspacioVM Espacio, int Usos, int Asistentes, int AforoPromedio);
+
+    private static IEnumerable<string> Oficinas => DatosDemo.Espacios.Select(e => e.Oficina).Distinct().OrderBy(o => o);
+
+    protected override void OnInitialized() => Aplicar();
+
+    private void Aplicar() => filtrados = DatosDemo.EventosRealizados
+        .Where(e => desde is null || e.Fecha >= desde)
+        .Where(e => hasta is null || e.Fecha <= hasta)
+        .Where(e => oficina == "" || EspacioDe(e)?.Oficina == oficina)
+        .ToList();
+
+    private void Limpiar()
+    {
+        desde = hasta = null;
+        oficina = "";
+        Aplicar();
+    }
+
+    private static EspacioVM? EspacioDe(EventoRealizadoVM e) => DatosDemo.Espacios.FirstOrDefault(x => x.Nombre == e.Espacio);
+
+    private static int Pct(int parte, int total) => total == 0 ? 0 : (int)Math.Round(parte * 100.0 / total);
+
+    // Aforo ocupado = asistentes reales / capacidad máxima del espacio.
+    private static double Aforo(EventoRealizadoVM e)
+    {
+        var capacidad = EspacioDe(e)?.CapacidadMaxima ?? 0;
+        return capacidad == 0 ? 0 : e.Asistentes * 100.0 / capacidad;
+    }
+
+    private IEnumerable<UsoEspacio> UsoPorEspacio => DatosDemo.Espacios
+        .Where(s => oficina == "" || s.Oficina == oficina)
+        .Select(s =>
+        {
+            var usos = filtrados.Where(e => e.Espacio == s.Nombre).ToList();
+            return new UsoEspacio(s, usos.Count, usos.Sum(e => e.Asistentes), usos.Count == 0 ? 0 : (int)Math.Round(usos.Average(Aforo)));
+        })
+        .OrderByDescending(u => u.Usos).ThenBy(u => u.Espacio.Nombre);
+
+    private IEnumerable<UsoOficina> UsoPorOficina => DatosDemo.Espacios
+        .Where(s => oficina == "" || s.Oficina == oficina)
+        .GroupBy(s => s.Oficina)
+        .Select(g =>
+        {
+            var usos = filtrados.Where(e => g.Any(s => s.Nombre == e.Espacio)).ToList();
+            return new UsoOficina(g.Key, g.Count(), usos.Count, usos.Count == 0 ? 0 : (int)Math.Round(usos.Average(Aforo)));
+        })
+        .OrderByDescending(o => o.Eventos).ThenBy(o => o.Oficina);
+
+    private RenderFragment Barra(int pct) => @<div class="d-flex align-items-center gap-2">
+        <div class="progress flex-grow-1" style="height:8px" role="progressbar" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width:@(pct)%"></div>
+        </div>
+        <span class="small fw-semibold" style="min-width:2.6rem">@pct%</span>
+    </div>;
+}

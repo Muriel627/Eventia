@@ -11,6 +11,7 @@ public partial class EvaluarSolicitud
 
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private SesionUsuario Sesion { get; set; } = default!;
+    [Inject] private BitacoraAuditoria Bitacora { get; set; } = default!;
 
     private SolicitudVM? solicitud;
     private EventoVM evento = default!;
@@ -49,5 +50,20 @@ public partial class EvaluarSolicitud
     }
 
     // Solo visual (Lab 9): no se registra la decisión, se regresa a la bandeja.
-    private void IrBandeja() => Nav.NavigateTo(Bandeja);
+    private void IrBandeja()
+    {
+        if (solicitud is not null)
+        {
+            var accion = (EsPasoAutoridad, rechazar) switch
+            {
+                (true, false) => "VISTO_BUENO_APROBADO",
+                (true, true) => "VISTO_BUENO_RECHAZADO",
+                (false, false) => "ESPACIO_APROBADO",
+                (false, true) => "ESPACIO_RECHAZADO"
+            };
+            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, accion, solicitud.IdEvento,
+                               "PENDIENTE", rechazar ? "RECHAZADO" : "APROBADO", rechazar ? motivo.Trim() : "");
+        }
+        Nav.NavigateTo(Bandeja);
+    }
 }

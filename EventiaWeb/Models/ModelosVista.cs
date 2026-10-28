@@ -43,6 +43,10 @@ public class EspacioVM
     public string Oficina { get; set; } = "";
     public string Estado { get; set; } = "";           // TipoEstadoRecurso
     public List<ItemInventarioVM> Inventario { get; set; } = new();
+    public DateOnly? FechaInicioMant { get; set; }
+    public DateOnly? FechaFinMant { get; set; }
+    public TimeOnly? HoraInicioMant { get; set; }
+    public TimeOnly? HoraFinMant { get; set; }
 }
 
 public class ItemInventarioVM
@@ -134,6 +138,29 @@ public record CuentaPucp(string Codigo, string Correo, string Nombre, string Nom
 // Apariencia de cada rol (color, ícono y textos), como los tipos de usuario de PazCitas.
 public record TemaRol(string Rol, string Clase, string Icono, string Titulo, string Descripcion,
                       string TextoBoton, string Saludo, string SubSaludo);
+
+
+public sealed record RegistroAuditoriaVM(
+    int IdRegistro, DateTime FechaHora, string Usuario, string Rol, string Accion,
+    string IdEvento, string EstadoAnterior, string EstadoNuevo, string Motivo,
+    string HashPrevio, string Hash);
+
+// Evento ya realizado, con la asistencia real. Alimenta los reportes estadísticos
+// (tasa de asistencia y ocupación de espacios). El aforo se calcula contra la
+// capacidad máxima del espacio donde se realizó.
+public class EventoRealizadoVM
+{
+    public string IdEvento { get; set; } = "";
+    public string Nombre { get; set; } = "";
+    public string TipoEvento { get; set; } = "";       // TipoEvento
+    public string Facultad { get; set; } = "";
+    public string Espacio { get; set; } = "";
+    public DateOnly Fecha { get; set; }
+    public int Inscritos { get; set; }
+    public int Asistentes { get; set; }
+
+    public int TasaAsistencia => Inscritos == 0 ? 0 : (int)Math.Round(Asistentes * 100.0 / Inscritos);
+}
 
 // =====================================================================
 // MODELOS PARA ACTAS DE ESPACIOS (Recepción / Entrada y Devolución / Salida)

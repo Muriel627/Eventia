@@ -211,6 +211,7 @@ CREATE TABLE INSCRIPCION (
     fechaInscripcion  DATETIME     NOT NULL,
     estadoInscripcion ENUM('PENDIENTE','CONFIRMADA','REPROGRAMADA','CANCELADA')
                       NOT NULL DEFAULT 'PENDIENTE',
+    asistioAlEvento   BOOLEAN      NOT NULL DEFAULT FALSE,  -- asistencia efectiva (sp_marcar_asistencia_evento)
     PRIMARY KEY (idInscripcion),
     KEY idx_inscripcion_evento_estado (idEvento, estadoInscripcion),
     CONSTRAINT fk_inscripcion_asistente FOREIGN KEY (idAsistente)
@@ -286,18 +287,6 @@ CREATE TABLE ACTA_SALIDA (
         (huboDanios = TRUE  AND detalleDanios IS NOT NULL)
     ),
     CONSTRAINT chk_salida_puntaje CHECK (puntaje BETWEEN 0 AND 5)
-) ENGINE=InnoDB;
-
-CREATE TABLE ACTA_ITEM_INVENTARIO (
-    idActa             VARCHAR(30)       NOT NULL,
-    idItem             INT UNSIGNED      NOT NULL,
-    cantidadRegistrada SMALLINT UNSIGNED NOT NULL,
-    PRIMARY KEY (idActa, idItem),
-    CONSTRAINT chk_actaitem_cantidad CHECK (cantidadRegistrada >= 0),
-    CONSTRAINT fk_actaitem_acta FOREIGN KEY (idActa)
-        REFERENCES ACTA (idActa) ON DELETE CASCADE,
-    CONSTRAINT fk_actaitem_item FOREIGN KEY (idItem)
-        REFERENCES ITEM_INVENTARIO (idItem)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -789,11 +778,15 @@ BEGIN
      WHERE idAsistente = p_idAsistente;
 END$$
 
+-- Eliminacion logica: desactiva a la persona (y con ella sus roles de Organizador,
+-- Autoridad y Administrador, que dependen de ASISTENTE); conserva inscripciones y eventos.
 CREATE PROCEDURE sp_eliminar_asistente(
     IN p_idAsistente INT UNSIGNED
 )
 BEGIN
-    DELETE FROM ASISTENTE WHERE idAsistente = p_idAsistente;
+    UPDATE ASISTENTE
+       SET esActivo = 'INACTIVO'
+     WHERE idAsistente = p_idAsistente;
 END$$
 
 CREATE PROCEDURE sp_listar_asistentes()
@@ -1183,13 +1176,12 @@ CREATE PROCEDURE sp_marcar_asistencia_evento(
     IN p_idInscripcion INT UNSIGNED
 )
 BEGIN
-    -- OJO: la tabla INSCRIPCION real NO tiene columna asistioAlEvento.
-    -- Se deja este SP como marcador de la transicion de negocio; de
-    -- momento reutiliza CONFIRMADA como "asistencia confirmada".
-    -- Si el equipo agrega la columna despues, aqui se actualiza.
+    -- Marca la asistencia efectiva sin tocar el estado de la inscripcion.
+    -- No aplica a inscripciones CANCELADAS (no pueden haber asistido).
     UPDATE INSCRIPCION
-       SET estadoInscripcion = 'CONFIRMADA'
-     WHERE idInscripcion = p_idInscripcion;
+       SET asistioAlEvento = TRUE
+     WHERE idInscripcion = p_idInscripcion
+       AND estadoInscripcion <> 'CANCELADA';
 END$$
 
 CREATE PROCEDURE sp_listar_inscripciones_por_evento(
@@ -1632,7 +1624,7 @@ BEGIN
 END$$
 
 -- Primer login: busca al asistente por su correo PUCP y le crea la cuenta si no tiene.
--- Devuelve el idUsuario, o 0 si el correo no pertenece a ningun asistente.
+-- Devuelve el idUsuario, o 0 si el correo no pertenece a ningun asistente activo.
 CREATE PROCEDURE sp_registrar_usuario_por_correo(
     OUT p_idUsuario INT,
     IN  p_correo    VARCHAR(100)
@@ -1640,8 +1632,9 @@ CREATE PROCEDURE sp_registrar_usuario_por_correo(
 BEGIN
     DECLARE v_idAsistente INT DEFAULT NULL;
 
+    -- Solo asistentes ACTIVOS: quien fue eliminado (logicamente) ya no puede iniciar sesion.
     SELECT idAsistente INTO v_idAsistente
-      FROM ASISTENTE WHERE correoElectronico = p_correo LIMIT 1;
+      FROM ASISTENTE WHERE correoElectronico = p_correo AND esActivo = 'ACTIVO' LIMIT 1;
 
     IF v_idAsistente IS NULL THEN
         SET p_idUsuario = 0;
@@ -1861,12 +1854,12 @@ INSERT INTO REGISTRO_APROBACION (idEvento, tipoAprobacion, estadoAprobacion, esO
 -- ---------------------------------------------------------------------
 -- 5. Inscripciones (solo en eventos APROBADOS)
 -- ---------------------------------------------------------------------
-INSERT INTO INSCRIPCION (idAsistente, idEvento, fechaInscripcion, estadoInscripcion) VALUES
-    (6, 'EV-001', NOW() - INTERVAL 3 DAY,  'CONFIRMADA'),
-    (7, 'EV-001', NOW() - INTERVAL 2 DAY,  'CONFIRMADA'),
-    (8, 'EV-001', NOW() - INTERVAL 1 DAY,  'CANCELADA'),
-    (6, 'EV-005', NOW() - INTERVAL 15 DAY, 'CONFIRMADA'),
-    (8, 'EV-005', NOW() - INTERVAL 14 DAY, 'CONFIRMADA');
+INSERT INTO INSCRIPCION (idAsistente, idEvento, fechaInscripcion, estadoInscripcion, asistioAlEvento) VALUES
+    (6, 'EV-001', NOW() - INTERVAL 3 DAY,  'CONFIRMADA', FALSE),
+    (7, 'EV-001', NOW() - INTERVAL 2 DAY,  'CONFIRMADA', FALSE),
+    (8, 'EV-001', NOW() - INTERVAL 1 DAY,  'CANCELADA',  FALSE),
+    (6, 'EV-005', NOW() - INTERVAL 15 DAY, 'CONFIRMADA', TRUE),   -- asistio
+    (8, 'EV-005', NOW() - INTERVAL 14 DAY, 'CONFIRMADA', FALSE);  -- no asistio
 
 -- ---------------------------------------------------------------------
 -- 6. Actas del evento ya realizado (EV-005): recepcion y salida con calificacion 4/5

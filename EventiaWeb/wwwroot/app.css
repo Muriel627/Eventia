@@ -1217,3 +1217,11 @@ button:focus-visible {
     font-size: 13px;
     color: var(--app-muted);
 }
+
+.login-form h1,
+.login-form h1:focus,
+.login-form h1:focus-visible {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+}

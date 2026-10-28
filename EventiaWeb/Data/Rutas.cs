@@ -57,6 +57,10 @@ public static class Rutas
     public static string OficinaEditar(int id) => $"oficinas/editar/{id}";
     public static string OficinasDeDireccion(int idDireccion) => $"oficinas/listar?direccion={idDireccion}";
 
+    // Auditoría y reportes (administrador)
+    public const string AuditoriaListar = "auditoria/listar";
+    public const string ReportesVer = "reportes/ver";
+
     // Notificaciones
     public const string NotificacionesListar = "notificaciones/listar";
 
