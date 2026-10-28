@@ -3,6 +3,12 @@
 @inject SesionUsuario Sesion
 @inject NavigationManager Nav
 
+@if (!Sesion.Es("Administrador", "Organizador"))
+{
+    <AccesoRestringido Roles="@(new[] { "Administrador", "Organizador" })" />
+}
+else
+{
 <PageTitle>Actas de Entrega y Devolución - Eventia</PageTitle>
 
 <PageHeader Eyebrow="Gestión de Espacios" 
@@ -269,6 +275,7 @@ else
             </div>
         </div>
     }
+}
 }
 
 @code {

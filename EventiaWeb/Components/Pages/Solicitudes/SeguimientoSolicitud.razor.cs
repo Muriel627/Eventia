@@ -21,7 +21,7 @@ public partial class SeguimientoSolicitud
     protected override void OnParametersSet()
     {
         evento = DatosDemo.BuscarEvento(Id)!;
-        noExiste = evento is null || (Sesion.Es("Organizador") && evento.Organizador != Sesion.Organizacion);
+        noExiste = evento is null || !Sesion.Es("Administrador", "Organizador") || (Sesion.Es("Organizador") && evento.Organizador != Sesion.Organizacion);
         if (!noExiste) etapas = ArmarEtapas();
     }
 

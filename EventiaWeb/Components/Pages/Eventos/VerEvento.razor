@@ -75,8 +75,8 @@ else
                     }
                     <a href="@Rutas.EventosListar" class="btn btn-outline-secondary w-100 mb-3">Volver al catálogo</a>
 
-                    @* Actas de Espacio (Recepción y Devolución) *@
-                    @if (evento.Estado is "APROBADO" or "REPROGRAMADO")
+                    @* Actas de Espacio (solo visible para Administrador y el Organizador del evento) *@
+                    @if (evento.Estado is "APROBADO" or "REPROGRAMADO" && (Sesion.Es("Administrador") || (Sesion.Es("Organizador") && evento.Organizador == Sesion.Organizacion)))
                     {
                         var rec = DatosDemo.BuscarActaRecepcionPorEvento(evento.IdEvento);
                         var sal = DatosDemo.BuscarActaSalidaPorEvento(evento.IdEvento);

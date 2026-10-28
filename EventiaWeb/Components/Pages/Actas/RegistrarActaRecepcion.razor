@@ -2,7 +2,11 @@
 @inject SesionUsuario Sesion
 @inject NavigationManager Nav
 
-@if (evento is null)
+@if (!Sesion.Es("Administrador"))
+{
+    <AccesoRestringido Roles="@(new[] { "Administrador" })" />
+}
+else if (evento is null)
 {
     <NoEncontrado Titulo="Evento no encontrado" Mensaje="@($"No existe un evento con el código {IdEvento}.")" Volver="@Rutas.ActasListar" />
 }
