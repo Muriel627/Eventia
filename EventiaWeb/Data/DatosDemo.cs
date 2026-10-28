@@ -317,4 +317,22 @@ public static class DatosDemo
         string.IsNullOrEmpty(valorEnum) ? "" :
         textos.TryGetValue(valorEnum, out var texto) ? texto :
         char.ToUpper(valorEnum[0]) + valorEnum[1..].ToLower().Replace('_', ' ');
+
+    public static List<EventoRealizadoVM> EventosRealizados { get; } = new()
+    {
+        new() { IdEvento = "EV-101", Nombre = "Taller de Git y GitHub", TipoEvento = "TALLER", Facultad = "Ciencias e Ingeniería", Espacio = "Laboratorio de Cómputo V-203", Fecha = new DateOnly(2026, 9, 8), Inscritos = 38, Asistentes = 31 },
+        new() { IdEvento = "EV-102", Nombre = "Charla de Ciberseguridad", TipoEvento = "CHARLA", Facultad = "Ciencias e Ingeniería", Espacio = "Auditorio de Ciencias e Ingeniería", Fecha = new DateOnly(2026, 9, 15), Inscritos = 210, Asistentes = 164 },
+        new() { IdEvento = "EV-103", Nombre = "Conversatorio de Literatura Peruana", TipoEvento = "CHARLA", Facultad = "Letras y Ciencias Humanas", Espacio = "Salón E-301", Fecha = new DateOnly(2026, 9, 17), Inscritos = 45, Asistentes = 36 },
+        new() { IdEvento = "EV-104", Nombre = "Feria de Voluntariado", TipoEvento = "FERIA", Facultad = "Ciencias Sociales", Espacio = "Jardín de Letras", Fecha = new DateOnly(2026, 9, 24), Inscritos = 420, Asistentes = 305 },
+        new() { IdEvento = "EV-105", Nombre = "Hackatón de Datos Abiertos", TipoEvento = "HACKATON", Facultad = "Ciencias e Ingeniería", Espacio = "Sala de Usos Múltiples del CIA", Fecha = new DateOnly(2026, 9, 27), Inscritos = 110, Asistentes = 92 },
+        new() { IdEvento = "EV-106", Nombre = "Seminario de Arquitectura Bioclimática", TipoEvento = "CHARLA", Facultad = "Arquitectura y Urbanismo", Espacio = "Aula Magna", Fecha = new DateOnly(2026, 10, 1), Inscritos = 160, Asistentes = 118 },
+        new() { IdEvento = "EV-107", Nombre = "Taller de Excel Avanzado", TipoEvento = "TALLER", Facultad = "Gestión y Alta Dirección", Espacio = "Laboratorio de Cómputo V-203", Fecha = new DateOnly(2026, 10, 6), Inscritos = 40, Asistentes = 22 },
+        new() { IdEvento = "EV-108", Nombre = "Congreso de Psicología Educativa", TipoEvento = "CONGRESO", Facultad = "Ciencias Sociales", Espacio = "Aula Magna", Fecha = new DateOnly(2026, 10, 9), Inscritos = 175, Asistentes = 151 },
+        new() { IdEvento = "EV-109", Nombre = "Taller de Diseño de Afiches", TipoEvento = "TALLER", Facultad = "Arte y Diseño", Espacio = "Salón E-301", Fecha = new DateOnly(2026, 10, 13), Inscritos = 30, Asistentes = 27 },
+        new() { IdEvento = "EV-110", Nombre = "Charla de Emprendimiento Estudiantil", TipoEvento = "CHARLA", Facultad = "Gestión y Alta Dirección", Espacio = "Sala de Usos Múltiples del CIA", Fecha = new DateOnly(2026, 10, 15), Inscritos = 95, Asistentes = 60 },
+        new() { IdEvento = "EV-111", Nombre = "Feria de Carreras FCI", TipoEvento = "FERIA", Facultad = "Ciencias e Ingeniería", Espacio = "Jardín de Letras", Fecha = new DateOnly(2026, 10, 20), Inscritos = 480, Asistentes = 390 },
+        new() { IdEvento = "EV-112", Nombre = "Conferencia de IA Responsable", TipoEvento = "CONGRESO", Facultad = "Ciencias e Ingeniería", Espacio = "Auditorio de Ciencias e Ingeniería", Fecha = new DateOnly(2026, 10, 22), Inscritos = 290, Asistentes = 247 },
+        new() { IdEvento = "EV-113", Nombre = "Taller de Python Intermedio", TipoEvento = "TALLER", Facultad = "Ciencias e Ingeniería", Espacio = "Laboratorio de Cómputo V-203", Fecha = new DateOnly(2026, 10, 23), Inscritos = 40, Asistentes = 35 },
+    };
+
 }

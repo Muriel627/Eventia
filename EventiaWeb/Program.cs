@@ -9,6 +9,9 @@ builder.Services.AddRazorComponents()
 // Sesión de demostración (una por usuario conectado). Solo para la vista.
 builder.Services.AddScoped<EventiaWeb.Services.SesionUsuario>();
 
+// Bitácora de auditoría: una sola para toda la aplicación (solo se le pueden agregar registros).
+builder.Services.AddSingleton<EventiaWeb.Services.BitacoraAuditoria>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

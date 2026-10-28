@@ -127,3 +127,25 @@ public record PersonaDemo(string Rol, string Nombre, string NombreCorto, string 
 // Apariencia de cada rol (color, ícono y textos), como los tipos de usuario de PazCitas.
 public record TemaRol(string Rol, string Clase, string Icono, string Titulo, string Descripcion,
                       string TextoBoton, string Saludo, string SubSaludo);
+
+public sealed record RegistroAuditoriaVM(
+    int IdRegistro, DateTime FechaHora, string Usuario, string Rol, string Accion,
+    string IdEvento, string EstadoAnterior, string EstadoNuevo, string Motivo,
+    string HashPrevio, string Hash);
+
+// Evento ya realizado, con la asistencia real. Alimenta los reportes estadísticos
+// (tasa de asistencia y ocupación de espacios). El aforo se calcula contra la
+// capacidad máxima del espacio donde se realizó.
+public class EventoRealizadoVM
+{
+    public string IdEvento { get; set; } = "";
+    public string Nombre { get; set; } = "";
+    public string TipoEvento { get; set; } = "";       // TipoEvento
+    public string Facultad { get; set; } = "";
+    public string Espacio { get; set; } = "";
+    public DateOnly Fecha { get; set; }
+    public int Inscritos { get; set; }
+    public int Asistentes { get; set; }
+
+    public int TasaAsistencia => Inscritos == 0 ? 0 : (int)Math.Round(Asistentes * 100.0 / Inscritos);
+}
