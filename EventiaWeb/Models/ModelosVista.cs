@@ -43,6 +43,10 @@ public class EspacioVM
     public string Oficina { get; set; } = "";
     public string Estado { get; set; } = "";           // TipoEstadoRecurso
     public List<ItemInventarioVM> Inventario { get; set; } = new();
+    public DateOnly? FechaInicioMant { get; set; }
+    public DateOnly? FechaFinMant { get; set; }
+    public TimeOnly? HoraInicioMant { get; set; }
+    public TimeOnly? HoraFinMant { get; set; }
 }
 
 public class ItemInventarioVM
