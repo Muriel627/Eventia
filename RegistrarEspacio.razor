@@ -1,0 +1,150 @@
+@page "/espacios/registrar"
+@page "/espacios/editar/{Id:int}"
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="No encontramos este espacio" Mensaje="@($"No existe un espacio con el código {Id}.")" Volver="@Rutas.EspaciosListar" TextoVolver="Ir a espacios" />
+}
+else
+{
+    <PageTitle>@(Id.HasValue ? "Editar espacio" : "Registrar espacio") - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Espacio" : "Registrar Espacio")" Subtitle="Datos generales del espacio físico." />
+
+    <div class="card shadow-sm" style="max-width:900px">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label for="nombre" class="form-label">Nombre</label>
+                    <input id="nombre" class="form-control" value="@(espacio?.Nombre)" placeholder="Ej. Auditorio de Ciencias e Ingeniería" />
+                </div>
+                <div class="col-md-4">
+                    <label for="tipo" class="form-label">Tipo de espacio</label>
+                    <select id="tipo" class="form-select">
+                        @foreach (var t in DatosDemo.TiposEspacio)
+                        {
+                            <option selected="@(espacio?.TipoEspacio == t)">@DatosDemo.Etiqueta(t)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-8">
+                    <label for="ubicacion" class="form-label">Ubicación</label>
+                    <input id="ubicacion" class="form-control" value="@(espacio?.Ubicacion)" placeholder="Ej. Pabellón V, 2.º piso" />
+                </div>
+                <div class="col-md-4">
+                    <label for="capacidad" class="form-label">Capacidad máxima</label>
+                    <input id="capacidad" type="number" class="form-control" min="1" value="@(espacio?.CapacidadMaxima)" />
+                </div>
+                <div class="col-md-8">
+                    <label for="oficina" class="form-label">Oficina responsable</label>
+                    <select id="oficina" class="form-select">
+                        @foreach (var o in DatosDemo.Espacios.Select(x => x.Oficina).Distinct())
+                        {
+                            <option selected="@(espacio?.Oficina == o)">@o</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="estado" class="form-label">Estado</label>
+                    <select id="estado" class="form-select" @bind="estadoSeleccionado">
+                        @foreach (var s in DatosDemo.EstadosRecurso)
+                        {
+                            <option value="@s">@DatosDemo.Etiqueta(s)</option>
+                        }
+                    </select>
+                </div>
+
+                @* Campos adicionales cuando se selecciona el estado EN_MANTENIMIENTO *@
+                @if (estadoSeleccionado == "EN_MANTENIMIENTO")
+                {
+                    <div class="col-12 mt-3">
+                        <div class="p-3 bg-light border rounded-3">
+                            <div class="fw-semibold mb-1"><i class="bi bi-tools me-2"></i>Programación del bloqueo por mantenimiento</div>
+                            <p class="small text-muted mb-3">Indica el rango de fechas y horas en el que el espacio estará bloqueado.</p>
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label for="fechaInicio" class="form-label">Fecha de inicio</label>
+                                    <input id="fechaInicio" type="date" class="form-control" @bind="fechaInicio" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="fechaFin" class="form-label">Fecha de fin</label>
+                                    <input id="fechaFin" type="date" class="form-control" @bind="fechaFin" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="horaInicio" class="form-label">Hora de inicio</label>
+                                    <input id="horaInicio" type="time" class="form-control" @bind="horaInicio" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="horaFin" class="form-label">Hora de fin</label>
+                                    <input id="horaFin" type="time" class="form-control" @bind="horaFin" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (mostrarError)
+            {
+                <p class="login-error mt-3 mb-0">*La fecha y hora de fin deben ser posteriores a las de inicio*</p>
+            }
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar")</button>
+                <a href="@Rutas.EspaciosListar" class="btn btn-outline-secondary">Regresar</a>
+            </div>
+
+            @* Mensaje como en RegistrarCliente de clase (solo visual, no se guarda). *@
+            @if (!string.IsNullOrWhiteSpace(mensaje))
+            {
+                <div class="alert alert-success mt-3 mb-0" role="status">@mensaje</div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    private EspacioVM? espacio;
+    private bool noExiste;
+    private string mensaje = "";
+    private bool mostrarError;
+
+    // Estado controlado para mostrar u ocultar las fechas y horas de mantenimiento
+    private string estadoSeleccionado = "DISPONIBLE";
+    private DateOnly fechaInicio = new(2026, 11, 20);
+    private DateOnly fechaFin = new(2026, 11, 20);
+    private TimeOnly horaInicio = new(8, 0);
+    private TimeOnly horaFin = new(12, 0);
+
+    protected override void OnParametersSet()
+    {
+        espacio = Id.HasValue ? DatosDemo.BuscarEspacio(Id) : null;
+        noExiste = Id.HasValue && espacio is null;
+        estadoSeleccionado = espacio?.Estado ?? "DISPONIBLE";
+        mensaje = "";
+        mostrarError = false;
+    }
+
+    private void Guardar()
+    {
+        mostrarError = false;
+
+        if (estadoSeleccionado == "EN_MANTENIMIENTO")
+        {
+            if (fechaFin < fechaInicio || (fechaFin == fechaInicio && horaFin <= horaInicio))
+            {
+                mostrarError = true;
+                mensaje = "";
+                return;
+            }
+
+            mensaje = Id.HasValue
+                ? $"El espacio se actualizó en mantenimiento ({fechaInicio:dd/MM/yyyy} {horaInicio:HH:mm} - {fechaFin:dd/MM/yyyy} {horaFin:HH:mm})."
+                : $"El espacio se registró en mantenimiento ({fechaInicio:dd/MM/yyyy} {horaInicio:HH:mm} - {fechaFin:dd/MM/yyyy} {horaFin:HH:mm}).";
+            return;
+        }
+
+        mensaje = Id.HasValue ? "El espacio se actualizó correctamente." : "El espacio se registró correctamente.";
+    }
+}
