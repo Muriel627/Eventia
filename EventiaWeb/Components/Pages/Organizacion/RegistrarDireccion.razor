@@ -1,0 +1,62 @@
+@page "/direcciones/registrar"
+@page "/direcciones/nueva"
+@page "/direcciones/editar/{Id:int}"
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="No encontramos esta dirección" Mensaje="@($"No existe una dirección con el código {Id}.")" Volver="@Rutas.DireccionesListar" TextoVolver="Ir a direcciones" />
+}
+else
+{
+    <PageTitle>@(Id.HasValue ? "Editar dirección" : "Registrar dirección") - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Dirección" : "Registrar Dirección")" Subtitle="Datos generales de la dirección universitaria." />
+
+    <div class="card shadow-sm" style="max-width:900px">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label for="nombre" class="form-label">Nombre</label>
+                    <input id="nombre" class="form-control" value="@(direccion?.Nombre)" maxlength="100" placeholder="Ej. Dirección de Infraestructura" />
+                </div>
+                <div class="col-md-4">
+                    <label for="estado" class="form-label">Estado</label>
+                    <select id="estado" class="form-select">
+                        @foreach (var s in DatosOrganizacion.Estados)
+                        {
+                            <option value="@s" selected="@((direccion?.Estado ?? "ACTIVO") == s)">@DatosDemo.Etiqueta(s)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar")</button>
+                <a href="@Rutas.DireccionesListar" class="btn btn-outline-secondary">Regresar</a>
+            </div>
+
+            @* Mensaje como en RegistrarCliente de clase (solo visual, no se guarda). *@
+            @if (!string.IsNullOrWhiteSpace(mensaje))
+            {
+                <div class="alert alert-success mt-3 mb-0" role="status">@mensaje</div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    private DireccionVM? direccion;
+    private bool noExiste;
+    private string mensaje = "";
+
+    protected override void OnParametersSet()
+    {
+        direccion = Id.HasValue ? DatosOrganizacion.BuscarDireccion(Id) : null;
+        noExiste = Id.HasValue && direccion is null;
+        mensaje = "";
+    }
+
+    private void Guardar() =>
+        mensaje = Id.HasValue ? "La dirección se actualizó correctamente." : "La dirección se registró correctamente.";
+}

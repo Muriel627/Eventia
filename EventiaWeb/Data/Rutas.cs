@@ -48,6 +48,15 @@ public static class Rutas
     public const string UsuarioRegistrar = "usuarios/registrar";
     public static string UsuarioEditar(int id) => $"usuarios/editar/{id}";
 
+    // Estructura organizativa (direcciones y oficinas)
+    public const string DireccionesListar = "direcciones/listar";
+    public const string DireccionRegistrar = "direcciones/registrar";
+    public static string DireccionEditar(int id) => $"direcciones/editar/{id}";
+    public const string OficinasListar = "oficinas/listar";
+    public const string OficinaRegistrar = "oficinas/registrar";
+    public static string OficinaEditar(int id) => $"oficinas/editar/{id}";
+    public static string OficinasDeDireccion(int idDireccion) => $"oficinas/listar?direccion={idDireccion}";
+
     // Notificaciones
     public const string NotificacionesListar = "notificaciones/listar";
 }

@@ -1,0 +1,93 @@
+@page "/oficinas/registrar"
+@page "/oficinas/nueva"
+@page "/oficinas/editar/{Id:int}"
+
+@if (noExiste)
+{
+    <NoEncontrado Titulo="No encontramos esta oficina" Mensaje="@($"No existe una oficina con el código {Id}.")" Volver="@Rutas.OficinasListar" TextoVolver="Ir a oficinas" />
+}
+else
+{
+    <PageTitle>@(Id.HasValue ? "Editar oficina" : "Registrar oficina") - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Oficina" : "Registrar Oficina")" Subtitle="Datos de contacto, dirección a la que pertenece y administrador encargado." />
+
+    <div class="card shadow-sm" style="max-width:900px">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label for="nombre" class="form-label">Nombre</label>
+                    <input id="nombre" class="form-control" value="@(oficina?.Nombre)" maxlength="100" placeholder="Ej. Oficina de Infraestructura FCI" />
+                </div>
+                <div class="col-md-4">
+                    <label for="anexo" class="form-label">Anexo telefónico</label>
+                    <input id="anexo" class="form-control" value="@(oficina?.TelefonoAnexo)" maxlength="10" placeholder="Ej. 4510" />
+                </div>
+                <div class="col-md-6">
+                    <label for="correo" class="form-label">Correo electrónico</label>
+                    <input id="correo" type="email" class="form-control" value="@(oficina?.CorreoElectronico)" placeholder="Ej. oficina@pucp.edu.pe" />
+                </div>
+                <div class="col-md-6">
+                    <label for="web" class="form-label">Sitio web <span class="text-muted small">(opcional)</span></label>
+                    <input id="web" type="url" class="form-control" value="@(oficina?.SitioWebUrl)" placeholder="https://" />
+                </div>
+                <div class="col-md-6">
+                    <label for="direccion" class="form-label">Dirección (padre)</label>
+                    <select id="direccion" class="form-select">
+                        <option value="" selected="@(oficina is null)">Seleccione una dirección</option>
+                        @foreach (var d in DatosOrganizacion.Direcciones.Where(x => x.Estado == "ACTIVO" || x.IdDireccion == oficina?.IdDireccion))
+                        {
+                            <option value="@d.IdDireccion" selected="@(oficina?.IdDireccion == d.IdDireccion)">@d.Nombre</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="administrador" class="form-label">Administrador asignado</label>
+                    <select id="administrador" class="form-select">
+                        <option value="" selected="@(oficina?.IdAdministrador is null)">Sin asignar</option>
+                        @foreach (var a in DatosOrganizacion.Administradores)
+                        {
+                            <option value="@a.IdAdministrador" selected="@(oficina?.IdAdministrador == a.IdAdministrador)">@a.NombreCompleto - @a.Cargo</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="estado" class="form-label">Estado</label>
+                    <select id="estado" class="form-select">
+                        @foreach (var s in DatosOrganizacion.Estados)
+                        {
+                            <option value="@s" selected="@((oficina?.Estado ?? "ACTIVO") == s)">@DatosDemo.Etiqueta(s)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar")</button>
+                <a href="@Rutas.OficinasListar" class="btn btn-outline-secondary">Regresar</a>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(mensaje))
+            {
+                <div class="alert alert-success mt-3 mb-0" role="status">@mensaje</div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    private OficinaVM? oficina;
+    private bool noExiste;
+    private string mensaje = "";
+
+    protected override void OnParametersSet()
+    {
+        oficina = Id.HasValue ? DatosOrganizacion.BuscarOficina(Id) : null;
+        noExiste = Id.HasValue && oficina is null;
+        mensaje = "";
+    }
+
+    private void Guardar() =>
+        mensaje = Id.HasValue ? "La oficina se actualizó correctamente." : "La oficina se registró correctamente.";
+}
