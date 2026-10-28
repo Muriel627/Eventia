@@ -29,16 +29,28 @@ public static class DatosDemo
     };
     public static readonly string[] Roles = { "Asistente", "Organizador", "Autoridad", "Administrador" };
 
-    // Cuentas de demostración: una persona por rol.
-    public static readonly List<PersonaDemo> Personas = new()
+    // Cuentas PUCP de demostración: lo que "respondería" la API de la universidad para cada usuario.
+    // Los roles NO vienen de la API: se calculan en Services/ReglasRoles.cs a partir del cargo.
+    public static readonly List<CuentaPucp> Cuentas = new()
     {
-        new("Asistente", "Astrid Carolina Serna Garrampie", "Astrid Serna", "20210958", "a.serna@pucp.edu.pe", "ESTUDIANTE", "bi-person", "Explora eventos e inscríbete", Femenino: true),
-        new("Organizador", "Luciana Muriel Pastor Fortún", "Luciana Pastor", "20220401", "l.pastor@pucp.edu.pe", "AGRUPACION_ESTUDIANTIL", "bi-megaphone", "Reserva espacios y publica eventos", "Círculo de IA PUCP", Femenino: true),
-        new("Autoridad", "Antonio Valentino Ramírez Guzmán", "Valentino Ramírez", "20212601", "a.ramirez@pucp.edu.pe", "AUTORIDADES_UNIDAD_ACADEMICA", "bi-patch-check", "Da el visto bueno a los eventos"),
-        new("Administrador", "Jorge Luis Paredes Salas", "Jorge Paredes", "20050123", "jparedes@pucp.edu.pe", "CARGOS_ADMINISTRATIVOS", "bi-gear", "Gestiona espacios, aprobaciones y usuarios"),
+        new("20210958", "a.serna@pucp.edu.pe", "Astrid Carolina Serna Garrampie", "Astrid Serna",
+            "PERSONA", "Alumna de pregrado", "ESTUDIANTE", Femenino: true),
+        new("20220401", "l.pastor@pucp.edu.pe", "Luciana Muriel Pastor Fortún", "Luciana Pastor",
+            "PERSONA", "Alumna de pregrado", "ESTUDIANTE", Femenino: true),
+        new("", "circulo.ia@pucp.edu.pe", "Círculo de IA PUCP", "Círculo de IA",
+            "ORGANIZACION_ESTUDIANTIL", "Organización estudiantil", "AGRUPACION_ESTUDIANTIL", "Círculo de IA PUCP"),
+        new("20212601", "a.ramirez@pucp.edu.pe", "Antonio Valentino Ramírez Guzmán", "Valentino Ramírez",
+            "PERSONA", "Director de estudios de Derecho", "AUTORIDADES_UNIDAD_ACADEMICA", "Facultad de Derecho"),
+        new("20050123", "jparedes@pucp.edu.pe", "Jorge Luis Paredes Salas", "Jorge Paredes",
+            "PERSONA", "Jefe de oficina", "CARGOS_ADMINISTRATIVOS", "Oficina de Gestión de Espacios",
+            AdministraOficina: true, Oficina: "Oficina de Gestión de Espacios"),
+        new("19980077", "r.quispe@pucp.edu.pe", "Rosa Elena Quispe Valdivia", "Rosa Quispe",
+            "PERSONA", "Rectora", "ALTAS_AUTORIDADES", "Rectorado", Femenino: true,
+            AdministraOficina: true, Oficina: "Rectorado"),
     };
 
-    public static PersonaDemo Persona(string rol) => Personas.First(p => p.Rol == rol);
+    // Cuenta con la que arranca la sesión si se abre una URL directamente (sin pasar por el login).
+    public static CuentaPucp CuentaInicial => Cuentas[0];
 
     // Tipos de usuario de la pantalla inicial (cada uno con su color).
     public static readonly List<TemaRol> Temas = new()

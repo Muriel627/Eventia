@@ -33,20 +33,17 @@
                         <div class="dropdown-menu dropdown-menu-end show menu-usuario shadow-sm">
                             <div class="px-3 pt-2 pb-1">
                                 <div class="fw-semibold small">@Sesion.Nombre</div>
-                                <div class="text-muted" style="font-size:.75rem">@Sesion.Codigo · @DatosDemo.Etiqueta(Sesion.Categoria)</div>
+                                <div class="text-muted" style="font-size:.75rem">@Sesion.Identificador · @Sesion.Cargo</div>
                             </div>
                             <div class="dropdown-divider"></div>
-                            <h6 class="dropdown-header">Cambiar de cuenta (demo)</h6>
-                            @foreach (var p in DatosDemo.Personas)
+                            <h6 class="dropdown-header">Cambiar de rol</h6>
+                            @foreach (var r in Sesion.RolesDisponibles)
                             {
-                                var persona = p;
-                                var actual = persona.Codigo == Sesion.Codigo;
-                                <button class="dropdown-item @(actual ? "cuenta-actual" : "")" @onclick="() => CambiarCuenta(persona)">
-                                    <i class="bi @DatosDemo.Tema(persona.Rol).Icono"></i>
-                                    <span class="flex-grow-1 lh-sm">
-                                        <span class="d-block small">@persona.NombreCorto</span>
-                                        <span class="d-block text-muted" style="font-size:.72rem">@persona.Rol</span>
-                                    </span>
+                                var rol = r;
+                                var actual = rol == Sesion.Rol;
+                                <button class="dropdown-item @(actual ? "cuenta-actual" : "")" @onclick="() => CambiarRol(rol)">
+                                    <i class="bi @DatosDemo.Tema(rol).Icono"></i>
+                                    <span class="flex-grow-1 small">@DatosDemo.Tema(rol).Titulo</span>
                                     @if (actual)
                                     {
                                         <i class="bi bi-check2"></i>
@@ -54,7 +51,7 @@
                                 </button>
                             }
                             <div class="dropdown-divider"></div>
-                            <a class="dropdown-item text-danger" href="@Rutas.SeleccionUsuario" @onclick="() => menuUsuario = false">
+                            <a class="dropdown-item text-danger" href="@Rutas.IniciarSesion" @onclick="() => menuUsuario = false">
                                 <i class="bi bi-box-arrow-right"></i>Cerrar sesión
                             </a>
                         </div>
@@ -81,7 +78,7 @@
 
 @code {
     private bool menuUsuario;
-    private string ClaveSesion => $"{Sesion.Codigo}-{Sesion.Rol}";
+    private string ClaveSesion => $"{Sesion.Identificador}-{Sesion.Rol}";
 
     // Qué roles pueden abrir cada grupo de pantallas (gana la primera regla que coincide).
     // Es solo para la navegación de la demo; en la integración también lo validará el backend.
@@ -121,12 +118,11 @@
         }
     }
 
-    // Solo demo: entra con otra cuenta y vuelve al inicio.
-    private void CambiarCuenta(PersonaDemo persona)
+    // Cambia a otro de los roles de la misma cuenta y vuelve al inicio.
+    private void CambiarRol(string rol)
     {
         menuUsuario = false;
-        Sesion.IniciarComo(persona.Rol);
-        Nav.NavigateTo(Rutas.Inicio);
+        if (Sesion.ElegirRol(rol)) Nav.NavigateTo(Rutas.Inicio);
     }
 
     protected override void OnInitialized()
