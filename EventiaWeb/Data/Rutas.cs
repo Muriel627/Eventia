@@ -8,9 +8,9 @@ namespace EventiaWeb.Data;
 // =====================================================================
 public static class Rutas
 {
-    // Acceso
-    public const string SeleccionUsuario = "";
-    public static string Login(string rol) => $"login/{rol.ToLowerInvariant()}";
+    // Acceso: login general -> selección de rol -> inicio
+    public const string IniciarSesion = "";
+    public const string SeleccionRol = "roles";
     public const string Inicio = "inicio";
 
     // Eventos

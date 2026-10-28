@@ -119,10 +119,17 @@ public class PonenteVM
     public string Biografia { get; set; } = "";
 }
 
-// Persona de demostración usada por el login visual (Lab 9).
-public record PersonaDemo(string Rol, string Nombre, string NombreCorto, string Codigo,
-                          string Correo, string Categoria, string Icono, string Descripcion,
-                          string Organizacion = "", bool Femenino = false);
+// Cuenta institucional PUCP tal como la devolvería la API de autenticación (simulada en el Lab 9).
+// TipoCuenta: "PERSONA" o "ORGANIZACION_ESTUDIANTIL" (las agrupaciones tienen su propio correo @pucp.edu.pe).
+// Cargo: texto que devuelve la API ("Alumna de pregrado", "Rector"...). Categoria: su equivalente en Eventia.
+// AdministraOficina: dato de la BD de Eventia (no de la API): la persona está asignada a una oficina.
+public record CuentaPucp(string Codigo, string Correo, string Nombre, string NombreCorto,
+                         string TipoCuenta, string Cargo, string Categoria,
+                         string Organizacion = "", bool Femenino = false,
+                         bool AdministraOficina = false, string Oficina = "")
+{
+    public bool EsOrganizacion => TipoCuenta == "ORGANIZACION_ESTUDIANTIL";
+}
 
 // Apariencia de cada rol (color, ícono y textos), como los tipos de usuario de PazCitas.
 public record TemaRol(string Rol, string Clase, string Icono, string Titulo, string Descripcion,
