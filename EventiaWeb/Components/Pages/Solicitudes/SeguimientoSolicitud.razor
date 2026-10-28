@@ -64,6 +64,18 @@ else
                         <a href="@Rutas.EventoReprogramar(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-calendar2-week me-2"></i>Reprogramar</a>
                     }
                     <a href="@Rutas.SolicitudComprobante(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-envelope me-2"></i>Ver correo de confirmación</a>
+                    @{
+                        var rec = DatosDemo.BuscarActaRecepcionPorEvento(evento.IdEvento);
+                        var sal = DatosDemo.BuscarActaSalidaPorEvento(evento.IdEvento);
+                    }
+                    @if (rec is not null)
+                    {
+                        <a href="@Rutas.ActaVer(rec.IdActa)" class="btn btn-outline-primary text-start"><i class="bi bi-box-arrow-in-right me-2"></i>Ver Acta de Entrada (@rec.IdActa)</a>
+                    }
+                    @if (sal is not null)
+                    {
+                        <a href="@Rutas.ActaVer(sal.IdActa)" class="btn btn-outline-success text-start"><i class="bi bi-box-arrow-right me-2"></i>Ver Acta de Salida (@sal.IdActa)</a>
+                    }
                     <a href="@Volver" class="btn btn-outline-secondary text-start"><i class="bi bi-arrow-left me-2"></i>Regresar</a>
                 </div>
             </div>

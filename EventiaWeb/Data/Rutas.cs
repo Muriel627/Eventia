@@ -59,4 +59,12 @@ public static class Rutas
 
     // Notificaciones
     public const string NotificacionesListar = "notificaciones/listar";
+
+    // Actas de Entrada (Recepción) y Salida (Devolución) de Espacios
+    public const string ActasListar = "actas/listar";
+    public const string MisActasOrganizador = "organizador/mis-actas";
+    public static string ActaRecepcionRegistrar(string idEvento) => $"actas/recepcion/registrar/{idEvento}";
+    public static string ActaSalidaRegistrar(string idEvento) => $"actas/salida/registrar/{idEvento}";
+    public static string ActaVer(string idActa) => $"actas/ver/{idActa}";
 }
+

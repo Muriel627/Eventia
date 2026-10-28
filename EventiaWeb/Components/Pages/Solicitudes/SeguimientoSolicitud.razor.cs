@@ -71,8 +71,40 @@ public partial class SeguimientoSolicitud
             publicado ? "Visible para la comunidad PUCP" : "Pendiente",
             publicado ? "hecho" : "pendiente", nota));
 
+        // 5. Entrega física del espacio (Acta de Recepción)
+        var rec = DatosDemo.BuscarActaRecepcionPorEvento(evento.IdEvento);
+        if (rec is not null)
+        {
+            lista.Add(new Etapa("Acta de Entrega (Recepción)",
+                $"{Fecha(rec.FechaHoraRegistro)} · Espacio entregado ({rec.EstadoEspacio}) · Acta {rec.IdActa}",
+                "hecho"));
+        }
+        else if (publicado)
+        {
+            lista.Add(new Etapa("Acta de Entrega (Recepción)",
+                "Se verificará el inventario e instalaciones antes de iniciar la actividad",
+                "en-curso"));
+        }
+
+        // 6. Devolución del espacio (Acta de Salida)
+        var sal = DatosDemo.BuscarActaSalidaPorEvento(evento.IdEvento);
+        if (sal is not null)
+        {
+            lista.Add(new Etapa("Acta de Devolución (Salida)",
+                $"{Fecha(sal.FechaHoraRegistro)} · Puntaje: {sal.Puntaje}/5 · Visto Bueno: {(sal.Vistado ? "Concedido" : "Suspendido")}",
+                sal.Vistado ? "hecho" : "rechazado",
+                sal.HuboDanios ? $"Incidencias reportadas: {sal.DetalleDanios}" : "Recinto devuelto conforme sin daños."));
+        }
+        else if (rec is not null)
+        {
+            lista.Add(new Etapa("Acta de Devolución (Salida)",
+                "Se registrará al concluir el evento con la inspección final y calificación",
+                "en-curso"));
+        }
+
         return lista;
     }
+
 
     private static string IconoEtapa(string estado) => estado switch
     {

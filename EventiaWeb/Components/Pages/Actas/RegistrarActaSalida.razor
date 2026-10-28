@@ -1,0 +1,365 @@
+@page "/actas/salida/registrar/{IdEvento}"
+@inject SesionUsuario Sesion
+@inject NavigationManager Nav
+
+@if (evento is null)
+{
+    <NoEncontrado Titulo="Evento no encontrado" Mensaje="@($"No existe un evento con el código {IdEvento}.")" Volver="@Rutas.ActasListar" />
+}
+else
+{
+    <PageTitle>Registrar Acta de Devolución - Eventia</PageTitle>
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="@Rutas.ActasListar">Actas</a></li>
+            <li class="breadcrumb-item active">Registrar Devolución (Salida)</li>
+        </ol>
+    </nav>
+
+    <PageHeader Eyebrow="Acta de Salida" 
+                Title="Devolución y Cierre de Espacio Físico" 
+                Subtitle="@($"{evento.Espacio} · Evento: {evento.Nombre} ({evento.IdEvento})")" />
+
+    @if (guardadoExitoso)
+    {
+        <div class="alert alert-success d-flex align-items-center shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle-fill fs-3 me-3 text-success"></i>
+            <div class="flex-grow-1">
+                <h5 class="alert-heading mb-1 fw-bold">¡Acta de Salida Registrada con Éxito!</h5>
+                <p class="mb-2">
+                    El acta <strong>@modelo.IdActa</strong> ha sido registrada. 
+                    Puntaje otorgado: <strong>@modelo.Puntaje/5</strong>.
+                    Visto bueno: <strong>@(modelo.Vistado ? "Concedido (Organizador habilitado)" : "Suspendido por incidencias")</strong>.
+                </p>
+                <div>
+                    <a href="@Rutas.ActaVer(modelo.IdActa)" class="btn btn-sm btn-success me-2">
+                        <i class="bi bi-file-earmark-text me-1"></i>Ver Constancia Oficial
+                    </a>
+                    <a href="@Rutas.ActasListar" class="btn btn-sm btn-outline-success">
+                        Volver a la lista de actas
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+
+    @* Alerta si no hubo acta de recepción previa *@
+    @if (actaRecepcion is null)
+    {
+        <div class="alert alert-warning py-2 mb-3 small d-flex align-items-center">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <div>No se encontró un acta de entrada formal registrada previamente para este evento. Se generará la salida de forma directa.</div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-light border py-2 mb-3 small d-flex justify-content-between align-items-center">
+            <div>
+                <i class="bi bi-link-45deg text-primary me-1"></i>
+                Vinculada con Acta de Entrada: <strong>@actaRecepcion.IdActa</strong> (@actaRecepcion.FechaHoraRegistro.ToString("dd/MM/yyyy HH:mm"))
+                <span class="badge @(actaRecepcion.EstadoEspacio == "BUENO" ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis") ms-2">
+                    Entregado: @actaRecepcion.EstadoEspacio
+                </span>
+            </div>
+            <a href="@Rutas.ActaVer(actaRecepcion.IdActa)" target="_blank" class="btn btn-xs btn-outline-primary">
+                Ver Acta de Entrada <i class="bi bi-box-arrow-up-right ms-1"></i>
+            </a>
+        </div>
+    }
+
+    <div class="row g-4">
+        @* Formulario Principal *@
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0 fw-bold text-success">
+                        <i class="bi bi-clipboard2-check me-2"></i>Evaluación y Devolución Final del Espacio
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form @onsubmit="GuardarActa">
+                        @* Datos Básicos *@
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Código del Acta</label>
+                                <input type="text" class="form-control font-monospace" value="@modelo.IdActa" readonly />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Fecha y Hora de Cierre</label>
+                                <input type="datetime-local" class="form-control" @bind="fechaHoraInput" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Estado Final del Espacio</label>
+                                <select class="form-select" @bind="modelo.EstadoEspacio">
+                                    <option value="BUENO">Bueno (Limpio y ordenado)</option>
+                                    <option value="REGULAR">Regular (Faltó limpieza o acomodar)</option>
+                                    <option value="MALO">Malo (Daños o suciedad evidente)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        @* Responsables *@
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Recibe (Administración / Intendencia)</label>
+                                <input type="text" class="form-control" @bind="modelo.ResponsableRecepcion" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Entrega (Organizador / Representante)</label>
+                                <input type="text" class="form-control" @bind="modelo.ResponsableEntrega" required />
+                            </div>
+                        </div>
+
+                        @* Estado del equipamiento final *@
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Estado del Equipamiento Audiovisual e Informático</label>
+                            <input type="text" class="form-control" placeholder="Ej. Proyector apagado, cables enrollados, micrófonos completos..." @bind="modelo.EstadoEquipamientoFinal" required />
+                        </div>
+
+                        <hr class="my-4" />
+
+                        @* Control de Daños *@
+                        <div class="mb-4 p-3 rounded @(modelo.HuboDanios ? "bg-danger-subtle border border-danger-subtle" : "bg-light border")">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="checkDanios" @bind="modelo.HuboDanios">
+                                <label class="form-check-label fw-bold @(modelo.HuboDanios ? "text-danger" : "")" for="checkDanios">
+                                    ¿Se detectaron daños, roturas, pérdidas o incidencias en el espacio?
+                                </label>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                Si se activa, debe detallarse obligatoriamente la naturaleza del daño y su impacto en el mobiliario o infraestructura.
+                            </div>
+
+                            @if (modelo.HuboDanios)
+                            {
+                                <div class="mt-3">
+                                    <label for="detalleDanios" class="form-label fw-bold text-danger">Detalle de Daños / Pérdidas (Obligatorio)</label>
+                                    <textarea id="detalleDanios" class="form-control border-danger" rows="3" 
+                                              placeholder="Ejemplo: Cable HDMI roto en la conexión, 2 sillas rayadas con plumón indeleble, control de proyector faltante..." 
+                                              @bind="modelo.DetalleDanios" required></textarea>
+                                </div>
+                            }
+                        </div>
+
+                        @* Calificación y Visto Bueno *@
+                        <div class="card bg-light border-0 mb-4">
+                            <div class="card-body">
+                                <h6 class="fw-bold mb-3">Evaluación del Organizador (Impacto en Reputación)</h6>
+                                
+                                <div class="row g-3 align-items-center mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold d-block">
+                                            Calificación de 0 a 5 estrellas: <strong class="fs-5 text-primary ms-1">@modelo.Puntaje / 5</strong>
+                                        </label>
+                                        <div class="btn-group" role="group">
+                                            @for (int p = 1; p <= 5; p++)
+                                            {
+                                                var val = p;
+                                                <button type="button" class="btn btn-sm @(modelo.Puntaje >= val ? "btn-warning text-dark" : "btn-outline-secondary")" @onclick="() => modelo.Puntaje = val">
+                                                    <i class="bi bi-star-fill"></i> @val
+                                                </button>
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="checkVistado" @bind="modelo.Vistado">
+                                            <label class="form-check-label fw-bold" for="checkVistado">
+                                                Conceder Visto Bueno (`vistado`)
+                                            </label>
+                                        </div>
+                                        <div class="small @(modelo.Vistado ? "text-success" : "text-danger fw-semibold") mt-1">
+                                            @(modelo.Vistado 
+                                                ? "✓ Habilitado para continuar reservando espacios en la universidad." 
+                                                : "✕ Suspende la oportunidad del organizador para nuevas reservas.")
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @* Checklist de Inventario Físico Devuelto *@
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Verificación de Inventario Físico a la Salida</label>
+                            @if (modelo.Inventario.Count == 0)
+                            {
+                                <div class="alert alert-secondary small py-2">No hay inventario específico que verificar para este espacio.</div>
+                            }
+                            else
+                            {
+                                <div class="table-responsive border rounded">
+                                    <table class="table table-sm align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Ítem</th>
+                                                <th style="width: 100px;">Inicial</th>
+                                                <th style="width: 130px;">Devuelto</th>
+                                                <th style="width: 150px;">Estado</th>
+                                                <th>Observación</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var it in modelo.Inventario)
+                                            {
+                                                var conFaltante = it.CantidadVerificada < it.CantidadEsperada;
+                                                <tr class="@(conFaltante ? "table-danger" : "")">
+                                                    <td class="fw-semibold">@it.Nombre</td>
+                                                    <td><span class="badge bg-light text-dark border">@it.CantidadEsperada</span></td>
+                                                    <td>
+                                                        <input type="number" class="form-control form-control-sm" min="0" @bind="it.CantidadVerificada" />
+                                                    </td>
+                                                    <td>
+                                                        <select class="form-select form-select-sm" @bind="it.Estado">
+                                                            <option value="DISPONIBLE">Operativo</option>
+                                                            <option value="DANIADO">Dañado</option>
+                                                            <option value="EN_MANTENIMIENTO">En revisión</option>
+                                                        </select>
+                                                    </td>
+                                                    <td>
+                                                        <input type="text" class="form-control form-control-sm" placeholder="Opcional..." @bind="it.Observacion" />
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a href="@Rutas.ActasListar" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-success px-4" disabled="@guardadoExitoso">
+                                <i class="bi bi-check-lg me-1"></i>Cerrar y Firmar Acta de Salida
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        @* Tarjeta lateral de resumen *@
+        <div class="col-lg-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light py-2">
+                    <span class="fw-bold small text-muted text-uppercase">Datos del Evento</span>
+                </div>
+                <div class="card-body">
+                    <h6 class="fw-bold text-success mb-1">@evento.Nombre</h6>
+                    <div class="small text-muted mb-3">@evento.Facultad</div>
+
+                    <ul class="list-unstyled small mb-3">
+                        <li class="mb-2"><i class="bi bi-door-open me-2 text-success"></i><strong>Espacio:</strong> @evento.Espacio</li>
+                        <li class="mb-2"><i class="bi bi-geo-alt me-2 text-success"></i><strong>Ubicación:</strong> @evento.Ubicacion</li>
+                        <li class="mb-2"><i class="bi bi-calendar-event me-2 text-success"></i><strong>Fecha:</strong> @evento.Fecha.ToString("dd/MM/yyyy")</li>
+                        <li class="mb-2"><i class="bi bi-clock me-2 text-success"></i><strong>Horario:</strong> @evento.Horario</li>
+                        <li class="mb-2"><i class="bi bi-people me-2 text-success"></i><strong>Asistentes:</strong> @evento.CantidadInscritos inscritos</li>
+                        <li class="mb-2"><i class="bi bi-megaphone me-2 text-success"></i><strong>Organizador:</strong> @evento.Organizador</li>
+                    </ul>
+
+                    <div class="p-3 bg-light rounded small border">
+                        <div class="fw-bold mb-1"><i class="bi bi-shield-shaded text-primary me-1"></i>Regla de Negocio Eventia</div>
+                        Si el organizador incurre en daños no subsanados o no recibe el visto bueno (`vistado`), el sistema recalculará su rating promedio y suspenderá su capacidad de reservar nuevos espacios según las políticas de intendencia PUCP.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string IdEvento { get; set; } = "";
+
+    private EventoVM? evento;
+    private ActaRecepcionVM? actaRecepcion;
+    private ActaSalidaVM modelo = new();
+    private DateTime fechaHoraInput = DateTime.Now;
+    private bool guardadoExitoso;
+
+    protected override void OnParametersSet()
+    {
+        evento = DatosDemo.BuscarEvento(IdEvento);
+        if (evento is not null)
+        {
+            actaRecepcion = DatosDemo.BuscarActaRecepcionPorEvento(IdEvento);
+
+            var existente = DatosDemo.BuscarActaSalidaPorEvento(IdEvento);
+            if (existente is not null)
+            {
+                modelo = existente;
+                fechaHoraInput = existente.FechaHoraRegistro;
+                guardadoExitoso = true;
+            }
+            else
+            {
+                modelo = new ActaSalidaVM
+                {
+                    IdActa = $"SAL-{evento.IdEvento}",
+                    IdActaRecepcion = actaRecepcion?.IdActa ?? $"REC-{evento.IdEvento}",
+                    IdEvento = evento.IdEvento,
+                    Evento = evento.Nombre,
+                    Espacio = evento.Espacio,
+                    Ubicacion = evento.Ubicacion,
+                    Organizador = evento.Organizador,
+                    ResponsableRecepcion = $"{Sesion.Persona.Nombre} ({Sesion.Rol})",
+                    ResponsableEntrega = evento.Organizador,
+                    FechaHoraRegistro = DateTime.Now,
+                    EstadoEspacio = "BUENO",
+                    EstadoEquipamientoFinal = "Mobiliario devuelto en orden y equipos audiovisuales operativos.",
+                    HuboDanios = false,
+                    DetalleDanios = "",
+                    Puntaje = 5,
+                    Vistado = true
+                };
+
+                // Clonar inventario inicial del acta de recepción si existe, o del espacio
+                if (actaRecepcion is not null && actaRecepcion.Inventario.Count > 0)
+                {
+                    modelo.Inventario = actaRecepcion.Inventario.Select(i => new ItemActaInventarioVM
+                    {
+                        IdItem = i.IdItem,
+                        Nombre = i.Nombre,
+                        CantidadEsperada = i.CantidadEsperada,
+                        CantidadVerificada = i.CantidadVerificada,
+                        Estado = i.Estado,
+                        Observacion = i.Observacion
+                    }).ToList();
+                }
+                else
+                {
+                    var esp = DatosDemo.Espacios.FirstOrDefault(e => e.Nombre == evento.Espacio);
+                    if (esp is not null)
+                    {
+                        modelo.Inventario = esp.Inventario.Select(i => new ItemActaInventarioVM
+                        {
+                            IdItem = i.IdItem,
+                            Nombre = i.Nombre,
+                            CantidadEsperada = i.Cantidad,
+                            CantidadVerificada = i.Cantidad,
+                            Estado = i.Estado
+                        }).ToList();
+                    }
+                }
+            }
+        }
+    }
+
+    private void GuardarActa()
+    {
+        modelo.FechaHoraRegistro = fechaHoraInput;
+        // Si no hubo daños, limpiar detalle
+        if (!modelo.HuboDanios)
+        {
+            modelo.DetalleDanios = "";
+        }
+        else if (string.IsNullOrWhiteSpace(modelo.DetalleDanios))
+        {
+            modelo.DetalleDanios = "Se registraron daños durante la inspección física.";
+        }
+
+        DatosDemo.GuardarActaSalida(modelo);
+        guardadoExitoso = true;
+    }
+}

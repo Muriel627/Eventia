@@ -1,0 +1,261 @@
+@page "/actas/recepcion/registrar/{IdEvento}"
+@inject SesionUsuario Sesion
+@inject NavigationManager Nav
+
+@if (evento is null)
+{
+    <NoEncontrado Titulo="Evento no encontrado" Mensaje="@($"No existe un evento con el código {IdEvento}.")" Volver="@Rutas.ActasListar" />
+}
+else
+{
+    <PageTitle>Registrar Acta de Entrega - Eventia</PageTitle>
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="@Rutas.ActasListar">Actas</a></li>
+            <li class="breadcrumb-item active">Registrar Entrega (Recepción)</li>
+        </ol>
+    </nav>
+
+    <PageHeader Eyebrow="Acta de Entrada" 
+                Title="Entrega y Recepción de Espacio Físico" 
+                Subtitle="@($"{evento.Espacio} · Evento: {evento.Nombre} ({evento.IdEvento})")" />
+
+    @if (guardadoExitoso)
+    {
+        <div class="alert alert-success d-flex align-items-center shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle-fill fs-3 me-3 text-success"></i>
+            <div class="flex-grow-1">
+                <h5 class="alert-heading mb-1 fw-bold">¡Acta de Recepción Registrada con Éxito!</h5>
+                <p class="mb-2">El acta <strong>@modelo.IdActa</strong> ha sido generada formalmente. El espacio queda bajo la responsabilidad del organizador hasta la entrega final.</p>
+                <div>
+                    <a href="@Rutas.ActaVer(modelo.IdActa)" class="btn btn-sm btn-success me-2">
+                        <i class="bi bi-file-earmark-text me-1"></i>Ver Constancia Oficial
+                    </a>
+                    <a href="@Rutas.ActasListar" class="btn btn-sm btn-outline-success">
+                        Volver a la lista de actas
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="row g-4">
+        @* Formulario Principal *@
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0 fw-bold text-primary">
+                        <i class="bi bi-clipboard2-check me-2"></i>Formulario de Constatación Inicial
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form @onsubmit="GuardarActa">
+                        @* Datos Básicos *@
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Código del Acta</label>
+                                <input type="text" class="form-control font-monospace" value="@modelo.IdActa" readonly />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Fecha y Hora de Entrega</label>
+                                <input type="datetime-local" class="form-control" @bind="fechaHoraInput" required />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Estado del Espacio</label>
+                                <select class="form-select" @bind="modelo.EstadoEspacio">
+                                    <option value="BUENO">Bueno (Óptimas condiciones)</option>
+                                    <option value="REGULAR">Regular (Detalles menores de pintura o uso)</option>
+                                    <option value="MALO">Malo (Requiere atención)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        @* Responsables *@
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Entrega (Administración / Intendencia)</label>
+                                <input type="text" class="form-control" @bind="modelo.ResponsableEntrega" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Recibe (Organizador / Representante)</label>
+                                <input type="text" class="form-control" @bind="modelo.ResponsableRecepcion" required />
+                            </div>
+                        </div>
+
+                        <hr class="my-3" />
+
+                        @* Checklist de Mobiliario y Servicios *@
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Verificación de Condiciones Generales</label>
+                            <div class="form-check form-switch p-2 bg-light rounded border mb-2">
+                                <input class="form-check-input ms-0 me-3" type="checkbox" id="checkMobiliario" @bind="modelo.MobiliarioCompleto">
+                                <label class="form-check-label fw-semibold" for="checkMobiliario">
+                                    Mobiliario, llaves y equipamiento completo y sin faltantes
+                                </label>
+                                <div class="small text-muted ms-5">Confirma que la cantidad de butacas, mesas y conexiones corresponden a la capacidad asignada.</div>
+                            </div>
+                        </div>
+
+                        @* Checklist de Inventario Físico *@
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Checklist de Equipos e Inventario Asignado</label>
+                            @if (modelo.Inventario.Count == 0)
+                            {
+                                <div class="alert alert-secondary small py-2">Este espacio no tiene ítems de inventario inventariados registrados.</div>
+                            }
+                            else
+                            {
+                                <div class="table-responsive border rounded">
+                                    <table class="table table-sm align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Ítem / Equipo</th>
+                                                <th style="width: 120px;">Esperado</th>
+                                                <th style="width: 140px;">Entregado</th>
+                                                <th style="width: 160px;">Estado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var it in modelo.Inventario)
+                                            {
+                                                <tr>
+                                                    <td>
+                                                        <div class="fw-semibold">@it.Nombre</div>
+                                                        <small class="text-muted">ID: #@it.IdItem</small>
+                                                    </td>
+                                                    <td><span class="badge bg-light text-dark border">@it.CantidadEsperada unid.</span></td>
+                                                    <td>
+                                                        <input type="number" class="form-control form-control-sm" min="0" @bind="it.CantidadVerificada" />
+                                                    </td>
+                                                    <td>
+                                                        <select class="form-select form-select-sm" @bind="it.Estado">
+                                                            <option value="DISPONIBLE">Operativo</option>
+                                                            <option value="DANIADO">Con fallas</option>
+                                                            <option value="EN_MANTENIMIENTO">En revisión</option>
+                                                        </select>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+
+                        @* Observaciones de entrega *@
+                        <div class="mb-4">
+                            <label for="obsEntrega" class="form-label fw-semibold">Observaciones previas a la entrega</label>
+                            <textarea id="obsEntrega" class="form-control" rows="3" 
+                                      placeholder="Detalles sobre cables adicionales, estado de la pizarra, limpieza previa..." 
+                                      @bind="modelo.ObservacionesEntrega"></textarea>
+                            <div class="form-text">Cualquier detalle no registrado aquí no podrá ser reclamado como preexistente al momento de la salida.</div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a href="@Rutas.ActasListar" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4" disabled="@guardadoExitoso">
+                                <i class="bi bi-check-lg me-1"></i>Generar y Firmar Acta de Entrega
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        @* Tarjeta lateral con datos del evento y espacio *@
+        <div class="col-lg-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-light py-2">
+                    <span class="fw-bold small text-muted text-uppercase">Resumen del Evento</span>
+                </div>
+                <div class="card-body">
+                    <h6 class="fw-bold text-primary mb-1">@evento.Nombre</h6>
+                    <div class="small text-muted mb-3">@evento.Facultad</div>
+
+                    <ul class="list-unstyled small mb-3">
+                        <li class="mb-2"><i class="bi bi-door-open me-2 text-primary"></i><strong>Espacio:</strong> @evento.Espacio</li>
+                        <li class="mb-2"><i class="bi bi-geo-alt me-2 text-primary"></i><strong>Ubicación:</strong> @evento.Ubicacion</li>
+                        <li class="mb-2"><i class="bi bi-calendar-event me-2 text-primary"></i><strong>Fecha:</strong> @evento.Fecha.ToString("dd/MM/yyyy")</li>
+                        <li class="mb-2"><i class="bi bi-clock me-2 text-primary"></i><strong>Horario:</strong> @evento.Horario</li>
+                        <li class="mb-2"><i class="bi bi-people me-2 text-primary"></i><strong>Aforo:</strong> @evento.Capacidad personas</li>
+                        <li class="mb-2"><i class="bi bi-megaphone me-2 text-primary"></i><strong>Organizador:</strong> @evento.Organizador</li>
+                    </ul>
+
+                    <div class="p-2 bg-light rounded small border">
+                        <i class="bi bi-info-circle me-1 text-primary"></i>
+                        Esta acta es el documento contractual oficial para validar la conformidad física del espacio según los lineamientos de la PUCP.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string IdEvento { get; set; } = "";
+
+    private EventoVM? evento;
+    private EspacioVM? espacio;
+    private ActaRecepcionVM modelo = new();
+    private DateTime fechaHoraInput = DateTime.Now;
+    private bool guardadoExitoso;
+
+    protected override void OnParametersSet()
+    {
+        evento = DatosDemo.BuscarEvento(IdEvento);
+        if (evento is not null)
+        {
+            // Buscar si ya existe acta de recepción
+            var existente = DatosDemo.BuscarActaRecepcionPorEvento(IdEvento);
+            if (existente is not null)
+            {
+                modelo = existente;
+                fechaHoraInput = existente.FechaHoraRegistro;
+                guardadoExitoso = true;
+            }
+            else
+            {
+                // Inicializar modelo nuevo
+                modelo = new ActaRecepcionVM
+                {
+                    IdActa = $"REC-{evento.IdEvento}",
+                    IdEvento = evento.IdEvento,
+                    Evento = evento.Nombre,
+                    Espacio = evento.Espacio,
+                    Ubicacion = evento.Ubicacion,
+                    Organizador = evento.Organizador,
+                    ResponsableEntrega = $"{Sesion.Persona.Nombre} ({Sesion.Rol})",
+                    ResponsableRecepcion = evento.Organizador,
+                    FechaHoraRegistro = DateTime.Now,
+                    EstadoEspacio = "BUENO",
+                    MobiliarioCompleto = true,
+                    ObservacionesEntrega = "Se entrega el espacio limpio con mobiliario alineado y proyector operativo."
+                };
+
+                // Cargar inventario del espacio correspondiente
+                espacio = DatosDemo.Espacios.FirstOrDefault(e => e.Nombre == evento.Espacio);
+                if (espacio is not null && espacio.Inventario.Count > 0)
+                {
+                    modelo.Inventario = espacio.Inventario.Select(i => new ItemActaInventarioVM
+                    {
+                        IdItem = i.IdItem,
+                        Nombre = i.Nombre,
+                        CantidadEsperada = i.Cantidad,
+                        CantidadVerificada = i.Cantidad,
+                        Estado = i.Estado
+                    }).ToList();
+                }
+            }
+        }
+    }
+
+    private void GuardarActa()
+    {
+        modelo.FechaHoraRegistro = fechaHoraInput;
+        DatosDemo.GuardarActaRecepcion(modelo);
+        guardadoExitoso = true;
+    }
+}

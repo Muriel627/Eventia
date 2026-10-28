@@ -61,6 +61,20 @@ else
                                 @if (publicado)
                                 {
                                     <a href="@Rutas.PonentesListar(ev.IdEvento)" class="btn-accion accion-otra" title="Ponentes"><i class="bi bi-person-video3"></i></a>
+                                    var tieneRec = DatosDemo.BuscarActaRecepcionPorEvento(ev.IdEvento) != null;
+                                    var tieneSal = DatosDemo.BuscarActaSalidaPorEvento(ev.IdEvento) != null;
+                                    if (!tieneRec)
+                                    {
+                                        <a href="@Rutas.ActaRecepcionRegistrar(ev.IdEvento)" class="btn-accion accion-otra text-primary" title="Registrar Entrega de Espacio (Acta de Entrada)"><i class="bi bi-box-arrow-in-right"></i></a>
+                                    }
+                                    else if (!tieneSal)
+                                    {
+                                        <a href="@Rutas.ActaSalidaRegistrar(ev.IdEvento)" class="btn-accion accion-otra text-success" title="Registrar Devolución (Acta de Salida)"><i class="bi bi-box-arrow-right"></i></a>
+                                    }
+                                    else
+                                    {
+                                        <a href="@Rutas.ActasListar" class="btn-accion accion-otra text-muted" title="Ver Actas registradas"><i class="bi bi-clipboard2-check"></i></a>
+                                    }
                                 }
                                 @if (ev.Estado == "PENDIENTE")
                                 {

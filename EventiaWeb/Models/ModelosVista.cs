@@ -127,3 +127,62 @@ public record PersonaDemo(string Rol, string Nombre, string NombreCorto, string 
 // Apariencia de cada rol (color, ícono y textos), como los tipos de usuario de PazCitas.
 public record TemaRol(string Rol, string Clase, string Icono, string Titulo, string Descripcion,
                       string TextoBoton, string Saludo, string SubSaludo);
+
+// =====================================================================
+// MODELOS PARA ACTAS DE ESPACIOS (Recepción / Entrada y Devolución / Salida)
+// Reflejan pe.edu.pucp.eventia.model.acta (Acta, ActaDeRecepcion, ActaDeSalida)
+// =====================================================================
+
+public class ItemActaInventarioVM
+{
+    public int IdItem { get; set; }
+    public string Nombre { get; set; } = "";
+    public int CantidadEsperada { get; set; }
+    public int CantidadVerificada { get; set; }
+    public string Estado { get; set; } = "DISPONIBLE"; // DISPONIBLE, DANIADO, EN_MANTENIMIENTO
+    public string Observacion { get; set; } = "";
+}
+
+public class ActaRecepcionVM
+{
+    public string IdActa { get; set; } = ""; // e.g. REC-EV-001
+    public string IdEvento { get; set; } = "";
+    public string Evento { get; set; } = "";
+    public string Espacio { get; set; } = "";
+    public string Ubicacion { get; set; } = "";
+    public string Organizador { get; set; } = "";
+    public string ResponsableEntrega { get; set; } = "Jorge Paredes (Infraestructura / Admin)";
+    public string ResponsableRecepcion { get; set; } = "";
+    public DateTime FechaHoraRegistro { get; set; } = DateTime.Now;
+    public string EstadoEspacio { get; set; } = "BUENO"; // BUENO, REGULAR, MALO
+    public bool MobiliarioCompleto { get; set; } = true;
+    public string ObservacionesEntrega { get; set; } = "";
+    public List<ItemActaInventarioVM> Inventario { get; set; } = new();
+
+    public string TipoActa => "RECEPCION";
+}
+
+public class ActaSalidaVM
+{
+    public string IdActa { get; set; } = ""; // e.g. SAL-EV-001
+    public string IdActaRecepcion { get; set; } = "";
+    public string IdEvento { get; set; } = "";
+    public string Evento { get; set; } = "";
+    public string Espacio { get; set; } = "";
+    public string Ubicacion { get; set; } = "";
+    public string Organizador { get; set; } = "";
+    public string ResponsableRecepcion { get; set; } = "Jorge Paredes (Infraestructura / Admin)";
+    public string ResponsableEntrega { get; set; } = "";
+    public DateTime FechaHoraRegistro { get; set; } = DateTime.Now;
+    public string EstadoEspacio { get; set; } = "BUENO";
+    public string EstadoEquipamientoFinal { get; set; } = "Mobiliario y equipos devueltos en orden";
+    public bool HuboDanios { get; set; } = false;
+    public string DetalleDanios { get; set; } = "";
+    public int Puntaje { get; set; } = 5; // Calificación 0 a 5 al Organizador
+    public bool Vistado { get; set; } = true; // Visto bueno para futuras reservas
+    public List<ItemActaInventarioVM> Inventario { get; set; } = new();
+
+    public string TipoActa => "SALIDA";
+    public bool Conforme => !HuboDanios && Vistado;
+}
+

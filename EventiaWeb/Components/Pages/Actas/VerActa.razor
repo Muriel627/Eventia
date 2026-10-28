@@ -1,0 +1,270 @@
+@page "/actas/ver/{IdActa}"
+@inject NavigationManager Nav
+@inject SesionUsuario Sesion
+
+@if (actaRecepcion is null && actaSalida is null)
+{
+    <NoEncontrado Titulo="Acta no encontrada" Mensaje="@($"No existe un acta registrada con el código {IdActa}.")" Volver="@Rutas.ActasListar" />
+}
+else
+{
+    var esRecepcion = actaRecepcion is not null;
+    var idEvento = esRecepcion ? actaRecepcion!.IdEvento : actaSalida!.IdEvento;
+    var evento = esRecepcion ? actaRecepcion!.Evento : actaSalida!.Evento;
+    var espacio = esRecepcion ? actaRecepcion!.Espacio : actaSalida!.Espacio;
+    var ubicacion = esRecepcion ? actaRecepcion!.Ubicacion : actaSalida!.Ubicacion;
+    var organizador = esRecepcion ? actaRecepcion!.Organizador : actaSalida!.Organizador;
+    var fechaHora = esRecepcion ? actaRecepcion!.FechaHoraRegistro : actaSalida!.FechaHoraRegistro;
+    var estadoEspacio = esRecepcion ? actaRecepcion!.EstadoEspacio : actaSalida!.EstadoEspacio;
+    var responsableEntrega = esRecepcion ? actaRecepcion!.ResponsableEntrega : actaSalida!.ResponsableEntrega;
+    var responsableRecepcion = esRecepcion ? actaRecepcion!.ResponsableRecepcion : actaSalida!.ResponsableRecepcion;
+    var inventario = esRecepcion ? actaRecepcion!.Inventario : actaSalida!.Inventario;
+
+    <PageTitle>Constancia @IdActa - Eventia</PageTitle>
+
+    <div class="d-print-none mb-3 d-flex justify-content-between align-items-center">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-0">
+                <li class="breadcrumb-item"><a href="@Rutas.ActasListar">Actas</a></li>
+                <li class="breadcrumb-item active">@IdActa</li>
+            </ol>
+        </nav>
+        <div>
+            <button type="button" class="btn btn-outline-secondary btn-sm me-2" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i> Imprimir Constancia
+            </button>
+            <a href="@Rutas.ActasListar" class="btn btn-primary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Volver
+            </a>
+        </div>
+    </div>
+
+    @* Documento Oficial en formato Constancia PUCP *@
+    <div class="card border shadow-sm p-4 p-md-5 bg-white mx-auto" style="max-width: 900px;">
+        @* Encabezado Institucional *@
+        <div class="border-bottom pb-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-8">
+                    <div class="text-uppercase fw-bold text-muted small letter-spacing-1">Pontificia Universidad Católica del Perú</div>
+                    <div class="fw-semibold text-secondary small">Dirección de Infraestructura y Administración de Campus</div>
+                    <h2 class="h4 fw-bold text-primary mt-2 mb-1">
+                        @(esRecepcion ? "ACTA DE ENTREGA Y RECEPCIÓN DE ESPACIO FÍSICO" : "ACTA DE DEVOLUCIÓN Y CONFORMIDAD DE ESPACIO FÍSICO")
+                    </h2>
+                    <div class="text-muted small">Sistema Integral de Gestión de Eventos Universitarios · Eventia</div>
+                </div>
+                <div class="col-4 text-end">
+                    <span class="badge @(esRecepcion ? "bg-primary" : "bg-success") fs-6 px-3 py-2 font-monospace">
+                        @IdActa
+                    </span>
+                    <div class="text-muted small mt-1">Registrada: @fechaHora.ToString("dd/MM/yyyy HH:mm")</div>
+                </div>
+            </div>
+        </div>
+
+        @* Datos del Evento y Espacio *@
+        <div class="mb-4">
+            <h6 class="fw-bold text-uppercase text-secondary small border-bottom pb-1 mb-3">1. Datos Generales de la Reserva</h6>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <span class="text-muted small d-block">Evento:</span>
+                    <strong>@evento</strong> <span class="text-muted small">(@idEvento)</span>
+                </div>
+                <div class="col-md-6">
+                    <span class="text-muted small d-block">Organización / Unidad:</span>
+                    <strong>@organizador</strong>
+                </div>
+                <div class="col-md-6">
+                    <span class="text-muted small d-block">Espacio Físico Asignado:</span>
+                    <strong>@espacio</strong>
+                </div>
+                <div class="col-md-6">
+                    <span class="text-muted small d-block">Ubicación en Campus:</span>
+                    <strong>@ubicacion</strong>
+                </div>
+            </div>
+        </div>
+
+        @* Intervinientes *@
+        <div class="mb-4">
+            <h6 class="fw-bold text-uppercase text-secondary small border-bottom pb-1 mb-3">2. Representantes Intervinientes</h6>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="p-3 bg-light rounded border">
+                        <span class="text-muted small d-block">Por Administración / Infraestructura:</span>
+                        <div class="fw-bold">@responsableEntrega</div>
+                        <small class="text-muted">Entrega y supervisión física del recinto</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="p-3 bg-light rounded border">
+                        <span class="text-muted small d-block">Por el Organizador Responsable:</span>
+                        <div class="fw-bold">@responsableRecepcion</div>
+                        <small class="text-muted">Recepción y custodia temporal del recinto</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* Estado de la Entrega / Devolución *@
+        <div class="mb-4">
+            <h6 class="fw-bold text-uppercase text-secondary small border-bottom pb-1 mb-3">3. Evaluación de Estado y Condiciones</h6>
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <div class="card p-3 text-center border-0 bg-light">
+                        <small class="text-muted d-block">Estado del Recinto</small>
+                        <span class="fw-bold fs-6 @(estadoEspacio == "BUENO" ? "text-success" : "text-warning")">
+                            @estadoEspacio
+                        </span>
+                    </div>
+                </div>
+                @if (esRecepcion)
+                {
+                    <div class="col-md-4">
+                        <div class="card p-3 text-center border-0 bg-light">
+                            <small class="text-muted d-block">Mobiliario Completo</small>
+                            <span class="fw-bold fs-6 @(actaRecepcion!.MobiliarioCompleto ? "text-success" : "text-danger")">
+                                @(actaRecepcion.MobiliarioCompleto ? "SÍ (Conforme)" : "NO (Con faltantes)")
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card p-3 text-center border-0 bg-light">
+                            <small class="text-muted d-block">Tipo de Constancia</small>
+                            <span class="fw-bold fs-6 text-primary">Pre-Evento (Recepción)</span>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="col-md-4">
+                        <div class="card p-3 text-center border-0 bg-light">
+                            <small class="text-muted d-block">Calificación Organizador</small>
+                            <span class="fw-bold fs-6 text-warning">
+                                @actaSalida!.Puntaje / 5 Estrellas
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card p-3 text-center border-0 bg-light">
+                            <small class="text-muted d-block">Visto Bueno de Cierre</small>
+                            <span class="fw-bold fs-6 @(actaSalida!.Vistado ? "text-success" : "text-danger")">
+                                @(actaSalida.Vistado ? "OTORGADO (Habilitado)" : "DENEGADO (Suspendido)")
+                            </span>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (esRecepcion)
+            {
+                <div class="p-3 bg-light rounded border">
+                    <span class="text-muted small d-block fw-semibold">Observaciones consignadas a la entrega:</span>
+                    <div>@(string.IsNullOrWhiteSpace(actaRecepcion!.ObservacionesEntrega) ? "Sin observaciones particulares. Recinto entregado en orden." : actaRecepcion.ObservacionesEntrega)</div>
+                </div>
+            }
+            else
+            {
+                <div class="p-3 rounded border mb-2 @(actaSalida!.HuboDanios ? "bg-danger-subtle border-danger-subtle" : "bg-light")">
+                    <span class="text-muted small d-block fw-semibold">Estado de equipamiento e incidencias de devolución:</span>
+                    <div><strong>Equipamiento final:</strong> @actaSalida.EstadoEquipamientoFinal</div>
+                    @if (actaSalida.HuboDanios)
+                    {
+                        <div class="text-danger mt-2">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            <strong>Detalle de daños reportados:</strong> @actaSalida.DetalleDanios
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-success small mt-1">
+                            <i class="bi bi-check-circle-fill me-1"></i>No se registraron daños ni roturas durante el evento.
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        @* Inventario Físico *@
+        <div class="mb-4">
+            <h6 class="fw-bold text-uppercase text-secondary small border-bottom pb-1 mb-3">4. Inventario Físico de Bienes y Equipos</h6>
+            @if (inventario.Count == 0)
+            {
+                <p class="text-muted small mb-0">Sin inventario de equipos tecnológicos registrado para este espacio.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Descripción del Bien</th>
+                                <th class="text-center">Cant. Esperada</th>
+                                <th class="text-center">Cant. Constatada</th>
+                                <th class="text-center">Estado Físico</th>
+                                <th>Observación</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < inventario.Count; i++)
+                            {
+                                var item = inventario[i];
+                                <tr>
+                                    <td class="text-center">@(i + 1)</td>
+                                    <td class="fw-semibold">@item.Nombre</td>
+                                    <td class="text-center">@item.CantidadEsperada</td>
+                                    <td class="text-center fw-bold">@item.CantidadVerificada</td>
+                                    <td class="text-center">
+                                        <span class="badge @(item.Estado == "DISPONIBLE" ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis")">
+                                            @item.Estado
+                                        </span>
+                                    </td>
+                                    <td class="small text-muted">@(string.IsNullOrEmpty(item.Observacion) ? "—" : item.Observacion)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        @* Cláusula y Firmas Digitales *@
+        <div class="mt-5 pt-4 border-top">
+            <p class="small text-muted text-center mb-5">
+                Las partes firman en señal de conformidad respecto a la inspección física efectuada en las instalaciones de la Pontificia Universidad Católica del Perú, comprometiéndose a velar por el buen uso y conservación de la infraestructura institucional.
+            </p>
+            <div class="row text-center">
+                <div class="col-6">
+                    <div class="border-top border-dark mx-auto pt-2" style="max-width: 280px;">
+                        <div class="fw-bold small">@responsableEntrega</div>
+                        <div class="text-muted small">Dirección de Infraestructura PUCP</div>
+                        <div class="badge bg-light text-muted border font-monospace mt-1">Firma Digital Verificada</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="border-top border-dark mx-auto pt-2" style="max-width: 280px;">
+                        <div class="fw-bold small">@responsableRecepcion</div>
+                        <div class="text-muted small">Organizador Responsable</div>
+                        <div class="badge bg-light text-muted border font-monospace mt-1">Firma Digital Verificada</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string IdActa { get; set; } = "";
+
+    private ActaRecepcionVM? actaRecepcion;
+    private ActaSalidaVM? actaSalida;
+
+    protected override void OnParametersSet()
+    {
+        actaRecepcion = DatosDemo.BuscarActaRecepcion(IdActa);
+        if (actaRecepcion is null)
+        {
+            actaSalida = DatosDemo.BuscarActaSalida(IdActa);
+        }
+    }
+}
