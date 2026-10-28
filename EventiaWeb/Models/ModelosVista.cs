@@ -43,6 +43,12 @@ public class EspacioVM
     public string Oficina { get; set; } = "";
     public string Estado { get; set; } = "";           // TipoEstadoRecurso
     public List<ItemInventarioVM> Inventario { get; set; } = new();
+
+    // Datos del bloqueo cuando Estado == "EN_MANTENIMIENTO"
+    public DateOnly? FechaInicioMant { get; set; }
+    public DateOnly? FechaFinMant { get; set; }
+    public TimeOnly? HoraInicioMant { get; set; }
+    public TimeOnly? HoraFinMant { get; set; }
 }
 
 public class ItemInventarioVM
@@ -192,4 +198,3 @@ public class ActaSalidaVM
     public string TipoActa => "SALIDA";
     public bool Conforme => !HuboDanios && Vistado;
 }
-
