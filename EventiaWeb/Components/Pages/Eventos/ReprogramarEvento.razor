@@ -1,6 +1,7 @@
 @page "/eventos/reprogramar/{Id}"
 @inject NavigationManager Nav
 @inject SesionUsuario Sesion
+@inject BitacoraAuditoria Bitacora
 
 @if (noExiste)
 {
@@ -56,7 +57,7 @@ else
                         </div>
                         <div class="col-12">
                             <label for="motivo" class="form-label">Motivo</label>
-                            <select id="motivo" class="form-select">
+                            <select id="motivo" class="form-select" @bind="motivo">
                                 <option>Desplazado por un evento de mayor prioridad</option>
                                 <option>Cancelado por el administrador</option>
                                 <option>Motivos propios del organizador</option>
@@ -70,7 +71,7 @@ else
                         </div>
                     </div>
                     <div class="d-flex gap-2 mt-4">
-                        <button type="button" class="btn btn-primary" @onclick="() => mostrarModal = true">Reprogramar</button>
+                        <button type="button" class="btn btn-primary" @onclick="Enviar">Reprogramar</button>
                         <a href="@Rutas.SolicitudesListar" class="btn btn-outline-secondary">Cancelar</a>
                     </div>
                 </div>
@@ -89,6 +90,15 @@ else
     private EventoVM evento = default!;
     private bool noExiste;
     private bool mostrarModal;
+    private string motivo = "Desplazado por un evento de mayor prioridad";
+
+    // Deja constancia en la bitácora de auditoría y muestra la confirmación.
+    private void Enviar()
+    {
+        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "EVENTO_REPROGRAMADO", evento.IdEvento,
+                           evento.Estado, "REPROGRAMADO", motivo);
+        mostrarModal = true;
+    }
 
     protected override void OnParametersSet()
     {

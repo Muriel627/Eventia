@@ -60,6 +60,7 @@ EventiaWeb/
    ├─ Espacios/        BuscarEspacios (+ .cs)
    ├─ Aprobaciones/    ListarAprobacionesAutoridad, ListarAprobacionesAdministrador, EvaluarSolicitud (+ .cs)
    ├─ Administracion/  PanelControl, ListarEspacios, RegistrarEspacio
+   ├─ Actas/           ListarActas, RegistrarActaRecepcion, RegistrarActaSalida, VerActa
    ├─ Usuarios/        ListarUsuarios, RegistrarUsuario
    └─ Notificaciones/  ListarNotificaciones
 ```
@@ -81,6 +82,7 @@ EventiaWeb/
 | RF-16 | Encuesta de satisfacción | `/encuestas/registrar/{id}` |
 | RF-17 | Ponentes | `/ponentes/listar/{id}` |
 | RF-20 | Correo de confirmación | `/solicitudes/comprobante/{id}` |
+| RF-21, RF-22 | Actas de entrega (recepción) y devolución (salida) | `/actas/listar`, `/actas/recepcion/registrar/{id}`, `/actas/salida/registrar/{id}`, `/actas/ver/{id}` |
 | — | Visto bueno de autoridad | `/aprobaciones/autoridad/listar` |
 | — | Gestión de espacios y de usuarios (roles) | `/espacios/listar`, `/usuarios/listar` |
 
@@ -93,7 +95,8 @@ RF-08 (reportes) no se incluye todavía: se verá en clase más adelante.
 3. **Jorge (Administrador)** → Aprobaciones → Evaluar *Hackatón Smart Campus* (conflicto de horario) → Panel de control.
 4. **Astrid (Asistente)** → Eventos → Buscar → Detalle → Inscribirme (marcar requisitos) → Mis inscripciones → Encuesta.
 5. **Luciana** → Mis eventos → 🟦 ver seguimiento de cada solicitud.
+6. **Jorge (Administrador) / Luciana (Organizador)** → Actas de espacios → Registrar entrega de espacio (Acta de Entrada) → Registrar devolución al finalizar (Acta de Salida con verificación de inventario, calificación 0-5 y visto bueno) → Ver e imprimir Constancia Oficial.
 
 ## Pendientes en el informe
-- Agregar el actor **Autoridad** al catálogo y un RF para el *visto bueno*.
-- Las entidades Java sin RF (actas, inventario, oficinas, direcciones, bloqueos, auditoría) no tienen pantalla.
+- Agregar el actor **Autoridad** al catálogo y los RF para el *visto bueno* y *actas de entrega/salida*.
+- Las entidades Java de inventario, oficinas, direcciones, bloqueos y auditoría se integran en los siguientes laboratorios.

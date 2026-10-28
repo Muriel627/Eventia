@@ -75,6 +75,7 @@ else
         {
             new(Rutas.EspaciosBuscar, "bi-search", "Reservar un espacio", "Busca disponibilidad y envía tu solicitud de reserva."),
             new(Rutas.SolicitudesListar, "bi-calendar-check", "Mis eventos", "Revisa el estado y el seguimiento de tus solicitudes."),
+            new(Rutas.MisActasOrganizador, "bi-clipboard2-check", "Actas de mis eventos", "Revisa las actas de entrega, devolución y calificación."),
             new(Rutas.EventosListar, "bi-grid", "Explorar eventos", "Consulta el catálogo de eventos de la comunidad."),
         },
         "Autoridad" => new()
@@ -87,7 +88,10 @@ else
         {
             new(Rutas.AprobacionesAdministrador, "bi-check2-square", "Aprobaciones", "Aprueba o rechaza las reservas de espacios."),
             new(Rutas.Panel, "bi-speedometer2", "Panel de control", "Eventos por estado, cancelaciones y ponentes."),
+            new(Rutas.ActasListar, "bi-clipboard2-check", "Actas de espacios", "Constatación física de entrega (recepción) y salida (devolución)."),
             new(Rutas.EspaciosListar, "bi-building", "Gestionar espacios", "Registra y edita aulas, laboratorios y auditorios."),
+            new(Rutas.AuditoriaListar, "bi-journal-text", "Auditoría", "Bitácora de aprobaciones, rechazos y cancelaciones."),
+            new(Rutas.ReportesVer, "bi-bar-chart-line", "Reportes", "Asistencia, aforos y uso de espacios por oficina."),
         },
         _ => new()
         {

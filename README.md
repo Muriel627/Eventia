@@ -148,6 +148,8 @@ A nivel de características funcionales, el software automatizará tareas comple
 | **RF-19.2** | El sistema permitirá que una solicitud de mayor prioridad (ej. Docente o Facultad) desplace a una reserva de menor prioridad. Con >48h de anticipación se cancela automáticamente enviando opciones de reprogramación; con <48h requiere aprobación manual de Administrador con motivo justificatorio. | Administrador / Organizador | **Media** |
 | **RF-19.3** | El sistema enviará una notificación automática al organizador cuya reserva haya sido cancelada o desplazada por un evento de mayor prioridad, incluyendo justificación, estado y enlace de reprogramación. | Organizador | **Baja** |
 | **RF-20** | El sistema enviará un correo de verificación final con información del organizador, evento y espacio requerido al finalizar la reserva, funcionando como comprobante. | Organizador | **Alta** |
+| **RF-21** | El sistema permitirá al administrador registrar el Acta de Entrega / Recepción física del espacio previa al evento, constatando el estado del recinto, mobiliario y el checklist de inventario tecnológico asignado, emitiendo la constancia formal de entrega. | Administrador / Organizador | **Alta** |
+| **RF-22** | El sistema permitirá al administrador registrar el Acta de Devolución / Salida física del espacio al culminar el evento, verificando el inventario devuelto, reporte de daños o pérdidas con justificación obligatoria, y asignando una calificación (0 a 5) y visto bueno que actualiza la reputación del organizador y su habilitación para futuras reservas. | Administrador / Organizador | **Alta** |
 
 ---
 
