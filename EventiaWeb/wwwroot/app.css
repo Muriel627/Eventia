@@ -1181,3 +1181,39 @@ button:focus-visible {
         right: .75rem;
         top: .5rem;
     }
+
+/* ---------- Login general y selección de rol ---------- */
+.rol-pucp { --rol: #042354; --rol-oscuro: #021838; --rol-suave: #e6ecf6; }
+
+.cuentas-demo {
+    border-top: 1px dashed var(--app-border);
+    padding-top: 16px;
+}
+
+.cuenta-demo {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    font-size: 13px;
+    text-align: left;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 4px 8px;
+}
+
+    .cuenta-demo:hover {
+        background: var(--rol-suave);
+        border-color: var(--app-border);
+    }
+
+.cargo-pucp {
+    display: inline-block;
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-size: 13px;
+    color: var(--app-muted);
+}

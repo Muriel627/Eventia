@@ -28,7 +28,7 @@ else
         </div>
         <div class="correo-cuerpo">
             <h2>¡Solicitud registrada!</h2>
-            <p>Estimado/a <strong>@Sesion.Nombre</strong>,</p>
+            <p>@(Sesion.EsOrganizacion ? "Estimados miembros de" : "Estimado/a") <strong>@Sesion.Nombre</strong>,</p>
             <p>Le confirmamos que su solicitud de reserva ha sido registrada con éxito con los siguientes detalles:</p>
             <ul>
                 <li><strong>Evento:</strong> @evento.Nombre</li>
