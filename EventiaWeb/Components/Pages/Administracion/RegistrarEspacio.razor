@@ -9,7 +9,7 @@ else
 {
     <PageTitle>@(Id.HasValue ? "Editar espacio" : "Registrar espacio") - Eventia</PageTitle>
 
-    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Espacio" : "Registrar Espacio")" 
+    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Espacio" : "Registrar Espacio")"
                 Subtitle="Configura los detalles del espacio y su equipamiento inicial." />
 
     <div class="card shadow-sm" style="max-width:900px">
@@ -47,6 +47,35 @@ else
                         }
                     </select>
                 </div>
+
+                <!-- BLOQUEO POR MANTENIMIENTO (Se muestra al elegir EN_MANTENIMIENTO) -->
+                @if (espacio.Estado == "EN_MANTENIMIENTO")
+                {
+                    <div class="col-12 mt-3">
+                        <div class="p-3 bg-light border rounded-3">
+                            <div class="fw-semibold mb-1"><i class="bi bi-tools me-2"></i>Programación del bloqueo por mantenimiento</div>
+                            <p class="small text-muted mb-3">Indica el rango de fechas y horas en el que el espacio estará bloqueado.</p>
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label for="fechaInicio" class="form-label">Fecha de inicio</label>
+                                    <input id="fechaInicio" type="date" class="form-control" @bind="fechaInicio" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="fechaFin" class="form-label">Fecha de fin</label>
+                                    <input id="fechaFin" type="date" class="form-control" @bind="fechaFin" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="horaInicio" class="form-label">Hora de inicio</label>
+                                    <input id="horaInicio" type="time" class="form-control" @bind="horaInicio" />
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="horaFin" class="form-label">Hora de fin</label>
+                                    <input id="horaFin" type="time" class="form-control" @bind="horaFin" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
             </div>
 
             <hr class="my-4" />
@@ -116,6 +145,11 @@ else
                 <div class="small text-muted fst-italic mb-4">No hay equipamiento registrado aún. Usa los campos de arriba para añadir.</div>
             }
 
+            @if (mostrarError)
+            {
+                <p class="login-error mt-3 mb-0">*La fecha y hora de fin deben ser posteriores a las de inicio*</p>
+            }
+
             <!-- BOTONES DE ACCIÓN FINAL -->
             <div class="d-flex gap-2 mt-4">
                 <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar espacio")</button>
@@ -136,6 +170,13 @@ else
     private EspacioVM espacio = new EspacioVM();
     private bool noExiste;
     private string mensaje = "";
+    private bool mostrarError;
+
+    // Fechas y horas para el bloqueo de mantenimiento
+    private DateOnly fechaInicio = new(2026, 11, 20);
+    private DateOnly fechaFin = new(2026, 11, 20);
+    private TimeOnly horaInicio = new(8, 0);
+    private TimeOnly horaFin = new(12, 0);
 
     // Objeto temporal para vincular con los inputs
     private ItemInventarioVM nuevoItem = new ItemInventarioVM { Cantidad = 1 };
@@ -159,18 +200,26 @@ else
         {
             espacio = new EspacioVM { Estado = "DISPONIBLE" };
         }
+
+        // Cargar las fechas guardadas en el espacio (o valores por defecto si aún no tiene)
+        fechaInicio = espacio.FechaInicioMant ?? new DateOnly(2026, 11, 20);
+        fechaFin = espacio.FechaFinMant ?? new DateOnly(2026, 11, 20);
+        horaInicio = espacio.HoraInicioMant ?? new TimeOnly(8, 0);
+        horaFin = espacio.HoraFinMant ?? new TimeOnly(12, 0);
+
         mensaje = "";
+        mostrarError = false;
     }
 
     private void AgregarItem()
     {
         if (!string.IsNullOrWhiteSpace(nuevoItem.Nombre) && nuevoItem.Cantidad > 0)
         {
-            nuevoItem.Estado = "DISPONIBLE"; 
+            nuevoItem.Estado = "DISPONIBLE";
             espacio.Inventario.Add(nuevoItem);
-            
+
             // Reiniciar inputs para el siguiente artículo
-            nuevoItem = new ItemInventarioVM { Cantidad = 1 }; 
+            nuevoItem = new ItemInventarioVM { Cantidad = 1 };
         }
     }
 
@@ -181,6 +230,35 @@ else
 
     private void Guardar()
     {
+        mostrarError = false;
+
+        if (espacio.Estado == "EN_MANTENIMIENTO")
+        {
+            if (fechaFin < fechaInicio || (fechaFin == fechaInicio && horaFin <= horaInicio))
+            {
+                mostrarError = true;
+                mensaje = "";
+                return;
+            }
+
+            // Guardamos las nuevas fechas directamente en el espacio en memoria
+            espacio.FechaInicioMant = fechaInicio;
+            espacio.FechaFinMant = fechaFin;
+            espacio.HoraInicioMant = horaInicio;
+            espacio.HoraFinMant = horaFin;
+
+            mensaje = Id.HasValue
+                ? $"El espacio, su inventario y el mantenimiento ({fechaInicio:dd/MM/yyyy} {horaInicio:HH:mm} - {fechaFin:dd/MM/yyyy} {horaFin:HH:mm}) se actualizaron correctamente."
+                : $"El espacio, su inventario y el mantenimiento ({fechaInicio:dd/MM/yyyy} {horaInicio:HH:mm} - {fechaFin:dd/MM/yyyy} {horaFin:HH:mm}) se registraron correctamente.";
+            return;
+        }
+
+        // Si el estado ya no es EN_MANTENIMIENTO, limpiamos las fechas de bloqueo
+        espacio.FechaInicioMant = null;
+        espacio.FechaFinMant = null;
+        espacio.HoraInicioMant = null;
+        espacio.HoraFinMant = null;
+
         // Aquí se conectará con el backend de Java en el futuro
         mensaje = Id.HasValue ? "El espacio y su inventario se actualizaron correctamente." : "El espacio y su inventario se registraron correctamente.";
     }

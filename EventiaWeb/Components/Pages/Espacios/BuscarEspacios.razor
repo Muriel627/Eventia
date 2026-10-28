@@ -77,6 +77,15 @@ else
                                 Reservado por <strong>@r.Cruce.Organizador</strong> de @r.Cruce.Horario. Puedes entrar a la lista de espera.
                             </div>
                         }
+                        else if (r.Texto == "En mantenimiento")
+                        {
+                            <div class="alert alert-secondary small py-2">
+                                <i class="bi bi-tools me-1"></i>Bloqueado por mantenimiento del
+                                <strong>@(r.Espacio.FechaInicioMant?.ToString("dd/MM/yyyy") ?? "19/11/2026")</strong> al
+                                <strong>@(r.Espacio.FechaFinMant?.ToString("dd/MM/yyyy") ?? "21/11/2026")</strong>
+                                (de @(r.Espacio.HoraInicioMant?.ToString("HH:mm") ?? "08:00") a @(r.Espacio.HoraFinMant?.ToString("HH:mm") ?? "18:00")).
+                            </div>
+                        }
 
                         <div class="mt-auto">
                             @if (r.Texto == "Disponible")
