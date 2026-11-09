@@ -2,6 +2,7 @@ using EventiaWeb.Data;
 using EventiaWeb.Models;
 using EventiaWeb.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace EventiaWeb.Components.Pages.Eventos;
 
@@ -64,6 +65,15 @@ public partial class ListarEventos
         promptIa = sugerencia;
         mostrarSugerencias = false;
         await BuscarConIa();
+    }
+
+    private async Task OnKeyDownInput(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter")
+        {
+            mostrarSugerencias = false;
+            await BuscarConIa();
+        }
     }
 
     private async Task EjecutarTendencia(string prompt)
