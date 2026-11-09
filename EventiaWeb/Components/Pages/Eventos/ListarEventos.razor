@@ -2,7 +2,7 @@
 
 <PageTitle>Eventos - Eventia</PageTitle>
 
-<PageHeader Eyebrow="Catálogo" Title="Listar Eventos" Subtitle="Busca los eventos publicados de la comunidad PUCP.">
+<PageHeader Eyebrow="Catálogo" Title="Listar Eventos" Subtitle="Busca los eventos publicados de la comunidad PUCP con asistencia de IA.">
     <Actions>
         <div class="btn-group">
             <button class="btn btn-sm @(vistaLista ? "btn-outline-primary" : "btn-primary")" @onclick="() => vistaLista = false" title="Ver como tarjetas"><i class="bi bi-grid-3x3-gap"></i></button>
@@ -11,67 +11,247 @@
     </Actions>
 </PageHeader>
 
-@* Filtros como en ListarPlatos de clase: tarjeta, botón Buscar y Limpiar filtro. *@
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <div class="row g-3">
-            <div class="col-lg-4">
-                <label for="texto" class="form-label">Palabra clave</label>
-                <input id="texto" class="form-control" placeholder="Nombre o descripción del evento" @bind="texto" />
+@* ========================================================================= *@
+@* BÚSQUEDA INTELIGENTE ESTILO CANVA / NOTION AI (Magic Search)            *@
+@* ========================================================================= *@
+<div class="card shadow-sm mb-4 border-0" style="background: linear-gradient(135deg, #f0f7ff 0%, #faf5ff 100%); border-radius: 16px; border: 1px solid #e0e7ff !important;">
+    <div class="card-body p-4 position-relative">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge rounded-pill px-3 py-2 text-white shadow-sm" style="background: linear-gradient(135deg, #0284c7 0%, #7c3aed 100%); font-size: 0.8rem;">
+                    <i class="bi bi-stars me-1"></i>Eventia Magic Search · IA
+                </span>
+                @if (BuscadorIa.TieneGeminiConfigurado)
+                {
+                    <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 0.72rem;">
+                        <i class="bi bi-cloud-check-fill me-1"></i>Google Gemini 2.5 LLM
+                    </span>
+                }
+                else
+                {
+                    <span class="badge rounded-pill bg-white text-secondary border px-2 py-1 shadow-xs" style="font-size: 0.72rem;" title="Motor semántico local seguro y offline. Para conectar Gemini en la nube, define GEMINI_API_KEY en tu entorno.">
+                        <i class="bi bi-cpu text-primary me-1"></i>Motor Local (Offline)
+                    </span>
+                }
+                <span class="small text-muted d-none d-md-inline ms-1">Sugerencias de <strong>@("ieee.cs.pucp")</strong> y <strong>@("club.blockchain.pucp")</strong></span>
             </div>
-            <div class="col-md-6 col-lg-2">
-                <label for="tipo" class="form-label">Tipo de evento</label>
-                <select id="tipo" class="form-select" @bind="tipo">
-                    <option value="">Todos</option>
-                    @foreach (var t in DatosDemo.TiposEvento)
-                    {
-                        <option value="@t">@DatosDemo.Etiqueta(t)</option>
-                    }
-                </select>
-            </div>
-            <div class="col-md-6 col-lg-2">
-                <label for="modalidad" class="form-label">Modalidad</label>
-                <select id="modalidad" class="form-select" @bind="modalidad">
-                    <option value="">Todas</option>
-                    @foreach (var m in DatosDemo.Modalidades)
-                    {
-                        <option value="@m">@DatosDemo.Etiqueta(m)</option>
-                    }
-                </select>
-            </div>
-            <div class="col-md-6 col-lg-2">
-                <label for="facultad" class="form-label">Facultad</label>
-                <select id="facultad" class="form-select" @bind="facultad">
-                    <option value="">Todas</option>
-                    @foreach (var f in DatosDemo.Facultades)
-                    {
-                        <option value="@f">@f</option>
-                    }
-                </select>
-            </div>
-            <div class="col-md-6 col-lg-2">
-                <label for="lugar" class="form-label">Lugar</label>
-                <select id="lugar" class="form-select" @bind="lugar">
-                    <option value="">Todos</option>
-                    @foreach (var l in Lugares)
-                    {
-                        <option value="@l">@l</option>
-                    }
-                </select>
-            </div>
+            <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 text-muted" @onclick="() => mostrarFiltrosAvanzados = !mostrarFiltrosAvanzados">
+                <i class="bi @(mostrarFiltrosAvanzados ? "bi-chevron-up" : "bi-sliders") me-1"></i>@(mostrarFiltrosAvanzados ? "Ocultar filtros clásicos" : "Filtros clásicos")
+            </button>
         </div>
-        <div class="d-flex gap-2 mt-3">
-            <button type="button" class="btn btn-primary" @onclick="Buscar"><i class="bi bi-search me-1"></i>Buscar</button>
-            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtro</button>
+
+        @* Barra de búsqueda predictiva *@
+        <div class="position-relative">
+            <div class="input-group input-group-lg shadow-sm" style="border-radius: 12px; overflow: visible;">
+                <span class="input-group-text bg-white border-end-0 ps-3 text-primary">
+                    @if (buscandoIa)
+                    {
+                        <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-magic fs-5"></i>
+                    }
+                </span>
+                <input type="text"
+                       class="form-control border-start-0 border-end-0 ps-1 py-3"
+                       placeholder="Escribe 'evento de AWS', 'Blockchain', 'Finanzas Cuantitativas', 'Quantum'..."
+                       value="@promptIa"
+                       @oninput="OnInputPrompt"
+                       @onfocus="MostrarDropdown" />
+
+                @if (!string.IsNullOrEmpty(promptIa))
+                {
+                    <button class="btn btn-white bg-white border-start-0 border-end-0 text-muted px-2" type="button" @onclick="LimpiarIa" title="Borrar">
+                        <i class="bi bi-x-circle-fill"></i>
+                    </button>
+                }
+
+                <button class="btn btn-primary px-4 fw-semibold d-flex align-items-center gap-2"
+                        type="button"
+                        style="background: linear-gradient(135deg, #0284c7 0%, #6366f1 100%); border: none; border-top-right-radius: 12px; border-bottom-right-radius: 12px;"
+                        @onclick="BuscarConIa"
+                        disabled="@buscandoIa">
+                    <i class="bi bi-search"></i>
+                    <span class="d-none d-sm-inline">Buscar con IA</span>
+                </button>
+            </div>
+
+            @* Panel desplegable predictivo estilo Canva *@
+            @if (mostrarSugerencias)
+            {
+                <div class="card shadow-lg position-absolute start-0 end-0 mt-2 p-3 border-0"
+                     style="z-index: 1050; border-radius: 14px; background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(8px); border: 1px solid #e2e8f0 !important;">
+
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <span class="small fw-bold text-uppercase text-muted" style="letter-spacing: 0.5px;">
+                            <i class="bi bi-fire text-danger me-1"></i>Tendencias activas en campus PUCP
+                        </span>
+                        <button type="button" class="btn-close btn-sm" aria-label="Cerrar" @onclick="() => mostrarSugerencias = false"></button>
+                    </div>
+
+                    @* Chips de comunidades PUCP (IEEE CS y Club Blockchain) *@
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        @foreach (var t in BuscadorIa.TendenciasComunidad)
+                        {
+                            <button type="button"
+                                    class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1 rounded-pill px-3 py-1 text-nowrap"
+                                    style="font-size: 0.82rem; transition: all 0.2s;"
+                                    @onclick="() => EjecutarTendencia(t.Prompt)">
+                                <i class="bi @t.Icono" style="color: @t.BadgeColor;"></i>
+                                <span class="fw-medium">@t.Etiqueta</span>
+                            </button>
+                        }
+                    </div>
+
+                    @* Sugerencias predictivas a medida que escribe *@
+                    <div class="small fw-bold text-muted mb-2">
+                        <i class="bi bi-lightbulb text-warning me-1"></i>Sugerencias predictivas:
+                    </div>
+                    <div class="list-group list-group-flush">
+                        @foreach (var s in sugerenciasPredictivas)
+                        {
+                            <button type="button"
+                                    class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2 px-3 border-0 rounded-2"
+                                    @onclick="() => SeleccionarSugerencia(s)">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-arrow-right-short text-primary fs-5"></i>
+                                    <span>@s</span>
+                                </div>
+                                <span class="badge bg-light text-muted fw-normal" style="font-size: 0.72rem;">Explorar ✨</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        @* Atajos directos debajo de la barra para acceso rápido *@
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-2">
+            <span class="small text-muted fw-semibold me-1"><i class="bi bi-lightning-charge-fill text-warning me-1"></i>Prueba con:</span>
+            <button type="button" class="badge rounded-pill bg-white text-dark border px-3 py-2 btn-sm text-decoration-none shadow-xs" @onclick='() => EjecutarTendencia("evento de AWS y Arquitectura Cloud en la PUCP")'>
+                ☁️ AWS Cloud
+            </button>
+            <button type="button" class="badge rounded-pill bg-white text-dark border px-3 py-2 btn-sm text-decoration-none shadow-xs" @onclick='() => EjecutarTendencia("evento de Blockchain, Smart Contracts y Ethereum")'>
+                ⛓️ Blockchain
+            </button>
+            <button type="button" class="badge rounded-pill bg-white text-dark border px-3 py-2 btn-sm text-decoration-none shadow-xs" @onclick='() => EjecutarTendencia("evento de Finanzas Cuantitativas y Algorithmic Trading")'>
+                📈 Finanzas Cuantitativas
+            </button>
+            <button type="button" class="badge rounded-pill bg-white text-dark border px-3 py-2 btn-sm text-decoration-none shadow-xs" @onclick='() => EjecutarTendencia("evento de Computación Cuántica y simulación con Qiskit")'>
+                ⚛️ Quantum Computing
+            </button>
         </div>
     </div>
 </div>
 
-<p role="status"><strong>Resultados: @resultados.Count</strong></p>
+@* ========================================================================= *@
+@* BANNER DE RESULTADO Y EXPLICACIÓN DE LA IA                              *@
+@* ========================================================================= *@
+@if (filtroIaActivo)
+{
+    <div class="alert alert-light border border-primary-subtle shadow-sm mb-4 d-flex align-items-center justify-content-between p-3" style="background-color: #f0f7ff; border-radius: 12px;">
+        <div class="d-flex align-items-start gap-3">
+            <div class="p-2 rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                <i class="bi bi-robot fs-5"></i>
+            </div>
+            <div>
+                <div class="fw-semibold text-primary mb-1">
+                    <i class="bi bi-stars me-1"></i>Resultados filtrados y ponderados por IA
+                </div>
+                <div class="text-secondary small">
+                    @((MarkupString)resumenIa)
+                </div>
+            </div>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap ms-3" @onclick="LimpiarIa">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Restablecer
+        </button>
+    </div>
+}
+
+@* ========================================================================= *@
+@* FILTROS CLÁSICOS (Colapsables o desplegados)                             *@
+@* ========================================================================= *@
+@if (mostrarFiltrosAvanzados)
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h2 class="h6 mb-0 fw-bold text-muted"><i class="bi bi-sliders me-2"></i>Filtros tradicionales</h2>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-lg-4">
+                    <label for="texto" class="form-label">Palabra clave</label>
+                    <input id="texto" class="form-control" placeholder="Nombre, descripción u organizador" @bind="texto" />
+                </div>
+                <div class="col-md-6 col-lg-2">
+                    <label for="tipo" class="form-label">Tipo de evento</label>
+                    <select id="tipo" class="form-select" @bind="tipo">
+                        <option value="">Todos</option>
+                        @foreach (var t in DatosDemo.TiposEvento)
+                        {
+                            <option value="@t">@DatosDemo.Etiqueta(t)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6 col-lg-2">
+                    <label for="modalidad" class="form-label">Modalidad</label>
+                    <select id="modalidad" class="form-select" @bind="modalidad">
+                        <option value="">Todas</option>
+                        @foreach (var m in DatosDemo.Modalidades)
+                        {
+                            <option value="@m">@DatosDemo.Etiqueta(m)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6 col-lg-2">
+                    <label for="facultad" class="form-label">Facultad</label>
+                    <select id="facultad" class="form-select" @bind="facultad">
+                        <option value="">Todas</option>
+                        @foreach (var f in DatosDemo.Facultades)
+                        {
+                            <option value="@f">@f</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6 col-lg-2">
+                    <label for="lugar" class="form-label">Lugar</label>
+                    <select id="lugar" class="form-select" @bind="lugar">
+                        <option value="">Todos</option>
+                        @foreach (var l in Lugares)
+                        {
+                            <option value="@l">@l</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-3">
+                <button type="button" class="btn btn-primary" @onclick="Buscar"><i class="bi bi-search me-1"></i>Buscar</button>
+                <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtros</button>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p role="status" class="mb-0">
+        <strong>Resultados: @resultados.Count</strong>
+        @if (filtroIaActivo)
+        {
+            <span class="badge bg-primary-subtle text-primary ms-2 border border-primary-subtle">
+                <i class="bi bi-stars me-1"></i>Ordenados por afinidad IA
+            </span>
+        }
+    </p>
+</div>
 
 @if (resultados.Count == 0)
 {
-    <div class="alert alert-info" role="status">No se encontraron eventos con esos filtros.</div>
+    <div class="alert alert-info d-flex align-items-center gap-2" role="status">
+        <i class="bi bi-info-circle-fill fs-5"></i>
+        <span>No se encontraron eventos con los criterios seleccionados. Prueba con otro término de búsqueda o limpia los filtros.</span>
+    </div>
 }
 else if (!vistaLista)
 {
@@ -90,11 +270,15 @@ else
             <thead>
                 <tr>
                     <th scope="col">Evento</th>
+                    <th scope="col">Organizador</th>
                     <th scope="col">Fecha</th>
-                    <th scope="col">Hora inicio</th>
-                    <th scope="col">Hora fin</th>
+                    <th scope="col">Horario</th>
                     <th scope="col">Facultad</th>
-                    <th scope="col">Tipo</th>
+                    <th scope="col">Tipo / Modalidad</th>
+                    @if (filtroIaActivo)
+                    {
+                        <th scope="col">Afinidad IA</th>
+                    }
                     <th scope="col">Inscritos / Capacidad</th>
                     <th scope="col">Acciones</th>
                 </tr>
@@ -104,11 +288,19 @@ else
                 {
                     <tr>
                         <td class="fw-semibold">@ev.Nombre</td>
+                        <td><span class="badge bg-light text-secondary border">@ev.Organizador</span></td>
                         <td>@ev.Fecha.ToString("dd/MM/yyyy")</td>
-                        <td>@ev.HoraInicio.ToString("HH:mm")</td>
-                        <td>@ev.HoraFin.ToString("HH:mm")</td>
+                        <td>@ev.HoraInicio.ToString("HH:mm") - @ev.HoraFin.ToString("HH:mm")</td>
                         <td>@ev.Facultad</td>
-                        <td>@DatosDemo.Etiqueta(ev.TipoEvento)</td>
+                        <td>@DatosDemo.Etiqueta(ev.TipoEvento) · @DatosDemo.Etiqueta(ev.TipoModalidad)</td>
+                        @if (filtroIaActivo)
+                        {
+                            <td>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                                    <i class="bi bi-stars me-1"></i>@ev.MatchIa% Match
+                                </span>
+                            </td>
+                        }
                         <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                         <td class="text-nowrap">
                             <AccionesFila UrlVer="@Rutas.EventoVer(ev.IdEvento)">

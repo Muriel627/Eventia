@@ -29,6 +29,10 @@ public class EventoVM
     public List<string> Requisitos { get; set; } = new();
     public string ColorBanner { get; set; } = "#042354";
 
+    // Campos para el Asistente IA de Búsqueda Semántica
+    public int? MatchIa { get; set; }
+    public string? MotivoIa { get; set; }
+
     public int PorcentajeOcupacion => Capacidad == 0 ? 0 : CantidadInscritos * 100 / Capacidad;
     public string Horario => $"{HoraInicio:HH\\:mm} - {HoraFin:HH\\:mm}";
 }

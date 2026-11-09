@@ -1,0 +1,230 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using EventiaWeb.Models;
+
+namespace EventiaWeb.Services;
+
+/// <summary>
+/// Cliente oficial para la API de Google Gemini (gemini-2.5-flash).
+/// IMPORTANTE: No almacena credenciales ni claves en código fuente ni repositorios.
+/// Lee la clave de forma segura desde variables de entorno (GEMINI_API_KEY) o IConfiguration.
+/// </summary>
+public class GeminiEventosService
+{
+    private readonly HttpClient _httpClient;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<GeminiEventosService> _logger;
+
+    public GeminiEventosService(HttpClient httpClient, IConfiguration configuration, ILogger<GeminiEventosService> logger)
+    {
+        _httpClient = httpClient;
+        _configuration = configuration;
+        _logger = logger;
+    }
+
+    /// <summary>
+    /// Verifica si hay una API Key configurada en el entorno o configuración segura.
+    /// </summary>
+    public bool TieneApiKeyConfigurada => !string.IsNullOrWhiteSpace(ObtenerApiKey());
+
+    /// <summary>
+    /// Nombre de la fuente de IA activa para informar en la interfaz.
+    /// </summary>
+    public string ProveedorIaActivo => TieneApiKeyConfigurada
+        ? "Google Gemini 2.5 Flash (Nube)"
+        : "Motor Semántico Local (Offline)";
+
+    public class GeminiRecomendacionItem
+    {
+        [JsonPropertyName("idEvento")]
+        public string IdEvento { get; set; } = "";
+
+        [JsonPropertyName("score")]
+        public int Score { get; set; }
+
+        [JsonPropertyName("motivo")]
+        public string Motivo { get; set; } = "";
+    }
+
+    public class GeminiRespuestaIa
+    {
+        [JsonPropertyName("resumen")]
+        public string Resumen { get; set; } = "";
+
+        [JsonPropertyName("recomendaciones")]
+        public List<GeminiRecomendacionItem> Recomendaciones { get; set; } = new();
+    }
+
+    public async Task<GeminiRespuestaIa?> ConsultarGeminiAsync(string consultaUsuario, IEnumerable<EventoVM> eventosDisponibles)
+    {
+        var apiKey = ObtenerApiKey();
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            return null;
+        }
+
+        try
+        {
+            // Construimos la lista simplificada de eventos para que el modelo la analice
+            var listaSimplificada = eventosDisponibles.Select(e => new
+            {
+                e.IdEvento,
+                e.Nombre,
+                e.Descripcion,
+                e.Organizador,
+                e.TipoEvento,
+                e.TipoModalidad,
+                e.Facultad,
+                e.Ubicacion,
+                e.Fecha
+            });
+
+            var jsonEventos = JsonSerializer.Serialize(listaSimplificada);
+
+            var systemPrompt = """
+                Eres el recomendador de eventos con Inteligencia Artificial de Eventia para la Pontificia Universidad Católica del Perú (PUCP).
+                Tu objetivo es analizar la solicitud del estudiante y seleccionar los eventos más afines de la lista oficial provista.
+                REGLAS ESTRICTAS:
+                1. Solo puedes sugerir eventos que existan en la lista provista. NO inventes eventos ni códigos nuevos.
+                2. Si un evento coincide con la intención, dale un score del 50 al 99.
+                3. Ordena las recomendaciones de mayor a menor afinidad.
+                4. Redacta el motivo de forma atractiva, explicando qué aprenderá o experimentará el alumno.
+                5. Responde ÚNICAMENTE un objeto JSON válido con esta estructura:
+                {
+                   "resumen": "Resumen breve de qué interpretaste de la consulta y cuántos eventos afines encontraste.",
+                   "recomendaciones": [
+                      {
+                         "idEvento": "EV-014",
+                         "score": 96,
+                         "motivo": "Explicación breve de por qué este evento es el mejor para la consulta."
+                      }
+                   ]
+                }
+                """;
+
+            var userPrompt = $"Consulta del alumno: \"{consultaUsuario}\"\n\nEventos oficiales disponibles:\n{jsonEventos}";
+
+            var requestBody = new
+            {
+                system_instruction = new
+                {
+                    parts = new[] { new { text = systemPrompt } }
+                },
+                contents = new[]
+                {
+                    new
+                    {
+                        parts = new[] { new { text = userPrompt } }
+                    }
+                },
+                generationConfig = new
+                {
+                    temperature = 0.2,
+                    responseMimeType = "application/json"
+                }
+            };
+
+            var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={apiKey}";
+            var content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            var response = await _httpClient.PostAsync(url, content, cts.Token);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("Gemini API respondió con código no exitoso: {StatusCode}", response.StatusCode);
+                return null;
+            }
+
+            var responseJson = await response.Content.ReadAsStringAsync();
+            using var doc = JsonDocument.Parse(responseJson);
+
+            var root = doc.RootElement;
+            if (root.TryGetProperty("candidates", out var candidates) &&
+                candidates.GetArrayLength() > 0 &&
+                candidates[0].TryGetProperty("content", out var contentElem) &&
+                contentElem.TryGetProperty("parts", out var parts) &&
+                parts.GetArrayLength() > 0 &&
+                parts[0].TryGetProperty("text", out var textElem))
+            {
+                var text = textElem.GetString();
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    // Limpieza si incluye delimitadores markdown
+                    text = text.Trim();
+                    if (text.StartsWith("```json", StringComparison.OrdinalIgnoreCase))
+                    {
+                        text = text.Substring(7);
+                    }
+                    if (text.StartsWith("```"))
+                    {
+                        text = text.Substring(3);
+                    }
+                    if (text.EndsWith("```"))
+                    {
+                        text = text.Substring(0, text.Length - 3);
+                    }
+                    text = text.Trim();
+
+                    var parsed = JsonSerializer.Deserialize<GeminiRespuestaIa>(text);
+                    return parsed;
+                }
+            }
+
+            return null;
+        }
+        catch (Exception ex)
+        {
+            // Se captura cualquier fallo de red o formato sin imprimir secretos
+            _logger.LogWarning("No se pudo completar la consulta a Gemini, se usará el motor semántico de respaldo: {Message}", ex.Message);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Lee la API Key de forma segura en cascada (variable de entorno, configuración o archivo local .env).
+    /// Nunca expone la clave al exterior.
+    /// </summary>
+    private string? ObtenerApiKey()
+    {
+        // 1. Variable de entorno del sistema operativo
+        var envKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
+        if (!string.IsNullOrWhiteSpace(envKey))
+        {
+            return envKey.Trim();
+        }
+
+        // 2. IConfiguration (appsettings / secrets / environment providers)
+        var configKey = _configuration["GEMINI_API_KEY"] ?? _configuration["Gemini:ApiKey"];
+        if (!string.IsNullOrWhiteSpace(configKey))
+        {
+            return configKey.Trim();
+        }
+
+        // 3. Archivo local .env en la raíz del proyecto (ignorado en Git)
+        try
+        {
+            var projectRootEnv = Path.Combine(Directory.GetCurrentDirectory(), ".env");
+            if (File.Exists(projectRootEnv))
+            {
+                foreach (var line in File.ReadAllLines(projectRootEnv))
+                {
+                    var trimmed = line.Trim();
+                    if (trimmed.StartsWith("GEMINI_API_KEY=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var val = trimmed.Substring("GEMINI_API_KEY=".Length).Trim().Trim('"', '\'');
+                        if (!string.IsNullOrWhiteSpace(val)) return val;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Ignorado por seguridad
+        }
+
+        return null;
+    }
+}
+

@@ -47,3 +47,9 @@ build/
 **/obj/
 *.user
 *.suo
+
+# Archivos de credenciales y secretos locales
+.env
+.env.*
+*.secrets.json
+appsettings.Local.json
