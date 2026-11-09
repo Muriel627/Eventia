@@ -473,14 +473,36 @@ public class AsistenteIaActasService
             }
         };
 
-        var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={apiKey}";
-        var content = new StringContent(JsonSerializer.Serialize(requestBody), System.Text.Encoding.UTF8, "application/json");
+        var modelos = new[] { "gemini-3.5-flash-lite", "gemini-3.8-flash" };
+        string? respStr = null;
 
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-        var response = await _httpClient.PostAsync(url, content, cts.Token);
-        if (!response.IsSuccessStatusCode) return null;
+        foreach (var mod in modelos)
+        {
+            var url = $"https://generativelanguage.googleapis.com/v1beta/models/{mod}:generateContent?key={apiKey}";
+            var content = new StringContent(JsonSerializer.Serialize(requestBody), System.Text.Encoding.UTF8, "application/json");
 
-        var respStr = await response.Content.ReadAsStringAsync();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            try
+            {
+                var response = await _httpClient.PostAsync(url, content, cts.Token);
+                if (response.IsSuccessStatusCode)
+                {
+                    respStr = await response.Content.ReadAsStringAsync();
+                    _logger.LogInformation("Consulta exitosa a Gemini LLM Cloud ({Model}) para Actas.", mod);
+                    break;
+                }
+                else
+                {
+                    _logger.LogWarning("Gemini modelo {Model} respondió {StatusCode} para actas.", mod, response.StatusCode);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("Intento con {Model} en actas falló: {Message}", mod, ex.Message);
+            }
+        }
+
+        if (string.IsNullOrEmpty(respStr)) return null;
         using var doc = JsonDocument.Parse(respStr);
         var root = doc.RootElement;
         if (root.TryGetProperty("candidates", out var candidates) &&

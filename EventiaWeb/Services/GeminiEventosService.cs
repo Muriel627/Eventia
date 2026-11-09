@@ -129,19 +129,39 @@ public class GeminiEventosService
                 }
             };
 
-            var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={apiKey}";
-            var content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
+            var modelos = new[] { "gemini-3.5-flash-lite", "gemini-3.8-flash" };
+            string? responseJson = null;
 
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-            var response = await _httpClient.PostAsync(url, content, cts.Token);
-
-            if (!response.IsSuccessStatusCode)
+            foreach (var mod in modelos)
             {
-                _logger.LogWarning("Gemini API respondió con código no exitoso: {StatusCode}", response.StatusCode);
-                return null;
+                var url = $"https://generativelanguage.googleapis.com/v1beta/models/{mod}:generateContent?key={apiKey}";
+                var content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
+
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                try
+                {
+                    var response = await _httpClient.PostAsync(url, content, cts.Token);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        responseJson = await response.Content.ReadAsStringAsync();
+                        _logger.LogInformation("Consulta exitosa a Gemini LLM en la nube usando modelo {Model}", mod);
+                        break;
+                    }
+                    else
+                    {
+                        _logger.LogWarning("Gemini modelo {Model} respondió con {StatusCode}", mod, response.StatusCode);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning("Error con modelo {Model}: {Message}", mod, ex.Message);
+                }
             }
 
-            var responseJson = await response.Content.ReadAsStringAsync();
+            if (string.IsNullOrEmpty(responseJson))
+            {
+                return null;
+            }
             using var doc = JsonDocument.Parse(responseJson);
 
             var root = doc.RootElement;
