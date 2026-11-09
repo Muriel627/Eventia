@@ -202,19 +202,30 @@ public class GeminiEventosService
             return configKey.Trim();
         }
 
-        // 3. Archivo local .env en la raíz del proyecto (ignorado en Git)
+        // 3. Archivo local .env en la raíz del proyecto o en EventiaWeb (ignorado en Git)
         try
         {
-            var projectRootEnv = Path.Combine(Directory.GetCurrentDirectory(), ".env");
-            if (File.Exists(projectRootEnv))
+            var posiblesRutas = new[]
             {
-                foreach (var line in File.ReadAllLines(projectRootEnv))
+                Path.Combine(Directory.GetCurrentDirectory(), ".env"),
+                Path.Combine(Directory.GetCurrentDirectory(), "EventiaWeb", ".env"),
+                Path.Combine(AppContext.BaseDirectory, ".env"),
+                Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".env"),
+                Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".env")
+            };
+
+            foreach (var ruta in posiblesRutas)
+            {
+                if (File.Exists(ruta))
                 {
-                    var trimmed = line.Trim();
-                    if (trimmed.StartsWith("GEMINI_API_KEY=", StringComparison.OrdinalIgnoreCase))
+                    foreach (var line in File.ReadAllLines(ruta))
                     {
-                        var val = trimmed.Substring("GEMINI_API_KEY=".Length).Trim().Trim('"', '\'');
-                        if (!string.IsNullOrWhiteSpace(val)) return val;
+                        var trimmed = line.Trim();
+                        if (trimmed.StartsWith("GEMINI_API_KEY=", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var val = trimmed.Substring("GEMINI_API_KEY=".Length).Trim().Trim('"', '\'');
+                            if (!string.IsNullOrWhiteSpace(val)) return val;
+                        }
                     }
                 }
             }
