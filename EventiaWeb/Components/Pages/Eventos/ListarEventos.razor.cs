@@ -9,6 +9,7 @@ namespace EventiaWeb.Components.Pages.Eventos;
 public partial class ListarEventos
 {
     [Inject] private BuscadorInteligenteEventos BuscadorIa { get; set; } = default!;
+    [Inject] private SesionUsuario Sesion { get; set; } = default!;
 
     private bool vistaLista;
 
@@ -36,8 +37,10 @@ public partial class ListarEventos
     private List<EventoVM> resultados = new();
     private List<EventoVM> resultadosPrincipales = new();
     private List<EventoVM> otrosEventosSugeridos = new();
+    private List<EventoVM> eventosRecomendadosPerfil = new();
 
     private bool HayCoincidenciasDirectas => resultadosPrincipales.Count > 0;
+    private bool EsVistaInicial => !filtroIaActivo && string.IsNullOrEmpty(texto) && string.IsNullOrEmpty(tipo) && string.IsNullOrEmpty(modalidad) && string.IsNullOrEmpty(facultad) && string.IsNullOrEmpty(lugar);
 
     private IEnumerable<string> Lugares => Publicados.Select(e => e.Ubicacion).Distinct();
 
@@ -45,6 +48,7 @@ public partial class ListarEventos
     {
         resultados = Publicados.ToList();
         sugerenciasPredictivas = BuscadorIa.ObtenerSugerenciasPredictivas("");
+        eventosRecomendadosPerfil = BuscadorIa.ObtenerRecomendacionesPorPerfil(Sesion, Publicados);
     }
 
     private void OnInputPrompt(ChangeEventArgs e)

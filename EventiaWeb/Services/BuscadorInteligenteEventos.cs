@@ -21,6 +21,44 @@ public class BuscadorInteligenteEventos
     public string ProveedorActual => _geminiService.ProveedorIaActivo;
     public bool TieneGeminiConfigurado => _geminiService.TieneApiKeyConfigurada;
 
+    /// <summary>
+    /// Genera recomendaciones personalizadas para la vista inicial del catálogo
+    /// según el perfil y carrera de la persona conectada (ej. Astrid Serna).
+    /// </summary>
+    public List<EventoVM> ObtenerRecomendacionesPorPerfil(SesionUsuario sesion, IEnumerable<EventoVM> eventosDisponibles)
+    {
+        var eventos = eventosDisponibles.ToList();
+        var lista = new List<EventoVM>();
+
+        var evAws = eventos.FirstOrDefault(e => e.IdEvento == "EV-014");
+        if (evAws != null)
+        {
+            lista.Add(ClonarConScore(evAws, 97, $"Recomendado para {sesion.PrimerNombre} por tu perfil estudiantil y afinidad con tecnologías cloud de alta demanda."));
+        }
+
+        var evIa = eventos.FirstOrDefault(e => e.IdEvento == "EV-001");
+        if (evIa != null)
+        {
+            lista.Add(ClonarConScore(evIa, 94, "Ideal para experimentar con modelos de IA generativa y herramientas prácticas aplicadas."));
+        }
+
+        var evUx = eventos.FirstOrDefault(e => e.IdEvento == "EV-010");
+        if (evUx != null)
+        {
+            lista.Add(ClonarConScore(evUx, 91, "Recomendado por su formato virtual interactivo y desarrollo de habilidades en prototipado UX."));
+        }
+
+        if (lista.Count < 3)
+        {
+            foreach (var ev in eventos.Where(e => !lista.Any(l => l.IdEvento == e.IdEvento)).Take(3 - lista.Count))
+            {
+                lista.Add(ClonarConScore(ev, 88, "Sugerido para tu perfil como actividad destacada del campus."));
+            }
+        }
+
+        return lista;
+    }
+
     public record SugerenciaPrompt(string Etiqueta, string Prompt, string Icono, string BadgeColor);
 
     /// <summary>

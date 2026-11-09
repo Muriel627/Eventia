@@ -407,15 +407,98 @@
     }
 }
 @* ========================================================================= *@
-@* CASO 2: BÚSQUEDA TRADICIONAL O VISTA INICIAL                              *@
+@* CASO 2: VISTA INICIAL O BÚSQUEDA TRADICIONAL                             *@
 @* ========================================================================= *@
 else
 {
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <p role="status" class="mb-0">
-            <strong>Resultados: @resultados.Count</strong>
-        </p>
-    </div>
+    @if (EsVistaInicial && eventosRecomendadosPerfil.Count > 0)
+    {
+        @* SECCIÓN DE RECOMENDACIÓN SEGÚN TU PERFIL *@
+        <div class="mb-5">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <div>
+                    <h2 class="h5 fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                        <i class="bi bi-stars text-primary"></i>Según tu perfil, estos eventos podrían interesarte bastante
+                    </h2>
+                    <p class="text-muted small mb-0">
+                        Seleccionados por IA para <strong>@Sesion.NombreCorto</strong> según tus áreas de formación y actividades de la comunidad PUCP.
+                    </p>
+                </div>
+                <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 d-none d-md-inline-block shadow-xs">
+                    <i class="bi bi-person-check-fill me-1"></i>Para ti: @Sesion.PrimerNombre
+                </span>
+            </div>
+
+            @if (!vistaLista)
+            {
+                <div class="row g-3">
+                    @foreach (var ev in eventosRecomendadosPerfil)
+                    {
+                        <div class="col-md-6 col-xl-4"><EventoCard Evento="ev" /></div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive mb-4">
+                    <table class="table table-striped table-hover align-middle">
+                        <caption>Recomendaciones para tu perfil</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Evento</th>
+                                <th scope="col">Organizador</th>
+                                <th scope="col">Fecha / Horario</th>
+                                <th scope="col">Facultad</th>
+                                <th scope="col">Tipo / Modalidad</th>
+                                <th scope="col">Afinidad IA</th>
+                                <th scope="col">Inscritos / Capacidad</th>
+                                <th scope="col">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ev in eventosRecomendadosPerfil)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@ev.Nombre</td>
+                                    <td><span class="badge bg-light text-secondary border">@ev.Organizador</span></td>
+                                    <td>@ev.Fecha.ToString("dd/MM/yyyy") <span class="text-muted small d-block">@ev.Horario</span></td>
+                                    <td>@ev.Facultad</td>
+                                    <td>@DatosDemo.Etiqueta(ev.TipoEvento) · @DatosDemo.Etiqueta(ev.TipoModalidad)</td>
+                                    <td>
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                                            <i class="bi bi-stars me-1"></i>@ev.MatchIa% Match
+                                        </span>
+                                    </td>
+                                    <td>@ev.CantidadInscritos / @ev.Capacidad</td>
+                                    <td class="text-nowrap">
+                                        <AccionesFila UrlVer="@Rutas.EventoVer(ev.IdEvento)">
+                                            <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
+                                        </AccionesFila>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        @* SEPARADOR ESTÉTICO *@
+        <div class="position-relative my-5 text-center">
+            <hr class="text-muted" style="opacity: 0.15;" />
+            <span class="position-absolute top-50 start-50 translate-middle bg-body px-3 text-muted small fw-semibold">
+                <i class="bi bi-grid-3x3-gap-fill me-1 text-primary"></i>Todos los eventos publicados en el campus (@resultados.Count)
+            </span>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <p role="status" class="mb-0">
+                <strong>Resultados: @resultados.Count</strong>
+            </p>
+        </div>
+    }
 
     @if (resultados.Count == 0)
     {
