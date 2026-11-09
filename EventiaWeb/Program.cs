@@ -21,6 +21,9 @@ builder.Services.AddSingleton<EventiaWeb.Services.GeminiEventosService>();
 // Asistente IA de Búsqueda Semántica y Recomendación de Eventos
 builder.Services.AddSingleton<EventiaWeb.Services.BuscadorInteligenteEventos>();
 
+// Asistente IA para Actas de Entrega, Devolución y Calificación Inteligente (RF-21 y RF-22)
+builder.Services.AddSingleton<EventiaWeb.Services.AsistenteIaActasService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

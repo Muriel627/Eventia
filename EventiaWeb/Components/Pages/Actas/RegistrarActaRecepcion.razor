@@ -1,10 +1,11 @@
 @page "/actas/recepcion/registrar/{IdEvento}"
 @inject SesionUsuario Sesion
 @inject NavigationManager Nav
+@inject AsistenteIaActasService AsistenteIa
 
-@if (!Sesion.Es("Administrador"))
+@if (!Sesion.Es("Administrador", "Organizador"))
 {
-    <AccesoRestringido Roles="@(new[] { "Administrador" })" />
+    <AccesoRestringido Roles="@(new[] { "Administrador", "Organizador" })" />
 }
 else if (evento is null)
 {
@@ -47,6 +48,67 @@ else
     <div class="row g-4">
         @* Formulario Principal *@
         <div class="col-lg-8">
+            @* Asistente IA para Autocompletado de Recepción *@
+            <div class="card border-0 shadow-sm mb-4" style="background: linear-gradient(135deg, #f0f7ff 0%, #e6f2fd 100%); border-left: 5px solid #0d6efd !important;">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-primary text-white me-2 px-2.5 py-1.5"><i class="bi bi-stars"></i> Asistente IA</span>
+                            <h5 class="fw-bold mb-0 text-primary">Autocompletar Acta de Recepción con IA</h5>
+                        </div>
+                        <span class="badge bg-white text-muted border">Opcional</span>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        Describe en lenguaje natural cómo estás recibiendo el espacio (equipos, butacas, proyectores, fallas preexistentes). 
+                        La IA interpretará el estado, formalizará la redacción del acta y marcará el inventario automáticamente.
+                    </p>
+
+                    <div class="mb-3">
+                        <textarea class="form-control bg-white shadow-sm" rows="3" 
+                                  placeholder="Ejemplo: Somos el Club Blockchain y estamos recibiendo el auditorio en buen estado, todas las butacas y laptops están completas, salvo que el proyector multimedia no prende y el cable HDMI presenta desgaste..." 
+                                  @bind="textoContextoIa" @bind:event="oninput"></textarea>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <span class="small text-muted fw-semibold"><i class="bi bi-lightning-charge-fill text-warning"></i> Ejemplos rápidos:</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary bg-white shadow-xs" @onclick="CargarEjemploClubBlockchain">
+                                <i class="bi bi-chat-quote me-1"></i>Club Blockchain (Proyector no prende)
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary bg-white shadow-xs" @onclick="CargarEjemploTodoConforme">
+                                <i class="bi bi-check-circle me-1"></i>Recepción 100% conforme
+                            </button>
+                        </div>
+                        <button type="button" class="btn btn-primary px-3 shadow-sm" @onclick="AutocompletarConIa" disabled="@(procesandoIa || string.IsNullOrWhiteSpace(textoContextoIa))">
+                            @if (procesandoIa)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                                <span>Analizando con IA...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-stars me-1"></i>
+                                <span>Autocompletar Formulario</span>
+                            }
+                        </button>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(mensajeResultadoIa))
+                    {
+                        <div class="alert alert-info border-0 shadow-sm py-2.5 px-3 mt-3 mb-0 small d-flex align-items-start">
+                            <i class="bi bi-info-circle-fill text-primary me-2 fs-5 mt-0.5"></i>
+                            <div>
+                                <div class="fw-bold text-primary mb-1">✨ Formulario completado por IA:</div>
+                                <div>@mensajeResultadoIa</div>
+                                <div class="text-muted mt-1 small">
+                                    <i class="bi bi-pencil-square me-1"></i>Los campos inferiores se han actualizado. Puedes revisarlos o modificarlos libremente antes de firmar.
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white py-3">
                     <h5 class="card-title mb-0 fw-bold text-primary">
@@ -207,6 +269,11 @@ else
     private DateTime fechaHoraInput = DateTime.Now;
     private bool guardadoExitoso;
 
+    // Estado para el Asistente IA
+    private string textoContextoIa = "";
+    private bool procesandoIa = false;
+    private string? mensajeResultadoIa;
+
     protected override void OnParametersSet()
     {
         evento = DatosDemo.BuscarEvento(IdEvento);
@@ -222,6 +289,15 @@ else
             }
             else
             {
+                // Determinar responsables según el rol activo
+                string responsableEntrega = Sesion.Es("Organizador") 
+                    ? "Intendencia / Infraestructura PUCP" 
+                    : $"{Sesion.Nombre} ({Sesion.Rol})";
+
+                string responsableRecepcion = Sesion.Es("Organizador")
+                    ? $"{Sesion.Nombre} ({evento.Organizador})"
+                    : evento.Organizador;
+
                 // Inicializar modelo nuevo
                 modelo = new ActaRecepcionVM
                 {
@@ -231,12 +307,12 @@ else
                     Espacio = evento.Espacio,
                     Ubicacion = evento.Ubicacion,
                     Organizador = evento.Organizador,
-                    ResponsableEntrega = $"{Sesion.Nombre} ({Sesion.Rol})",
-                    ResponsableRecepcion = evento.Organizador,
+                    ResponsableEntrega = responsableEntrega,
+                    ResponsableRecepcion = responsableRecepcion,
                     FechaHoraRegistro = DateTime.Now,
                     EstadoEspacio = "BUENO",
                     MobiliarioCompleto = true,
-                    ObservacionesEntrega = "Se entrega el espacio limpio con mobiliario alineado y proyector operativo."
+                    ObservacionesEntrega = "Se entrega el espacio limpio con mobiliario alineado y equipos operativos."
                 };
 
                 // Cargar inventario del espacio correspondiente
@@ -253,6 +329,62 @@ else
                     }).ToList();
                 }
             }
+        }
+    }
+
+    private void CargarEjemploClubBlockchain()
+    {
+        textoContextoIa = $"Somos el {evento?.Organizador ?? "Club Blockchain PUCP"} y estamos organizando este evento. Estamos recibiendo el salón en buen estado general con todas las butacas y laptops, salvo que el proyector multimedia no prende y el cable HDMI presenta desgaste.";
+    }
+
+    private void CargarEjemploTodoConforme()
+    {
+        textoContextoIa = $"Somos el {evento?.Organizador ?? "Club Blockchain PUCP"}. Recibimos el espacio {evento?.Espacio ?? "asignado"} en óptimas condiciones, mobiliario y conexiones completas, todo limpio y equipos funcionando.";
+    }
+
+    private async Task AutocompletarConIa()
+    {
+        if (string.IsNullOrWhiteSpace(textoContextoIa) || evento is null) return;
+        procesandoIa = true;
+        mensajeResultadoIa = null;
+
+        try
+        {
+            var res = await AsistenteIa.ProcesarRecepcionConIaAsync(textoContextoIa, evento, modelo.Inventario);
+            modelo.EstadoEspacio = res.EstadoEspacio;
+            modelo.MobiliarioCompleto = res.MobiliarioCompleto;
+            if (!string.IsNullOrWhiteSpace(res.ObservacionesEntrega))
+            {
+                modelo.ObservacionesEntrega = res.ObservacionesEntrega;
+            }
+            if (!string.IsNullOrWhiteSpace(res.ResponsableRecepcionSugerido))
+            {
+                modelo.ResponsableRecepcion = res.ResponsableRecepcionSugerido;
+            }
+
+            // Actualizar inventario si la IA detectó fallas en equipos específicos
+            foreach (var mod in res.ItemsModificados)
+            {
+                var it = modelo.Inventario.FirstOrDefault(i => i.IdItem == mod.IdItem || i.Nombre.Contains(mod.Nombre, StringComparison.OrdinalIgnoreCase));
+                if (it != null)
+                {
+                    it.Estado = mod.Estado;
+                    if (!string.IsNullOrWhiteSpace(mod.Observacion))
+                    {
+                        it.Observacion = mod.Observacion;
+                    }
+                }
+            }
+
+            mensajeResultadoIa = res.ResumenIa;
+        }
+        catch (Exception ex)
+        {
+            mensajeResultadoIa = $"Se procesó con el motor de contingencia: {ex.Message}";
+        }
+        finally
+        {
+            procesandoIa = false;
         }
     }
 

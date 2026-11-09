@@ -20,9 +20,9 @@ else
     var responsableRecepcion = esRecepcion ? actaRecepcion!.ResponsableRecepcion : actaSalida!.ResponsableRecepcion;
     var inventario = esRecepcion ? actaRecepcion!.Inventario : actaSalida!.Inventario;
 
-    @if (!Sesion.Es("Administrador") && (!Sesion.Es("Organizador") || organizador != Sesion.Organizacion))
+    @if (!Sesion.Es("Administrador", "Autoridad") && (!Sesion.Es("Organizador") || (organizador != Sesion.Organizacion && !organizador.Contains(Sesion.PrimerNombre, StringComparison.OrdinalIgnoreCase))))
     {
-        <AccesoRestringido Roles="@(new[] { "Administrador", "Organizador" })" />
+        <AccesoRestringido Roles="@(new[] { "Administrador", "Autoridad", "Organizador" })" />
     }
     else
     {
