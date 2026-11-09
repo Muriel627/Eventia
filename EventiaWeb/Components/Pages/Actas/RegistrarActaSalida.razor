@@ -126,33 +126,34 @@ else
 
                     @if (resultadoSalidaIa != null)
                     {
-                        <div class="card border-0 bg-white shadow-sm p-3 mt-3">
-                            <div class="d-flex flex-wrap align-items-center justify-content-between border-bottom pb-2 mb-2">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="fw-bold text-dark">Veredicto sugerido por IA:</span>
-                                    <span class="badge @(resultadoSalidaIa.PuntajeSugerido >= 4 ? "bg-success" : resultadoSalidaIa.PuntajeSugerido >= 3 ? "bg-warning text-dark" : "bg-danger") fs-6 px-2.5 py-1">
-                                        @for (int s = 1; s <= resultadoSalidaIa.PuntajeSugerido; s++)
-                                        {
-                                            <i class="bi bi-star-fill text-white me-0.5"></i>
-                                        }
-                                        @if (resultadoSalidaIa.PuntajeSugerido == 0)
-                                        {
-                                            <i class="bi bi-star me-1"></i>
-                                        }
+                        <div class="alert alert-light border shadow-sm p-3 mt-3 mb-0">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-robot text-primary fs-5 me-2"></i>
+                                    <strong>Este es el resultado que dio la IA:</strong>
+                                    <span class="badge @(resultadoSalidaIa.PuntajeSugerido >= 4 ? "bg-success" : resultadoSalidaIa.PuntajeSugerido >= 3 ? "bg-warning text-dark" : "bg-danger") ms-2 px-2.5 py-1">
                                         @resultadoSalidaIa.PuntajeSugerido / 5 Estrellas
                                     </span>
+                                    <span class="badge @(resultadoSalidaIa.VistadoSugerido ? "bg-success-subtle text-success border border-success-subtle" : "bg-danger-subtle text-danger border border-danger-subtle") ms-1">
+                                        @(resultadoSalidaIa.VistadoSugerido ? "Visto Bueno: Concedido" : "Visto Bueno: Suspendido")
+                                    </span>
                                 </div>
-                                <span class="badge @(resultadoSalidaIa.VistadoSugerido ? "bg-success-subtle text-success border border-success-subtle" : "bg-danger-subtle text-danger border border-danger-subtle")">
-                                    @(resultadoSalidaIa.VistadoSugerido ? "✓ Visto Bueno Recomendado" : "✕ Visto Bueno Denegado")
-                                </span>
                             </div>
-                            <p class="small text-secondary mb-2">
-                                <i class="bi bi-robot text-primary me-1"></i><strong>Justificación de la IA:</strong> @resultadoSalidaIa.VeredictoIa
-                            </p>
-                            <div class="alert alert-light border py-1.5 px-2 mb-0 small text-muted d-flex align-items-center">
-                                <i class="bi bi-shield-check text-success me-2 fs-6"></i>
-                                <div>
-                                    <strong>Supervisión Humana Obligatoria:</strong> Los valores se han cargado en el formulario inferior. Como autoridad, puedes ratificar o modificar las estrellas y el visto bueno a tu criterio antes de la firma definitiva.
+                            <p class="small text-secondary mb-2">@resultadoSalidaIa.VeredictoIa</p>
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-2 border-top">
+                                <span class="small text-muted fw-semibold">
+                                    @(rellenadoConfirmado ? "✓ El formulario de abajo ya fue rellenado automáticamente con estos valores." : "¿Desea que se rellene automáticamente o usted solo lo hace?")
+                                </span>
+                                <div class="d-flex gap-2">
+                                    @if (!rellenadoConfirmado)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-success" @onclick="AplicarResultadoIaAbajo">
+                                            <i class="bi bi-check-lg me-1"></i> Rellenar automáticamente abajo
+                                        </button>
+                                    }
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="RellenarYoMismo">
+                                        <i class="bi bi-pencil me-1"></i> @(rellenadoConfirmado ? "Limpiar y rellenar yo solo" : "Yo solo lo hago")
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -385,6 +386,7 @@ else
     private string informeSalidaIa = "";
     private bool procesandoIa = false;
     private AsistenteIaActasService.ResultadoSalidaIa? resultadoSalidaIa;
+    private bool rellenadoConfirmado = false;
 
     protected override void OnParametersSet()
     {
@@ -477,23 +479,37 @@ else
     {
         if (string.IsNullOrWhiteSpace(informeSalidaIa) || evento is null) return;
         procesandoIa = true;
+        rellenadoConfirmado = false;
 
         try
         {
             resultadoSalidaIa = await AsistenteIa.EvaluarSalidaConIaAsync(informeSalidaIa, evento, actaRecepcion, modelo.Inventario);
             
-            // Cargar sugerencias de la IA en el formulario
-            modelo.EstadoEspacio = resultadoSalidaIa.EstadoEspacioFinal;
-            modelo.EstadoEquipamientoFinal = resultadoSalidaIa.EstadoEquipamientoFinal;
-            modelo.HuboDanios = resultadoSalidaIa.HuboDanios;
-            modelo.DetalleDanios = resultadoSalidaIa.DetalleDanios;
-            modelo.Puntaje = resultadoSalidaIa.PuntajeSugerido;
-            modelo.Vistado = resultadoSalidaIa.VistadoSugerido;
+            // Rellenar abajo de frente
+            AplicarResultadoIaAbajo();
         }
         finally
         {
             procesandoIa = false;
         }
+    }
+
+    private void AplicarResultadoIaAbajo()
+    {
+        if (resultadoSalidaIa == null) return;
+        modelo.EstadoEspacio = resultadoSalidaIa.EstadoEspacioFinal;
+        modelo.EstadoEquipamientoFinal = resultadoSalidaIa.EstadoEquipamientoFinal;
+        modelo.HuboDanios = resultadoSalidaIa.HuboDanios;
+        modelo.DetalleDanios = resultadoSalidaIa.DetalleDanios;
+        modelo.Puntaje = resultadoSalidaIa.PuntajeSugerido;
+        modelo.Vistado = resultadoSalidaIa.VistadoSugerido;
+        rellenadoConfirmado = true;
+    }
+
+    private void RellenarYoMismo()
+    {
+        resultadoSalidaIa = null;
+        rellenadoConfirmado = false;
     }
 
     private void GuardarActa()

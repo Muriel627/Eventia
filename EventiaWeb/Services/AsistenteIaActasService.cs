@@ -154,23 +154,33 @@ public class AsistenteIaActasService
         var norm = texto.ToLowerInvariant();
         var res = new ResultadoRecepcionIa();
 
-        bool mencionaFallas = norm.Contains("no prende") || norm.Contains("no funciona") || norm.Contains("falla") ||
-                             norm.Contains("dañado") || norm.Contains("danado") || norm.Contains("roto") ||
-                             norm.Contains("mal estado") || norm.Contains("falta");
+        bool mencionaCritico = norm.Contains("mrd") || norm.Contains("mierda") || norm.Contains("porqueria") ||
+                               norm.Contains("asco") || norm.Contains("inutilizable") || norm.Contains("inoperativo") ||
+                               norm.Contains("destrozado") || norm.Contains("quemado") || norm.Contains("todo mal") ||
+                               norm.Contains("ta todo mal") || norm.Contains("pesimo") || norm.Contains("pésimo");
 
-        bool mencionaGrave = norm.Contains("inutilizable") || norm.Contains("inoperativo") || norm.Contains("destrozado") || norm.Contains("quemado");
+        bool mencionaFallas = mencionaCritico || norm.Contains("no prende") || norm.Contains("no funciona") || norm.Contains("falla") ||
+                              norm.Contains("dañado") || norm.Contains("danado") || norm.Contains("roto") ||
+                              norm.Contains("mal estado") || norm.Contains("falta");
 
-        res.EstadoEspacio = mencionaGrave ? "MALO" : mencionaFallas ? "REGULAR" : "BUENO";
-        res.MobiliarioCompleto = !(norm.Contains("falta") || norm.Contains("incompleto") || norm.Contains("faltante"));
+        res.EstadoEspacio = mencionaCritico ? "MALO" : mencionaFallas ? "REGULAR" : "BUENO";
+        res.MobiliarioCompleto = !mencionaCritico && !(norm.Contains("falta") || norm.Contains("incompleto") || norm.Contains("faltante"));
 
         // Redacción formal de observaciones
-        if (mencionaFallas)
+        if (mencionaCritico)
+        {
+            res.ObservacionesEntrega = $"Constancia de recepción observada: el espacio se recibe en estado crítico/deficiente reportado por la agrupación: \"{texto.Trim()}\". No se asume responsabilidad por anomalías preexistentes.";
+            res.ResumenIa = "La IA detectó condiciones críticas en la entrega del espacio (Estado: MALO). Se redactó la constancia formal de descargo.";
+        }
+        else if (mencionaFallas)
         {
             res.ObservacionesEntrega = $"Se deja constancia en la recepción de la sala {evento.Espacio}: el espacio se recibe con observaciones previas reportadas por la agrupación. Detalle reportado: \"{texto.Trim()}\".";
+            res.ResumenIa = "La IA detectó observaciones en el equipamiento. Se marcaron los ítems con fallas preexistentes para proteger al organizador.";
         }
         else
         {
             res.ObservacionesEntrega = $"Se recibe el espacio {evento.Espacio} en conformidad, con equipamiento y mobiliario acorde al aforo programado ({evento.Capacidad} personas). Sin novedades preexistentes.";
+            res.ResumenIa = "La IA verificó que el espacio se recibe en óptimas condiciones generales.";
         }
 
         // Revisión de ítems de inventario
@@ -237,6 +247,13 @@ public class AsistenteIaActasService
                     Eres el auditor de control de infraestructura de la Pontificia Universidad Católica del Perú (PUCP).
                     Tu tarea es evaluar objetivamente el estado en que un organizador devuelve un espacio del campus.
                     CRITERIOS DE CALIFICACIÓN (0 a 5 estrellas):
+                    - Si el usuario expresa disgusto, quejas, malas palabras, jerga de molestia o indica que todo está mal (ej. "todo una mrd", "un asco", "horrible", "pésimo", "todo mal", "desastre"):
+                      * estadoEspacioFinal: "MALO"
+                      * huboDanios: true
+                      * detalleDanios: "Reporte de inspección sumamente desfavorable."
+                      * puntajeSugerido: 0 (o máximo 1)
+                      * vistadoSugerido: false
+                      * veredictoIa: "Reporte de inspección crítico o desfavorable (0/5 estrellas). Visto bueno suspendido."
                     - 5 estrellas: Espacio devuelto limpio, puntual y sin daños nuevos.
                     - 4 estrellas: Falta leve de orden o limpieza menor sin daños a bienes.
                     - 3 estrellas: Desorden evidente, basura acumulada o demora significativa en la entrega.
@@ -250,7 +267,7 @@ public class AsistenteIaActasService
                        "estadoEquipamientoFinal": "Resumen conciso del equipamiento",
                        "huboDanios": true | false,
                        "detalleDanios": "Descripción de daños nuevos si los hubo",
-                       "puntajeSugerido": 5, // entero de 0 a 5
+                       "puntajeSugerido": 0, // entero de 0 a 5
                        "vistadoSugerido": true,
                        "veredictoIa": "Explicación concisa y justificación de las estrellas sugeridas indicando si se consideraron fallas preexistentes."
                     }
@@ -292,23 +309,39 @@ public class AsistenteIaActasService
         ActaRecepcionVM? actaEntrada,
         List<ItemActaInventarioVM> inventarioSalida)
     {
-        var norm = texto.ToLowerInvariant();
+        var norm = texto.ToLowerInvariant().Trim();
         var res = new ResultadoSalidaIa();
 
-        bool danioCritico = norm.Contains("destroz") || norm.Contains("robo") || norm.Contains("inutilizable") ||
-                            norm.Contains("inoperable") || norm.Contains("perdida total") || norm.Contains("quemado");
+        // 1. Detectar expresiones de extremo disgusto, quejas, insultos, malas palabras o "todo mal"
+        bool esNegativoExtremo = norm.Contains("mrd") || norm.Contains("mierda") || norm.Contains("porqueria") ||
+                                 norm.Contains("porquería") || norm.Contains("asco") || norm.Contains("destroz") ||
+                                 norm.Contains("robo") || norm.Contains("inutilizable") || norm.Contains("inoperable") ||
+                                 norm.Contains("perdida total") || norm.Contains("pérdida total") || norm.Contains("quemado") ||
+                                 norm.Contains("arruinado") || norm.Contains("desastre") || norm.Contains("caos") ||
+                                 norm.Contains("pesimo") || norm.Contains("pésimo") || norm.Contains("horrible") ||
+                                 norm.Contains("terrible") || norm.Contains("todo mal") || norm.Contains("esta mal") ||
+                                 norm.Contains("ta mal") || norm.Contains("ta todo mal") || norm.Contains("muy mal") ||
+                                 norm.Contains("asqueroso") || norm.Contains("una mrd") || norm.Contains("una cagada");
 
-        bool daniosGraves = danioCritico || norm.Contains("roto") || norm.Contains("dañado") || norm.Contains("danado") ||
+        // 2. Detectar daños y roturas materiales
+        bool daniosGraves = esNegativoExtremo || norm.Contains("roto") || norm.Contains("dañado") || norm.Contains("danado") ||
                             norm.Contains("rotura") || norm.Contains("perdio") || norm.Contains("falta") ||
-                            norm.Contains("quemo") || norm.Contains("desaparecido");
+                            norm.Contains("quemo") || norm.Contains("desaparecido") || norm.Contains("mal estado");
 
+        // 3. Detectar suciedad, desorden o retraso menor
         bool suciedadODesorden = norm.Contains("sucio") || norm.Contains("basura") || norm.Contains("mancha") ||
                                  norm.Contains("desorden") || norm.Contains("desacomodado") || norm.Contains("demora");
 
-        // Verificamos si la falla ya venía reportada en el Acta de Entrada
+        // 4. Detectar cumplimiento positivo explícito
+        bool esPositivoClaro = norm.Contains("limpio") || norm.Contains("orden") || norm.Contains("conforme") ||
+                               norm.Contains("excelente") || norm.Contains("bueno") || norm.Contains("perfecto") ||
+                               norm.Contains("impecable") || norm.Contains("sin problemas") || norm.Contains("todo bien") ||
+                               norm.Contains("a tiempo") || norm.Contains("en orden");
+
+        // 5. Cruzar con Acta de Entrada para verificar si la falla era preexistente
         bool fallaEraPreexistente = false;
         string motivoFallaPreexistente = "";
-        if (actaEntrada != null)
+        if (actaEntrada != null && !esNegativoExtremo)
         {
             var obsEntradaNorm = (actaEntrada.ObservacionesEntrega ?? "").ToLowerInvariant();
             if (norm.Contains("proyector") && (obsEntradaNorm.Contains("proyector") || obsEntradaNorm.Contains("prende")))
@@ -339,14 +372,15 @@ public class AsistenteIaActasService
             }
         }
 
-        if (danioCritico && !fallaEraPreexistente)
+        if (esNegativoExtremo)
         {
             res.EstadoEspacioFinal = "MALO";
             res.HuboDanios = true;
-            res.DetalleDanios = $"Se detectaron afectaciones críticas graves en la infraestructura o equipamiento: {texto.Trim()}";
+            res.DetalleDanios = $"Reporte de inspección sumamente desfavorable: \"{texto.Trim()}\".";
             res.PuntajeSugerido = 0;
             res.VistadoSugerido = false;
-            res.VeredictoIa = $"Se detectaron daños críticos o siniestros materiales durante la ocupación del recinto. La IA sugiere una calificación de 0/5 estrellas y la suspensión inmediata del visto bueno para futuras reservas hasta la reposición de los bienes.";
+            res.VeredictoIa = $"Reporte de inspección crítico (0/5 estrellas). Inconformidad severa con el estado del espacio. Visto bueno suspendido.";
+            res.EstadoEquipamientoFinal = "Equipamiento e instalaciones reportados en estado crítico.";
         }
         else if (daniosGraves && !fallaEraPreexistente)
         {
@@ -355,7 +389,8 @@ public class AsistenteIaActasService
             res.DetalleDanios = $"Se detectaron afectaciones materiales en la inspección de cierre: {texto.Trim()}";
             res.PuntajeSugerido = 2;
             res.VistadoSugerido = false;
-            res.VeredictoIa = $"Se detectaron daños materiales no preexistentes atribuibles al evento. Se sugiere calificación de 2/5 estrellas y suspender temporalmente el visto bueno hasta la subsanación de los bienes.";
+            res.VeredictoIa = $"Se detectaron daños materiales no preexistentes atribuibles al evento (2/5 estrellas). Visto bueno suspendido.";
+            res.EstadoEquipamientoFinal = "Equipamiento devuelto con observaciones de daño.";
         }
         else if (suciedadODesorden)
         {
@@ -363,27 +398,37 @@ public class AsistenteIaActasService
             res.HuboDanios = false;
             res.PuntajeSugerido = 4;
             res.VistadoSugerido = true;
-            res.VeredictoIa = $"El espacio se entregó sin daños estructurales graves, pero se observaron detalles de limpieza u orden menores. Se sugiere calificación de 4/5 estrellas y conceder visto bueno.";
+            res.VeredictoIa = $"El espacio se entregó sin daños estructurales graves, pero con detalles de limpieza u orden menores (4/5 estrellas).";
+            res.EstadoEquipamientoFinal = "Mobiliario y equipos operativos con desorden o suciedad menor.";
         }
-        else
+        else if (fallaEraPreexistente)
         {
             res.EstadoEspacioFinal = "BUENO";
             res.HuboDanios = false;
             res.PuntajeSugerido = 5;
             res.VistadoSugerido = true;
-            if (fallaEraPreexistente)
-            {
-                res.VeredictoIa = $"Excelente cumplimiento: el organizador ({evento.Organizador}) devolvió el espacio limpio, con mobiliario completo y a la hora pactada. Se constató que {motivoFallaPreexistente} ya figuraba formalmente en el Acta de Recepción previa ({actaEntrada?.IdActa ?? "inicial"}), por lo que NO penaliza al organizador. Se sugiere calificación máxima de 5/5 estrellas.";
-            }
-            else
-            {
-                res.VeredictoIa = $"Excelente cumplimiento: el organizador ({evento.Organizador}) devolvió el espacio limpio, con mobiliario completo y a la hora establecida. Se sugiere calificación máxima de 5/5 estrellas y otorgar visto bueno.";
-            }
+            res.VeredictoIa = $"Espacio devuelto en orden. La observación de {motivoFallaPreexistente} ya figuraba en la entrega inicial, por lo que NO penaliza (5/5 estrellas).";
+            res.EstadoEquipamientoFinal = "Mobiliario y equipos devueltos en orden (se excluye falla preexistente de entrada).";
         }
-
-        res.EstadoEquipamientoFinal = fallaEraPreexistente
-            ? "Mobiliario y equipos devueltos en orden (se excluye falla preexistente reportada en la entrada)."
-            : (res.HuboDanios ? "Equipamiento devuelto con observaciones de daño." : "Mobiliario y equipos devueltos en orden y operativos.");
+        else if (esPositivoClaro)
+        {
+            res.EstadoEspacioFinal = "BUENO";
+            res.HuboDanios = false;
+            res.PuntajeSugerido = 5;
+            res.VistadoSugerido = true;
+            res.VeredictoIa = $"Excelente cumplimiento: el espacio fue devuelto limpio, puntual y conforme (5/5 estrellas).";
+            res.EstadoEquipamientoFinal = "Mobiliario y equipos devueltos en orden y operativos.";
+        }
+        else
+        {
+            // Caso neutro / ambiguo: REGULAR (3 estrellas), NUNCA 5 estrellas si no se confirma conformidad
+            res.EstadoEspacioFinal = "REGULAR";
+            res.HuboDanios = false;
+            res.PuntajeSugerido = 3;
+            res.VistadoSugerido = true;
+            res.VeredictoIa = $"Notas de inspección generales o no concluyentes (3/5 estrellas). Requiere revisión de la autoridad.";
+            res.EstadoEquipamientoFinal = "Equipamiento e instalaciones sin reporte explícito de conformidad.";
+        }
 
         return res;
     }
@@ -397,7 +442,14 @@ public class AsistenteIaActasService
         {
             system_instruction = new { parts = new[] { new { text = systemPrompt } } },
             contents = new[] { new { parts = new[] { new { text = userPrompt } } } },
-            generationConfig = new { temperature = 0.2, responseMimeType = "application/json" }
+            generationConfig = new { temperature = 0.1, responseMimeType = "application/json" },
+            safetySettings = new[]
+            {
+                new { category = "HARM_CATEGORY_HARASSMENT", threshold = "BLOCK_NONE" },
+                new { category = "HARM_CATEGORY_HATE_SPEECH", threshold = "BLOCK_NONE" },
+                new { category = "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold = "BLOCK_NONE" },
+                new { category = "HARM_CATEGORY_DANGEROUS_CONTENT", threshold = "BLOCK_NONE" }
+            }
         };
 
         var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={apiKey}";

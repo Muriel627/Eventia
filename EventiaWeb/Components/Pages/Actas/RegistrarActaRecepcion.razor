@@ -95,13 +95,34 @@ else
 
                     @if (!string.IsNullOrEmpty(mensajeResultadoIa))
                     {
-                        <div class="alert alert-info border-0 shadow-sm py-2.5 px-3 mt-3 mb-0 small d-flex align-items-start">
-                            <i class="bi bi-info-circle-fill text-primary me-2 fs-5 mt-0.5"></i>
-                            <div>
-                                <div class="fw-bold text-primary mb-1">✨ Formulario completado por IA:</div>
-                                <div>@mensajeResultadoIa</div>
-                                <div class="text-muted mt-1 small">
-                                    <i class="bi bi-pencil-square me-1"></i>Los campos inferiores se han actualizado. Puedes revisarlos o modificarlos libremente antes de firmar.
+                        <div class="alert alert-light border shadow-sm p-3 mt-3 mb-0">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-robot text-primary fs-5 me-2"></i>
+                                    <strong>Este es el resultado que dio la IA:</strong>
+                                    <span class="badge @(modelo.EstadoEspacio == "BUENO" ? "bg-success" : modelo.EstadoEspacio == "REGULAR" ? "bg-warning text-dark" : "bg-danger") ms-2 px-2.5 py-1">
+                                        Estado: @modelo.EstadoEspacio
+                                    </span>
+                                    <span class="badge @(modelo.MobiliarioCompleto ? "bg-success-subtle text-success border border-success-subtle" : "bg-warning-subtle text-warning-emphasis border border-warning-subtle") ms-1">
+                                        @(modelo.MobiliarioCompleto ? "Mobiliario Completo" : "Con Faltantes u Observado")
+                                    </span>
+                                </div>
+                            </div>
+                            <p class="small text-secondary mb-2">@mensajeResultadoIa</p>
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-2 border-top">
+                                <span class="small text-muted fw-semibold">
+                                    @(rellenadoConfirmadoRecepcion ? "✓ El formulario de abajo ya fue rellenado automáticamente con estos valores." : "¿Desea que se rellene automáticamente o usted solo lo hace?")
+                                </span>
+                                <div class="d-flex gap-2">
+                                    @if (!rellenadoConfirmadoRecepcion)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-primary" @onclick="AplicarResultadoIaRecepcion">
+                                            <i class="bi bi-check-lg me-1"></i> Rellenar automáticamente abajo
+                                        </button>
+                                    }
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="RellenarYoMismoRecepcion">
+                                        <i class="bi bi-pencil me-1"></i> @(rellenadoConfirmadoRecepcion ? "Limpiar y rellenar yo solo" : "Yo solo lo hago")
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -273,6 +294,8 @@ else
     private string textoContextoIa = "";
     private bool procesandoIa = false;
     private string? mensajeResultadoIa;
+    private bool rellenadoConfirmadoRecepcion = false;
+    private AsistenteIaActasService.ResultadoRecepcionIa? resultadoRecepcionIa;
 
     protected override void OnParametersSet()
     {
@@ -347,36 +370,12 @@ else
         if (string.IsNullOrWhiteSpace(textoContextoIa) || evento is null) return;
         procesandoIa = true;
         mensajeResultadoIa = null;
+        rellenadoConfirmadoRecepcion = false;
 
         try
         {
-            var res = await AsistenteIa.ProcesarRecepcionConIaAsync(textoContextoIa, evento, modelo.Inventario);
-            modelo.EstadoEspacio = res.EstadoEspacio;
-            modelo.MobiliarioCompleto = res.MobiliarioCompleto;
-            if (!string.IsNullOrWhiteSpace(res.ObservacionesEntrega))
-            {
-                modelo.ObservacionesEntrega = res.ObservacionesEntrega;
-            }
-            if (!string.IsNullOrWhiteSpace(res.ResponsableRecepcionSugerido))
-            {
-                modelo.ResponsableRecepcion = res.ResponsableRecepcionSugerido;
-            }
-
-            // Actualizar inventario si la IA detectó fallas en equipos específicos
-            foreach (var mod in res.ItemsModificados)
-            {
-                var it = modelo.Inventario.FirstOrDefault(i => i.IdItem == mod.IdItem || i.Nombre.Contains(mod.Nombre, StringComparison.OrdinalIgnoreCase));
-                if (it != null)
-                {
-                    it.Estado = mod.Estado;
-                    if (!string.IsNullOrWhiteSpace(mod.Observacion))
-                    {
-                        it.Observacion = mod.Observacion;
-                    }
-                }
-            }
-
-            mensajeResultadoIa = res.ResumenIa;
+            resultadoRecepcionIa = await AsistenteIa.ProcesarRecepcionConIaAsync(textoContextoIa, evento, modelo.Inventario);
+            AplicarResultadoIaRecepcion();
         }
         catch (Exception ex)
         {
@@ -386,6 +385,45 @@ else
         {
             procesandoIa = false;
         }
+    }
+
+    private void AplicarResultadoIaRecepcion()
+    {
+        if (resultadoRecepcionIa == null) return;
+        modelo.EstadoEspacio = resultadoRecepcionIa.EstadoEspacio;
+        modelo.MobiliarioCompleto = resultadoRecepcionIa.MobiliarioCompleto;
+        if (!string.IsNullOrWhiteSpace(resultadoRecepcionIa.ObservacionesEntrega))
+        {
+            modelo.ObservacionesEntrega = resultadoRecepcionIa.ObservacionesEntrega;
+        }
+        if (!string.IsNullOrWhiteSpace(resultadoRecepcionIa.ResponsableRecepcionSugerido))
+        {
+            modelo.ResponsableRecepcion = resultadoRecepcionIa.ResponsableRecepcionSugerido;
+        }
+
+        // Actualizar inventario si la IA detectó fallas en equipos específicos
+        foreach (var mod in resultadoRecepcionIa.ItemsModificados)
+        {
+            var it = modelo.Inventario.FirstOrDefault(i => i.IdItem == mod.IdItem || i.Nombre.Contains(mod.Nombre, StringComparison.OrdinalIgnoreCase));
+            if (it != null)
+            {
+                it.Estado = mod.Estado;
+                if (!string.IsNullOrWhiteSpace(mod.Observacion))
+                {
+                    it.Observacion = mod.Observacion;
+                }
+            }
+        }
+
+        mensajeResultadoIa = resultadoRecepcionIa.ResumenIa;
+        rellenadoConfirmadoRecepcion = true;
+    }
+
+    private void RellenarYoMismoRecepcion()
+    {
+        resultadoRecepcionIa = null;
+        mensajeResultadoIa = null;
+        rellenadoConfirmadoRecepcion = false;
     }
 
     private void GuardarActa()
