@@ -113,11 +113,44 @@ else
             </div>
         </div>
     </div>
+
+    @* Eventos recomendados con IA *@
+    @if (relacionados.Count > 0)
+    {
+        <div class="mt-5 pt-3 border-top">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="badge rounded-pill px-3 py-2 text-white shadow-xs" style="background: linear-gradient(135deg, #0284c7 0%, #7c3aed 100%); font-size: 0.78rem;">
+                    <i class="bi bi-stars me-1"></i>Recomendado con IA
+                </span>
+                <h2 class="h5 fw-bold mb-0">Otros eventos que te podrían interesar</h2>
+            </div>
+            <div class="row g-3">
+                @foreach (var rel in relacionados)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <EventoCard Evento="rel" />
+                    </div>
+                }
+            </div>
+        </div>
+    }
 }
 
 @code {
     [Parameter] public string Id { get; set; } = "";
     private EventoVM? evento;
+    private List<EventoVM> relacionados = new();
 
-    protected override void OnParametersSet() => evento = DatosDemo.BuscarEvento(Id);
+    protected override void OnParametersSet()
+    {
+        evento = DatosDemo.BuscarEvento(Id);
+        if (evento is not null)
+        {
+            relacionados = DatosDemo.Eventos
+                .Where(e => e.IdEvento != evento.IdEvento && (e.Estado is "APROBADO" or "REPROGRAMADO"))
+                .Where(e => e.Facultad == evento.Facultad || e.Organizador == evento.Organizador || e.TipoEvento == evento.TipoEvento)
+                .Take(3)
+                .ToList();
+        }
+    }
 }

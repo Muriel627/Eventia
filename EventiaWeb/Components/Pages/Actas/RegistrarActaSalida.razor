@@ -1,10 +1,11 @@
 @page "/actas/salida/registrar/{IdEvento}"
 @inject SesionUsuario Sesion
 @inject NavigationManager Nav
+@inject AsistenteIaActasService AsistenteIa
 
-@if (!Sesion.Es("Administrador"))
+@if (!Sesion.Es("Administrador", "Autoridad"))
 {
-    <AccesoRestringido Roles="@(new[] { "Administrador" })" />
+    <AccesoRestringido Roles="@(new[] { "Administrador", "Autoridad" })" />
 }
 else if (evento is null)
 {
@@ -75,6 +76,91 @@ else
     <div class="row g-4">
         @* Formulario Principal *@
         <div class="col-lg-8">
+            @* Asistente de Inspección y Calificación con IA *@
+            <div class="card border-0 shadow-sm mb-4" style="background: linear-gradient(135deg, #fffdfa 0%, #fef8ee 100%); border-left: 5px solid #f59e0b !important;">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-warning text-dark me-2 px-2.5 py-1.5"><i class="bi bi-stars"></i> Asistente de Auditoría IA</span>
+                            <h5 class="fw-bold mb-0 text-dark">Evaluación y Calificación Inteligente (0 a 5 Estrellas)</h5>
+                        </div>
+                        <span class="badge bg-white text-muted border">Asistido por IA</span>
+                    </div>
+                    <p class="text-muted small mb-3">
+                        Ingresa las notas u observaciones de la inspección física de salida. 
+                        La IA cruzará los datos con el <strong>Acta de Entrada inicial</strong> (para no penalizar al organizador por fallas preexistentes reportadas en la recepción) y sugerirá un veredicto de 0 a 5 estrellas y visto bueno con supervisión humana.
+                    </p>
+
+                    <div class="mb-3">
+                        <textarea class="form-control bg-white shadow-sm" rows="3" 
+                                  placeholder="Ejemplo: Inspección de entrega: El Club Blockchain devolvió el auditorio totalmente limpio, mobiliario ordenado y a la hora acordada. El proyector sigue sin prender pero ya figuraba en el acta inicial. Todo conforme..." 
+                                  @bind="informeSalidaIa" @bind:event="oninput"></textarea>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <span class="small text-muted fw-semibold"><i class="bi bi-lightning-charge-fill text-warning"></i> Casos de prueba:</span>
+                            <button type="button" class="btn btn-sm btn-outline-warning text-dark bg-white shadow-xs" @onclick="CargarEjemploImpecable">
+                                <i class="bi bi-star-fill text-warning me-1"></i>Conforme (5 ⭐ - Falla previa no penalizada)
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary bg-white shadow-xs" @onclick="CargarEjemploDesordenMenor">
+                                <i class="bi bi-trash3 me-1"></i>Desorden leve (4 ⭐)
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger bg-white shadow-xs" @onclick="CargarEjemploDanioNuevo">
+                                <i class="bi bi-exclamation-octagon me-1"></i>Daño nuevo (2 ⭐)
+                            </button>
+                        </div>
+                        <button type="button" class="btn btn-warning text-dark px-3 shadow-sm fw-semibold" @onclick="EvaluarConIa" disabled="@(procesandoIa || string.IsNullOrWhiteSpace(informeSalidaIa))">
+                            @if (procesandoIa)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                                <span>Evaluando con IA...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-stars me-1"></i>
+                                <span>Evaluar y Sugerir Calificación</span>
+                            }
+                        </button>
+                    </div>
+
+                    @if (resultadoSalidaIa != null)
+                    {
+                        <div class="alert alert-light border shadow-sm p-3 mt-3 mb-0">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-robot text-primary fs-5 me-2"></i>
+                                    <strong>Este es el resultado que dio la IA:</strong>
+                                    <span class="badge @(resultadoSalidaIa.PuntajeSugerido >= 4 ? "bg-success" : resultadoSalidaIa.PuntajeSugerido >= 3 ? "bg-warning text-dark" : "bg-danger") ms-2 px-2.5 py-1">
+                                        @resultadoSalidaIa.PuntajeSugerido / 5 Estrellas
+                                    </span>
+                                    <span class="badge @(resultadoSalidaIa.VistadoSugerido ? "bg-success-subtle text-success border border-success-subtle" : "bg-danger-subtle text-danger border border-danger-subtle") ms-1">
+                                        @(resultadoSalidaIa.VistadoSugerido ? "Visto Bueno: Concedido" : "Visto Bueno: Suspendido")
+                                    </span>
+                                </div>
+                            </div>
+                            <p class="small text-secondary mb-2">@resultadoSalidaIa.VeredictoIa</p>
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-2 border-top">
+                                <span class="small text-muted fw-semibold">
+                                    @(rellenadoConfirmado ? "✓ El formulario de abajo ya fue rellenado automáticamente con estos valores." : "¿Desea que se rellene automáticamente o usted solo lo hace?")
+                                </span>
+                                <div class="d-flex gap-2">
+                                    @if (!rellenadoConfirmado)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-success" @onclick="AplicarResultadoIaAbajo">
+                                            <i class="bi bi-check-lg me-1"></i> Rellenar automáticamente abajo
+                                        </button>
+                                    }
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="RellenarYoMismo">
+                                        <i class="bi bi-pencil me-1"></i> @(rellenadoConfirmado ? "Limpiar y rellenar yo solo" : "Yo solo lo hago")
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white py-3">
                     <h5 class="card-title mb-0 fw-bold text-success">
@@ -154,9 +240,23 @@ else
                                 <div class="row g-3 align-items-center mb-3">
                                     <div class="col-md-6">
                                         <label class="form-label small fw-semibold d-block">
-                                            Calificación de 0 a 5 estrellas: <strong class="fs-5 text-primary ms-1">@modelo.Puntaje / 5</strong>
+                                            Calificación de 0 a 5 estrellas: 
+                                            <strong class="fs-5 text-primary ms-1">@modelo.Puntaje / 5</strong>
+                                            <span class="badge @(modelo.Puntaje >= 4 ? "bg-success" : modelo.Puntaje == 3 ? "bg-warning text-dark" : "bg-danger") ms-1">
+                                                @(modelo.Puntaje switch {
+                                                    5 => "Excelente",
+                                                    4 => "Bueno",
+                                                    3 => "Regular",
+                                                    2 => "Deficiente",
+                                                    1 => "Muy Deficiente",
+                                                    _ => "Crítico / Daño Severo"
+                                                })
+                                            </span>
                                         </label>
                                         <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm @(modelo.Puntaje == 0 ? "btn-danger" : "btn-outline-secondary")" @onclick="() => modelo.Puntaje = 0" title="0 estrellas (Daño crítico / negligencia)">
+                                                <i class="bi bi-star"></i> 0
+                                            </button>
                                             @for (int p = 1; p <= 5; p++)
                                             {
                                                 var val = p;
@@ -282,6 +382,12 @@ else
     private DateTime fechaHoraInput = DateTime.Now;
     private bool guardadoExitoso;
 
+    // Estado para el Asistente IA de Salida
+    private string informeSalidaIa = "";
+    private bool procesandoIa = false;
+    private AsistenteIaActasService.ResultadoSalidaIa? resultadoSalidaIa;
+    private bool rellenadoConfirmado = false;
+
     protected override void OnParametersSet()
     {
         evento = DatosDemo.BuscarEvento(IdEvento);
@@ -298,6 +404,10 @@ else
             }
             else
             {
+                string responsableRecepcion = Sesion.Es("Autoridad") 
+                    ? $"{Sesion.Nombre} (Autoridad Universitaria / Inspección)" 
+                    : $"{Sesion.Nombre} ({Sesion.Rol})";
+
                 modelo = new ActaSalidaVM
                 {
                     IdActa = $"SAL-{evento.IdEvento}",
@@ -307,7 +417,7 @@ else
                     Espacio = evento.Espacio,
                     Ubicacion = evento.Ubicacion,
                     Organizador = evento.Organizador,
-                    ResponsableRecepcion = $"{Sesion.Nombre} ({Sesion.Rol})",
+                    ResponsableRecepcion = responsableRecepcion,
                     ResponsableEntrega = evento.Organizador,
                     FechaHoraRegistro = DateTime.Now,
                     EstadoEspacio = "BUENO",
@@ -348,6 +458,58 @@ else
                 }
             }
         }
+    }
+
+    private void CargarEjemploImpecable()
+    {
+        informeSalidaIa = $"Inspección final con el {evento?.Organizador ?? "Club Blockchain PUCP"}: El espacio {evento?.Espacio ?? "asignado"} fue entregado limpio, butacas alineadas y a tiempo. Se constata que el proyector multimedia no prende, pero ya estaba observado en el acta de recepción inicial. Todo lo demás conforme.";
+    }
+
+    private void CargarEjemploDesordenMenor()
+    {
+        informeSalidaIa = $"Se inspeccionó la sala al finalizar el evento de {evento?.Organizador ?? "la agrupación"}. No hubo roturas de equipos ni daños a los bienes, pero dejaron botellas vacías, volantes en el suelo y sillas desordenadas que requirieron limpieza adicional.";
+    }
+
+    private void CargarEjemploDanioNuevo()
+    {
+        informeSalidaIa = $"Al término de la actividad, se constató que dañaron el cable de conexión del proyector y rayaron 2 mesas con plumón permanente. Estos daños no figuraban en el acta de entrada inicial y se produjeron durante el evento.";
+    }
+
+    private async Task EvaluarConIa()
+    {
+        if (string.IsNullOrWhiteSpace(informeSalidaIa) || evento is null) return;
+        procesandoIa = true;
+        rellenadoConfirmado = false;
+
+        try
+        {
+            resultadoSalidaIa = await AsistenteIa.EvaluarSalidaConIaAsync(informeSalidaIa, evento, actaRecepcion, modelo.Inventario);
+            
+            // Rellenar abajo de frente
+            AplicarResultadoIaAbajo();
+        }
+        finally
+        {
+            procesandoIa = false;
+        }
+    }
+
+    private void AplicarResultadoIaAbajo()
+    {
+        if (resultadoSalidaIa == null) return;
+        modelo.EstadoEspacio = resultadoSalidaIa.EstadoEspacioFinal;
+        modelo.EstadoEquipamientoFinal = resultadoSalidaIa.EstadoEquipamientoFinal;
+        modelo.HuboDanios = resultadoSalidaIa.HuboDanios;
+        modelo.DetalleDanios = resultadoSalidaIa.DetalleDanios;
+        modelo.Puntaje = resultadoSalidaIa.PuntajeSugerido;
+        modelo.Vistado = resultadoSalidaIa.VistadoSugerido;
+        rellenadoConfirmado = true;
+    }
+
+    private void RellenarYoMismo()
+    {
+        resultadoSalidaIa = null;
+        rellenadoConfirmado = false;
     }
 
     private void GuardarActa()
