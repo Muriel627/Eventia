@@ -312,36 +312,47 @@ public class AsistenteIaActasService
         var norm = texto.ToLowerInvariant().Trim();
         var res = new ResultadoSalidaIa();
 
-        // 1. Detectar expresiones de extremo disgusto, quejas, insultos, malas palabras o "todo mal"
-        bool esNegativoExtremo = norm.Contains("mrd") || norm.Contains("mierda") || norm.Contains("porqueria") ||
-                                 norm.Contains("porquería") || norm.Contains("asco") || norm.Contains("destroz") ||
-                                 norm.Contains("robo") || norm.Contains("inutilizable") || norm.Contains("inoperable") ||
-                                 norm.Contains("perdida total") || norm.Contains("pérdida total") || norm.Contains("quemado") ||
-                                 norm.Contains("arruinado") || norm.Contains("desastre") || norm.Contains("caos") ||
-                                 norm.Contains("pesimo") || norm.Contains("pésimo") || norm.Contains("horrible") ||
-                                 norm.Contains("terrible") || norm.Contains("todo mal") || norm.Contains("esta mal") ||
-                                 norm.Contains("ta mal") || norm.Contains("ta todo mal") || norm.Contains("muy mal") ||
-                                 norm.Contains("asqueroso") || norm.Contains("una mrd") || norm.Contains("una cagada");
+        // 1. Detectar actos de vandalismo, grafitis, rayaduras o destrozos múltiples
+        bool esVandalismoODestruccion = norm.Contains("grafiti") || norm.Contains("graffiti") ||
+                                        norm.Contains("rayad") || norm.Contains("rayar") || norm.Contains("rayo") ||
+                                        norm.Contains("pinta") || norm.Contains("taggeo") ||
+                                        (norm.Contains("romp") && (norm.Contains("proyector") || norm.Contains("silla") || norm.Contains("mesa"))) ||
+                                        (norm.Contains("rot") && (norm.Contains("silla") || norm.Contains("pared") || norm.Contains("mesa") || norm.Contains("butaca"))) ||
+                                        norm.Contains("destroz") || norm.Contains("destru") || norm.Contains("vandal");
 
-        // 2. Detectar daños y roturas materiales
-        bool daniosGraves = esNegativoExtremo || norm.Contains("roto") || norm.Contains("dañado") || norm.Contains("danado") ||
-                            norm.Contains("rotura") || norm.Contains("perdio") || norm.Contains("falta") ||
-                            norm.Contains("quemo") || norm.Contains("desaparecido") || norm.Contains("mal estado");
+        // 2. Detectar expresiones de extremo disgusto, quejas, insultos, malas palabras o "todo mal"
+        bool esNegativoExtremo = esVandalismoODestruccion ||
+                                 norm.Contains("mrd") || norm.Contains("mierda") || norm.Contains("porqueria") ||
+                                 norm.Contains("porquería") || norm.Contains("asco") || norm.Contains("inutilizable") ||
+                                 norm.Contains("inoperable") || norm.Contains("perdida total") || norm.Contains("pérdida total") ||
+                                 norm.Contains("quemado") || norm.Contains("arruinado") || norm.Contains("desastre") ||
+                                 norm.Contains("caos") || norm.Contains("pesimo") || norm.Contains("pésimo") ||
+                                 norm.Contains("horrible") || norm.Contains("terrible") || norm.Contains("todo mal") ||
+                                 norm.Contains("esta mal") || norm.Contains("ta mal") || norm.Contains("ta todo mal") ||
+                                 norm.Contains("muy mal") || norm.Contains("asqueroso") || norm.Contains("una mrd") ||
+                                 norm.Contains("una cagada");
 
-        // 3. Detectar suciedad, desorden o retraso menor
+        // 3. Detectar daños y roturas materiales individuales
+        bool daniosGraves = esNegativoExtremo || norm.Contains("romp") || norm.Contains("rot") ||
+                            norm.Contains("dañ") || norm.Contains("dan") || norm.Contains("malogr") ||
+                            norm.Contains("perdio") || norm.Contains("falta") || norm.Contains("quemo") ||
+                            norm.Contains("desaparecido") || norm.Contains("mal estado");
+
+        // 4. Detectar suciedad, desorden o retraso menor
         bool suciedadODesorden = norm.Contains("sucio") || norm.Contains("basura") || norm.Contains("mancha") ||
                                  norm.Contains("desorden") || norm.Contains("desacomodado") || norm.Contains("demora");
 
-        // 4. Detectar cumplimiento positivo explícito
+        // 5. Detectar cumplimiento positivo explícito
         bool esPositivoClaro = norm.Contains("limpio") || norm.Contains("orden") || norm.Contains("conforme") ||
                                norm.Contains("excelente") || norm.Contains("bueno") || norm.Contains("perfecto") ||
                                norm.Contains("impecable") || norm.Contains("sin problemas") || norm.Contains("todo bien") ||
                                norm.Contains("a tiempo") || norm.Contains("en orden");
 
-        // 5. Cruzar con Acta de Entrada para verificar si la falla era preexistente
+        // 6. Cruzar con Acta de Entrada para verificar si la falla era preexistente
+        // Si hay vandalismo, grafitis o rotura de sillas/paredes, NO se excusa por preexistencia.
         bool fallaEraPreexistente = false;
         string motivoFallaPreexistente = "";
-        if (actaEntrada != null && !esNegativoExtremo)
+        if (actaEntrada != null && !esVandalismoODestruccion && !esNegativoExtremo)
         {
             var obsEntradaNorm = (actaEntrada.ObservacionesEntrega ?? "").ToLowerInvariant();
             if (norm.Contains("proyector") && (obsEntradaNorm.Contains("proyector") || obsEntradaNorm.Contains("prende")))
@@ -372,14 +383,24 @@ public class AsistenteIaActasService
             }
         }
 
-        if (esNegativoExtremo)
+        if (esVandalismoODestruccion)
+        {
+            res.EstadoEspacioFinal = "MALO";
+            res.HuboDanios = true;
+            res.DetalleDanios = $"Vandalismo y daños materiales severos reportados en la entrega: {texto.Trim()}";
+            res.PuntajeSugerido = 0;
+            res.VistadoSugerido = false;
+            res.VeredictoIa = $"Vandalismo y daños severos en el recinto (0/5 estrellas): equipos rotos, paredes rayadas con grafitis y sillas dañadas. Visto bueno denegado.";
+            res.EstadoEquipamientoFinal = "Instalaciones y mobiliario con daños severos por vandalismo y roturas.";
+        }
+        else if (esNegativoExtremo)
         {
             res.EstadoEspacioFinal = "MALO";
             res.HuboDanios = true;
             res.DetalleDanios = $"Reporte de inspección sumamente desfavorable: \"{texto.Trim()}\".";
             res.PuntajeSugerido = 0;
             res.VistadoSugerido = false;
-            res.VeredictoIa = $"Reporte de inspección crítico (0/5 estrellas). Inconformidad severa con el estado del espacio. Visto bueno suspendido.";
+            res.VeredictoIa = $"Reporte de inspección crítico o desfavorable (0/5 estrellas). Se detectó inconformidad grave en el estado del espacio. Visto bueno suspendido.";
             res.EstadoEquipamientoFinal = "Equipamiento e instalaciones reportados en estado crítico.";
         }
         else if (daniosGraves && !fallaEraPreexistente)
@@ -387,9 +408,9 @@ public class AsistenteIaActasService
             res.EstadoEspacioFinal = "MALO";
             res.HuboDanios = true;
             res.DetalleDanios = $"Se detectaron afectaciones materiales en la inspección de cierre: {texto.Trim()}";
-            res.PuntajeSugerido = 2;
+            res.PuntajeSugerido = 1;
             res.VistadoSugerido = false;
-            res.VeredictoIa = $"Se detectaron daños materiales no preexistentes atribuibles al evento (2/5 estrellas). Visto bueno suspendido.";
+            res.VeredictoIa = $"Se detectaron daños materiales no preexistentes atribuibles al evento (1/5 estrellas). Visto bueno suspendido.";
             res.EstadoEquipamientoFinal = "Equipamiento devuelto con observaciones de daño.";
         }
         else if (suciedadODesorden)
@@ -435,7 +456,7 @@ public class AsistenteIaActasService
 
     private async Task<string?> ConsultarGeminiJsonAsync(string systemPrompt, string userPrompt)
     {
-        var apiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? _configuration["GEMINI_API_KEY"];
+        var apiKey = _geminiService.ObtenerApiKey();
         if (string.IsNullOrWhiteSpace(apiKey)) return null;
 
         var requestBody = new

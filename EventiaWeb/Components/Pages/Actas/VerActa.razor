@@ -146,7 +146,18 @@ else
                         <div class="card p-3 text-center border-0 bg-light">
                             <small class="text-muted d-block">Calificación Organizador</small>
                             <span class="fw-bold fs-6 text-warning">
-                                @actaSalida!.Puntaje / 5 Estrellas
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    if (i <= actaSalida!.Puntaje)
+                                    {
+                                        <i class="bi bi-star-fill text-warning"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-star text-muted"></i>
+                                    }
+                                }
+                                <span class="ms-1 text-dark">@actaSalida!.Puntaje / 5</span>
                             </span>
                         </div>
                     </div>

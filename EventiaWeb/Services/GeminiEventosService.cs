@@ -190,7 +190,7 @@ public class GeminiEventosService
     /// Lee la API Key de forma segura en cascada (variable de entorno, configuración o archivo local .env).
     /// Nunca expone la clave al exterior.
     /// </summary>
-    private string? ObtenerApiKey()
+    public string? ObtenerApiKey()
     {
         // 1. Variable de entorno del sistema operativo
         var envKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
