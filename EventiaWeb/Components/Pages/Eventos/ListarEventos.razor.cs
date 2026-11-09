@@ -18,7 +18,7 @@ public partial class ListarEventos
     private string facultad = "";
     private string lugar = "";
 
-    // Búsqueda Inteligente estilo Canva / Notion AI
+    // Búsqueda Inteligente con IA
     private string promptIa = "";
     private bool buscandoIa;
     private bool filtroIaActivo;
@@ -31,7 +31,12 @@ public partial class ListarEventos
     private static List<EventoVM> Publicados =>
         DatosDemo.Eventos.Where(e => e.Estado is "APROBADO" or "REPROGRAMADO").ToList();
 
+    // Listas para búsqueda tradicional y separación de IA (>= 50% vs otros)
     private List<EventoVM> resultados = new();
+    private List<EventoVM> resultadosPrincipales = new();
+    private List<EventoVM> otrosEventosSugeridos = new();
+
+    private bool HayCoincidenciasDirectas => resultadosPrincipales.Count > 0;
 
     private IEnumerable<string> Lugares => Publicados.Select(e => e.Ubicacion).Distinct();
 
@@ -52,11 +57,6 @@ public partial class ListarEventos
     {
         sugerenciasPredictivas = BuscadorIa.ObtenerSugerenciasPredictivas(promptIa);
         mostrarSugerencias = true;
-    }
-
-    private void OcultarDropdown()
-    {
-        // Se deja abierto si interactúa, o se cierra al seleccionar
     }
 
     private async Task SeleccionarSugerencia(string sugerencia)
@@ -86,7 +86,8 @@ public partial class ListarEventos
         StateHasChanged();
 
         var resultado = await BuscadorIa.AnalizarYFiltrarAsync(promptIa, Publicados);
-        resultados = resultado.Eventos;
+        resultadosPrincipales = resultado.EventosPrincipales;
+        otrosEventosSugeridos = resultado.OtrosEventosSugeridos;
         resumenIa = resultado.ResumenInterpretacion;
         filtroIaActivo = true;
         buscandoIa = false;
@@ -98,6 +99,8 @@ public partial class ListarEventos
         filtroIaActivo = false;
         resumenIa = "";
         mostrarSugerencias = false;
+        resultadosPrincipales.Clear();
+        otrosEventosSugeridos.Clear();
         Buscar();
     }
 
@@ -106,6 +109,8 @@ public partial class ListarEventos
     {
         filtroIaActivo = false;
         resumenIa = "";
+        resultadosPrincipales.Clear();
+        otrosEventosSugeridos.Clear();
 
         resultados = Publicados
             .Where(e => texto == "" || e.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase)
@@ -125,6 +130,8 @@ public partial class ListarEventos
         filtroIaActivo = false;
         resumenIa = "";
         mostrarSugerencias = false;
+        resultadosPrincipales.Clear();
+        otrosEventosSugeridos.Clear();
         resultados = Publicados.ToList();
     }
 }

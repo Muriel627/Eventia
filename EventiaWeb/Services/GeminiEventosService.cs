@@ -87,12 +87,16 @@ public class GeminiEventosService
                 Tu objetivo es analizar la solicitud del estudiante y seleccionar los eventos más afines de la lista oficial provista.
                 REGLAS ESTRICTAS:
                 1. Solo puedes sugerir eventos que existan en la lista provista. NO inventes eventos ni códigos nuevos.
-                2. Si un evento coincide con la intención, dale un score del 50 al 99.
-                3. Ordena las recomendaciones de mayor a menor afinidad.
-                4. Redacta el motivo de forma atractiva, explicando qué aprenderá o experimentará el alumno.
-                5. Responde ÚNICAMENTE un objeto JSON válido con esta estructura:
+                2. SI LA CONSULTA ES UN SALUDO (ej. "hola", "buenos días", "que tal"), PALABRAS ALEATORIAS O NO TIENE NINGUNA RELACIÓN CON ACTIVIDADES O TEMAS DEL CAMPUS:
+                   - DEBES responder con la lista de "recomendaciones" completamente VACÍA: []
+                   - En "resumen", redacta un mensaje empático indicando que la búsqueda no coincide con talleres o conferencias del campus, e invita a buscar por temas como programación, cloud, blockchain, finanzas, empleo, arte o sostenibilidad.
+                3. Solo incluye eventos en "recomendaciones" si tienen una relación genuina con lo que busca el alumno, asignando un score de 50 a 99 (afinidad superior al 50%).
+                4. Si un evento tiene menos del 50% de afinidad, NO lo incluyas en la lista de recomendaciones.
+                5. Ordena las recomendaciones de mayor a menor afinidad.
+                6. Redacta el motivo de forma concisa y amigable, explicando qué aprenderá o experimentará el alumno.
+                7. Responde ÚNICAMENTE un objeto JSON válido con esta estructura:
                 {
-                   "resumen": "Resumen breve de qué interpretaste de la consulta y cuántos eventos afines encontraste.",
+                   "resumen": "Resumen amigable de tu análisis.",
                    "recomendaciones": [
                       {
                          "idEvento": "EV-014",

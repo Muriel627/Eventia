@@ -81,12 +81,11 @@ public class BuscadorInteligenteEventos
 
     public class ResultadoBusquedaIa
     {
-        public List<EventoVM> Eventos { get; set; } = new();
+        public List<EventoVM> EventosPrincipales { get; set; } = new(); // Afinidad >= 50%
+        public List<EventoVM> OtrosEventosSugeridos { get; set; } = new(); // Otros eventos destacados del campus
         public string ResumenInterpretacion { get; set; } = "";
-        public List<string> ConceptosDetectados { get; set; } = new();
-        public string? ModalidadSugerida { get; set; }
-        public string? OrganizadorDetectado { get; set; }
-        public string ProveedorUtilizado { get; set; } = "Motor Semántico Local";
+        public bool HayCoincidenciasDirectas => EventosPrincipales.Count > 0;
+        public string ProveedorUtilizado { get; set; } = "IA de Eventia";
         public bool EsGeminiNube { get; set; }
     }
 
@@ -96,31 +95,43 @@ public class BuscadorInteligenteEventos
         if (_geminiService.TieneApiKeyConfigurada)
         {
             var resGemini = await _geminiService.ConsultarGeminiAsync(consulta, eventosDisponibles);
-            if (resGemini != null && resGemini.Recomendaciones.Count > 0)
+            if (resGemini != null)
             {
                 var mapaEventos = eventosDisponibles.ToDictionary(e => e.IdEvento);
-                var listaGemini = new List<EventoVM>();
+                var listaPrincipales = new List<EventoVM>();
+                var idsRecomendados = new HashSet<string>();
 
-                foreach (var rec in resGemini.Recomendaciones)
+                foreach (var rec in resGemini.Recomendaciones.Where(r => r.Score >= 50))
                 {
                     if (mapaEventos.TryGetValue(rec.IdEvento, out var evOriginal))
                     {
                         var copia = ClonarConScore(evOriginal, rec.Score, rec.Motivo);
-                        listaGemini.Add(copia);
+                        listaPrincipales.Add(copia);
+                        idsRecomendados.Add(rec.IdEvento);
                     }
                 }
 
-                if (listaGemini.Count > 0)
+                // Otros eventos sugeridos del campus que no están entre los afines principales
+                var otrosEventos = eventosDisponibles
+                    .Where(e => !idsRecomendados.Contains(e.IdEvento))
+                    .Take(listaPrincipales.Count > 0 ? 3 : 6)
+                    .Select(e => ClonarSinScore(e))
+                    .ToList();
+
+                var resumenTexto = !string.IsNullOrWhiteSpace(resGemini.Resumen)
+                    ? resGemini.Resumen
+                    : (listaPrincipales.Count > 0
+                        ? $"Seleccioné {listaPrincipales.Count} eventos afines a tu búsqueda."
+                        : "No encontramos eventos que coincidan directamente con esa búsqueda en el campus.");
+
+                return new ResultadoBusquedaIa
                 {
-                    return new ResultadoBusquedaIa
-                    {
-                        Eventos = listaGemini.OrderByDescending(x => x.MatchIa).ToList(),
-                        ResumenInterpretacion = $"✨ **Google Gemini 2.5 Flash:** {resGemini.Resumen}",
-                        ConceptosDetectados = new List<string> { "Análisis LLM Nube" },
-                        ProveedorUtilizado = "Google Gemini 2.5 Flash",
-                        EsGeminiNube = true
-                    };
-                }
+                    EventosPrincipales = listaPrincipales.OrderByDescending(x => x.MatchIa).ToList(),
+                    OtrosEventosSugeridos = otrosEventos,
+                    ResumenInterpretacion = resumenTexto,
+                    ProveedorUtilizado = "Google Gemini 2.5 Flash",
+                    EsGeminiNube = true
+                };
             }
         }
 
@@ -128,50 +139,70 @@ public class BuscadorInteligenteEventos
         await Task.Delay(350);
 
         var queryNormalizada = Normalizar(consulta);
+        var esIrrelevante = EsTextoIrrelevante(queryNormalizada);
+
         var conceptos = DetectarConceptos(queryNormalizada);
         var modalidadDetectada = DetectarModalidad(queryNormalizada);
         var tipoDetectado = DetectarTipo(queryNormalizada);
         var organizadorDetectado = DetectarOrganizador(queryNormalizada);
 
-        var listaConScores = new List<(EventoVM Evento, int Score, string Motivo)>();
+        var listaPrincipalesLocal = new List<EventoVM>();
+        var idsPrincipales = new HashSet<string>();
 
-        foreach (var ev in eventosDisponibles)
+        if (!esIrrelevante)
         {
-            var (score, motivo) = EvaluarAfinidad(ev, queryNormalizada, conceptos, modalidadDetectada, tipoDetectado, organizadorDetectado);
-            if (score >= 45)
+            foreach (var ev in eventosDisponibles)
             {
-                var copia = ClonarConScore(ev, score, motivo);
-                listaConScores.Add((copia, score, motivo));
+                var (score, motivo) = EvaluarAfinidad(ev, queryNormalizada, conceptos, modalidadDetectada, tipoDetectado, organizadorDetectado);
+                if (score >= 50)
+                {
+                    var copia = ClonarConScore(ev, score, motivo);
+                    listaPrincipalesLocal.Add(copia);
+                    idsPrincipales.Add(ev.IdEvento);
+                }
             }
         }
 
-        // Si no hay resultados con score alto, incluimos los más cercanos
-        if (listaConScores.Count == 0)
-        {
-            foreach (var ev in eventosDisponibles.Take(3))
-            {
-                var copia = ClonarConScore(ev, 55, "Sugerido como alternativa relevante en el catálogo de eventos PUCP.");
-                listaConScores.Add((copia, 55, copia.MotivoIa!));
-            }
-        }
-
-        var ordenados = listaConScores
-            .OrderByDescending(x => x.Score)
-            .Select(x => x.Evento)
+        // Eventos alternativos del campus
+        var otrosEventosLocal = eventosDisponibles
+            .Where(e => !idsPrincipales.Contains(e.IdEvento))
+            .Take(listaPrincipalesLocal.Count > 0 ? 3 : 6)
+            .Select(e => ClonarSinScore(e))
             .ToList();
 
-        var resumen = ConstruirResumen(consulta, conceptos, modalidadDetectada, organizadorDetectado, ordenados.Count);
+        string resumen;
+        if (listaPrincipalesLocal.Count > 0)
+        {
+            resumen = ConstruirResumen(consulta, conceptos, modalidadDetectada, organizadorDetectado, listaPrincipalesLocal.Count);
+        }
+        else
+        {
+            resumen = $"La búsqueda \"{consulta}\" no coincide con talleres, conferencias o actividades registradas en el catálogo. Te invitamos a buscar por temáticas como tecnología, finanzas, arte, empleo o gestión.";
+        }
 
         return new ResultadoBusquedaIa
         {
-            Eventos = ordenados,
+            EventosPrincipales = listaPrincipalesLocal.OrderByDescending(x => x.MatchIa).ToList(),
+            OtrosEventosSugeridos = otrosEventosLocal,
             ResumenInterpretacion = resumen,
-            ConceptosDetectados = conceptos,
-            ModalidadSugerida = modalidadDetectada,
-            OrganizadorDetectado = organizadorDetectado,
             ProveedorUtilizado = "Motor Semántico Local",
             EsGeminiNube = false
         };
+    }
+
+    private static bool EsTextoIrrelevante(string q)
+    {
+        if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 3) return true;
+
+        var palabras = q.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var saludosYGenericos = new HashSet<string>
+        {
+            "hola", "ola", "buenas", "buenos", "dias", "tardes", "noches", "hey", "hi", "hello",
+            "que", "tal", "como", "estas", "amigo", "prueba", "test", "testing", "asdf", "qwerty",
+            "jaja", "jajaja", "xd", "lol", "ok", "vale", "nada", "evento", "eventos", "taller", "talleres"
+        };
+
+        return palabras.All(p => saludosYGenericos.Contains(p));
     }
 
     private static (int Score, string Motivo) EvaluarAfinidad(
@@ -182,14 +213,11 @@ public class BuscadorInteligenteEventos
         string? tipo,
         string? organizador)
     {
-        int score = 30; // base
         var nombreNorm = Normalizar(ev.Nombre);
         var descNorm = Normalizar(ev.Descripcion);
         var orgNorm = Normalizar(ev.Organizador);
         var facultadNorm = Normalizar(ev.Facultad);
         var textoCompleto = $"{nombreNorm} {descNorm} {orgNorm} {facultadNorm}";
-
-        var coincidencias = new List<string>();
 
         // 1. Coincidencia directa de tokens de la consulta
         var palabras = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -201,6 +229,15 @@ public class BuscadorInteligenteEventos
                 hitsPalabras++;
             }
         }
+
+        // Si no hay palabras en común, ni conceptos semánticos ni organizador, la afinidad es 0
+        if (hitsPalabras == 0 && conceptos.Count == 0 && string.IsNullOrEmpty(organizador))
+        {
+            return (0, "");
+        }
+
+        int score = 30; // base para candidatos con match mínimo
+        var coincidencias = new List<string>();
         score += Math.Min(hitsPalabras * 12, 35);
 
         // 2. Coincidencia semántica con tecnologías y comunidades destacadas
@@ -493,6 +530,33 @@ public class BuscadorInteligenteEventos
             ColorBanner = original.ColorBanner,
             MatchIa = score,
             MotivoIa = motivo
+        };
+    }
+
+    private static EventoVM ClonarSinScore(EventoVM original)
+    {
+        return new EventoVM
+        {
+            IdEvento = original.IdEvento,
+            Nombre = original.Nombre,
+            Descripcion = original.Descripcion,
+            TipoEvento = original.TipoEvento,
+            TipoModalidad = original.TipoModalidad,
+            Estado = original.Estado,
+            Facultad = original.Facultad,
+            Espacio = original.Espacio,
+            Ubicacion = original.Ubicacion,
+            Organizador = original.Organizador,
+            Url = original.Url,
+            Fecha = original.Fecha,
+            HoraInicio = original.HoraInicio,
+            HoraFin = original.HoraFin,
+            Capacidad = original.Capacidad,
+            CantidadInscritos = original.CantidadInscritos,
+            Requisitos = new List<string>(original.Requisitos),
+            ColorBanner = original.ColorBanner,
+            MatchIa = null,
+            MotivoIa = null
         };
     }
 }
