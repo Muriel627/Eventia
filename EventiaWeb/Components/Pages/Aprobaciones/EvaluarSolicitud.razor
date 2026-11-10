@@ -40,8 +40,44 @@ else
                         <div class="col-sm-6"><div class="text-muted small">Espacio</div>@evento.Espacio</div>
                         <div class="col-sm-6"><div class="text-muted small">Capacidad solicitada</div>@evento.Capacidad personas</div>
                         <div class="col-sm-6"><div class="text-muted small">Categoría del organizador</div>@DatosDemo.Etiqueta(solicitud.Categoria) · nivel @solicitud.NivelPrioridad</div>
-                        <div class="col-12"><div class="text-muted small">Descripción</div>@evento.Descripcion</div>
+                        <div class="col-12">
+                            <div class="text-muted small">Descripción</div>
+                            <div class="texto-enriquecido">@((MarkupString)evento.Descripcion)</div>
+                        </div>
                     </div>
+                </div>
+            </div>
+
+            @* ================================================================ *@
+            @* RF-08: PUNTAJE DEL ORGANIZADOR A LA VISTA PARA DECIDIR            *@
+            @* ================================================================ *@
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-person-badge me-1"></i>@solicitud.Organizador</span>
+                    <a href="@Rutas.OrganizadorPerfil(solicitud.Organizador)" target="_blank" rel="noopener"
+                       class="small text-decoration-none">
+                        Historial completo <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                </div>
+                <div class="card-body">
+                    <RatingOrganizador Organizador="organizador" />
+
+                    @if (organizador is not null && !organizador.TieneOportunidad)
+                    {
+                        <div class="alert alert-danger small mt-3 mb-0">
+                            <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                            La última acta de salida de este organizador quedó <strong>sin visto bueno</strong>.
+                            En el backend, <code>Organizador.registrarEvento()</code> bloquea nuevas reservas
+                            mientras no se restituya la oportunidad.
+                        </div>
+                    }
+                    else if (organizador is not null && organizador.Rating < 3.0 && organizador.ActasEvaluadas > 0)
+                    {
+                        <div class="alert alert-warning small mt-3 mb-0">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                            Puntaje por debajo de 3.0: revisa el historial de actas antes de aprobar.
+                        </div>
+                    }
                 </div>
             </div>
 
@@ -114,6 +150,41 @@ else
                         <a href="@Bandeja" class="btn btn-outline-secondary">Regresar</a>
                     </div>
                 </div>
+
+                @* ======================================================== *@
+                @* RF-09: ACCIONES SOBRE EL EVENTO YA APROBADO               *@
+                @* ======================================================== *@
+                @if (solicitud.Estado == "APROBADO" && evento.Estado is "APROBADO" or "REPROGRAMADO")
+                {
+                    <div class="card mt-4">
+                        <div class="card-header"><i class="bi bi-calendar2-x me-1"></i>Reprogramación y cancelación</div>
+                        <div class="card-body">
+                            <p class="small text-muted">
+                                Faltan <strong>@HorasRestantes h</strong> para el inicio del evento.
+                            </p>
+
+                            <a href="@Rutas.EventoReprogramar(evento.IdEvento)" class="btn btn-outline-primary w-100 mb-2">
+                                <i class="bi bi-calendar2-week me-1"></i>Reprogramar evento
+                            </a>
+
+                            @if (DatosDemo.PuedeCancelarAdministrador(evento))
+                            {
+                                <a href="@Rutas.EventoCancelar(evento.IdEvento)" class="btn btn-outline-danger w-100">
+                                    <i class="bi bi-x-octagon me-1"></i>Cancelar evento (motivo obligatorio)
+                                </a>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-light w-100" disabled>
+                                    <i class="bi bi-lock me-1"></i>Cancelación bloqueada (menos de 48 h)
+                                </button>
+                                <div class="form-text">
+                                    La regla de las 48 horas impide cancelaciones arbitrarias cerca del evento.
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
             }
         </div>
     </div>

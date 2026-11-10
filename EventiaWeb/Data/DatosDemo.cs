@@ -19,7 +19,14 @@ public static class DatosDemo
 
     public static readonly string[] TiposEvento = { "TALLER", "CHARLA", "CONGRESO", "FERIA", "HACKATON" };
     public static readonly string[] Modalidades = { "PRESENCIAL", "HIBRIDO", "VIRTUAL" };
-    public static readonly string[] TiposEspacio = { "SALON", "LABORATORIO", "SALA_USOS_MULTIPLES", "AUDITORIO", "AREA_VERDE" };
+    // RF-03: la tipología debe coincidir exactamente con el catálogo de requisitos
+    // y con el enum TipoEspacio de Java / el ENUM de la tabla ESPACIO.
+    // Observación del Lab 9 ("Ajustar tipos"): faltaban CANCHA_DEPORTIVA y SALA_ESTUDIO.
+    public static readonly string[] TiposEspacio =
+    {
+        "SALON", "LABORATORIO", "AUDITORIO", "CANCHA_DEPORTIVA",
+        "SALA_ESTUDIO", "SALA_USOS_MULTIPLES", "AREA_VERDE"
+    };
     public static readonly string[] EstadosEvento = { "PENDIENTE", "APROBADO", "RECHAZADO", "CANCELADO", "REPROGRAMADO" };
     public static readonly string[] EstadosRecurso = { "DISPONIBLE", "EN_MANTENIMIENTO", "DANIADO", "DE_BAJA" };
     public static readonly string[] Categorias =
@@ -203,6 +210,15 @@ public static class DatosDemo
             Inventario = { new() { IdItem = 10, Nombre = "Sistema de sonido", Cantidad = 1, Estado = "EN_MANTENIMIENTO" } } },
         new() { IdEspacio = 6, Nombre = "Jardín de Letras", TipoEspacio = "AREA_VERDE", Ubicacion = "Frente a la Facultad de Letras",
             CapacidadMaxima = 500, Oficina = "Intendencia", Estado = "DISPONIBLE" },
+        new() { IdEspacio = 7, Nombre = "Cancha de Fútbol del Polideportivo", TipoEspacio = "CANCHA_DEPORTIVA", Ubicacion = "Complejo Polideportivo",
+            CapacidadMaxima = 200, Oficina = "Dirección de Deportes", Estado = "DISPONIBLE",
+            Inventario = { new() { IdItem = 13, Nombre = "Arco de fútbol", Cantidad = 2, Estado = "DISPONIBLE" },
+                           new() { IdItem = 14, Nombre = "Silla apilable", Cantidad = 60, Estado = "DISPONIBLE" } } },
+        new() { IdEspacio = 8, Nombre = "Sala de Estudio de la Biblioteca Central", TipoEspacio = "SALA_ESTUDIO", Ubicacion = "Biblioteca Central, 3.er piso",
+            CapacidadMaxima = 35, Oficina = "Sistema de Bibliotecas", Estado = "DISPONIBLE",
+            Inventario = { new() { IdItem = 15, Nombre = "Mesa plegable", Cantidad = 8, Estado = "DISPONIBLE" },
+                           new() { IdItem = 16, Nombre = "Pizarra acrílica", Cantidad = 2, Estado = "DISPONIBLE" },
+                           new() { IdItem = 17, Nombre = "Punto de red cableado", Cantidad = 10, Estado = "DISPONIBLE" } } },
     };
 
 
@@ -305,6 +321,69 @@ public static class DatosDemo
         new() { IdPonente = 1, Nombre = "Dra. Carla Mendoza", Afiliacion = "PUCP - Departamento de Ingeniería", Biografia = "Investigadora en aprendizaje automático y procesamiento de lenguaje natural." },
         new() { IdPonente = 2, Nombre = "Ing. Diego Salazar", Afiliacion = "Startup Andina AI", Biografia = "Egresado PUCP, fundador de una startup de soluciones con IA para el agro." },
     };
+
+    // =================================================================
+    // CATÁLOGO MAESTRO DE ARTÍCULOS (tabla ARTICULO del script SQL)
+    // RF-03: alimenta el autocompletado del inventario de los espacios y
+    // evita que el mismo implemento se escriba de diez maneras distintas.
+    // =================================================================
+    public static List<ArticuloVM> Articulos { get; } = new()
+    {
+        new() { IdArticulo = 1,  Nombre = "Proyector multimedia",      Categoria = "Audiovisual" },
+        new() { IdArticulo = 2,  Nombre = "Micrófono inalámbrico",     Categoria = "Audiovisual" },
+        new() { IdArticulo = 3,  Nombre = "Sistema de sonido",         Categoria = "Audiovisual" },
+        new() { IdArticulo = 4,  Nombre = "Pantalla LED",              Categoria = "Audiovisual" },
+        new() { IdArticulo = 5,  Nombre = "Ecran de proyección",       Categoria = "Audiovisual" },
+        new() { IdArticulo = 6,  Nombre = "Computadora de escritorio", Categoria = "Cómputo" },
+        new() { IdArticulo = 7,  Nombre = "Laptop de apoyo",           Categoria = "Cómputo" },
+        new() { IdArticulo = 8,  Nombre = "Punto de red cableado",     Categoria = "Cómputo" },
+        new() { IdArticulo = 9,  Nombre = "Butaca",                    Categoria = "Mobiliario" },
+        new() { IdArticulo = 10, Nombre = "Carpeta",                   Categoria = "Mobiliario" },
+        new() { IdArticulo = 11, Nombre = "Mesa plegable",             Categoria = "Mobiliario" },
+        new() { IdArticulo = 12, Nombre = "Silla apilable",            Categoria = "Mobiliario" },
+        new() { IdArticulo = 13, Nombre = "Podio",                     Categoria = "Mobiliario" },
+        new() { IdArticulo = 14, Nombre = "Pizarra acrílica",          Categoria = "Mobiliario" },
+        new() { IdArticulo = 15, Nombre = "Aire acondicionado",        Categoria = "Climatización" },
+        new() { IdArticulo = 16, Nombre = "Ventilador de techo",       Categoria = "Climatización" },
+        new() { IdArticulo = 17, Nombre = "Extintor",                  Categoria = "Seguridad" },
+        new() { IdArticulo = 18, Nombre = "Señalética de evacuación",  Categoria = "Seguridad" },
+        new() { IdArticulo = 19, Nombre = "Arco de fútbol",            Categoria = "Deportivo" },
+        new() { IdArticulo = 20, Nombre = "Tablero de básquet",        Categoria = "Deportivo" },
+    };
+
+    public static IEnumerable<ArticuloVM> ArticulosActivos =>
+        Articulos.Where(a => a.Estado == "ACTIVO").OrderBy(a => a.Nombre);
+
+    // Normaliza un nombre para comparar sin importar mayúsculas, tildes ni
+    // espacios de más. Se usa para detectar artículos duplicados.
+    public static string Normalizar(string? texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto)) return "";
+
+        var descompuesto = texto.Trim().ToLowerInvariant()
+            .Normalize(System.Text.NormalizationForm.FormD);
+
+        var limpio = new System.Text.StringBuilder();
+        foreach (var c in descompuesto)
+        {
+            var categoria = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c);
+            if (categoria != System.Globalization.UnicodeCategory.NonSpacingMark)
+                limpio.Append(c);
+        }
+
+        // "Computadoras" y "computadora" deben considerarse el mismo artículo.
+        var resultado = limpio.ToString().Normalize(System.Text.NormalizationForm.FormC);
+        while (resultado.Contains("  ")) resultado = resultado.Replace("  ", " ");
+        if (resultado.EndsWith("es") && resultado.Length > 4) resultado = resultado[..^2];
+        else if (resultado.EndsWith("s") && resultado.Length > 3) resultado = resultado[..^1];
+        return resultado;
+    }
+
+    public static ArticuloVM? BuscarArticuloPorNombre(string? nombre) =>
+        Articulos.FirstOrDefault(a => Normalizar(a.Nombre) == Normalizar(nombre));
+
+    public static int SiguienteIdArticulo() =>
+        Articulos.Count == 0 ? 1 : Articulos.Max(a => a.IdArticulo) + 1;
 
     // Actas de Entrega / Recepción inicial (cuando el Administrador entrega el espacio al Organizador)
     public static List<ActaRecepcionVM> ActasRecepcion { get; } = new()
@@ -424,7 +503,43 @@ public static class DatosDemo
             }
         }
     };
+    // =================================================================
+    // FIRMAS DIGITALES DE LAS ACTAS (RF-10 y RF-11)
+    // Las actas históricas de los datos de prueba ya están firmadas por
+    // ambas partes. Se deja SAL-EV-012 pendiente de la firma del
+    // organizador para poder demostrar el flujo de firma en el laboratorio.
+    // =================================================================
+    static DatosDemo()
+    {
+        foreach (var a in ActasRecepcion)
+        {
+            a.FirmaAdministrador ??= FirmaDigitalVM.Generar(a.IdActa, a.ResponsableEntrega,
+                "Administrador del espacio", a.FechaHoraRegistro);
+            a.FirmaOrganizador ??= FirmaDigitalVM.Generar(a.IdActa, a.ResponsableRecepcion,
+                "Organizador responsable", a.FechaHoraRegistro.AddMinutes(25));
+        }
 
+        foreach (var a in ActasSalida)
+        {
+            a.FirmaAdministrador ??= FirmaDigitalVM.Generar(a.IdActa, a.ResponsableRecepcion,
+                "Administrador del espacio", a.FechaHoraRegistro);
+
+            if (a.IdActa != "SAL-EV-012")
+            {
+                a.FirmaOrganizador ??= FirmaDigitalVM.Generar(a.IdActa, a.ResponsableEntrega,
+                    "Organizador responsable", a.FechaHoraRegistro.AddMinutes(40));
+            }
+        }
+    }
+
+    // Actas que el administrador ya firmó y esperan la firma del organizador.
+    public static List<ActaRecepcionVM> RecepcionesPendientesDeFirma(Func<string, bool> esDelOrganizador) =>
+        ActasRecepcion.Where(a => a.PendienteFirmaOrganizador && esDelOrganizador(a.Organizador))
+                      .OrderBy(a => a.FechaHoraRegistro).ToList();
+
+    public static List<ActaSalidaVM> SalidasPendientesDeFirma(Func<string, bool> esDelOrganizador) =>
+        ActasSalida.Where(a => a.PendienteFirmaOrganizador && esDelOrganizador(a.Organizador))
+                   .OrderBy(a => a.FechaHoraRegistro).ToList();
     public static ActaRecepcionVM? BuscarActaRecepcion(string? id) =>
         ActasRecepcion.FirstOrDefault(a => a.IdActa == id);
 
@@ -452,6 +567,82 @@ public static class DatosDemo
     }
 
 
+    // =================================================================
+    // REPUTACIÓN DE LOS ORGANIZADORES (RF-08 y RF-11)
+    // Refleja Organizador.rating y Organizador.tieneOportunidad del backend
+    // Java. La autoridad y el administrador la consultan antes de decidir.
+    // =================================================================
+    public static List<OrganizadorVM> Organizadores { get; } = new()
+    {
+        new() { IdOrganizador = 1, Nombre = "Círculo de IA PUCP", Categoria = "AGRUPACION_ESTUDIANTIL",
+            Cargo = "Agrupación estudiantil reconocida", Correo = "circulo.ia@pucp.edu.pe",
+            Descripcion = "Agrupación de estudiantes de Ingeniería Informática dedicada a difundir la inteligencia artificial en el campus.",
+            TieneOportunidad = true },
+        new() { IdOrganizador = 2, Nombre = "Facultad de Derecho", Categoria = "AUTORIDADES_UNIDAD_ACADEMICA",
+            Cargo = "Unidad académica", Correo = "decanato.derecho@pucp.edu.pe",
+            Descripcion = "Decanato de la Facultad de Derecho.", TieneOportunidad = true },
+        new() { IdOrganizador = 3, Nombre = "Centro Federado de Arte", Categoria = "AGRUPACION_ESTUDIANTIL",
+            Cargo = "Centro federado", Correo = "cf.arte@pucp.edu.pe",
+            Descripcion = "Representación estudiantil de la Facultad de Arte y Diseño.", TieneOportunidad = true },
+        new() { IdOrganizador = 4, Nombre = "Facultad de Arquitectura", Categoria = "AUTORIDADES_UNIDAD_ACADEMICA",
+            Cargo = "Unidad académica", Correo = "decanato.arquitectura@pucp.edu.pe",
+            Descripcion = "Decanato de la Facultad de Arquitectura y Urbanismo.", TieneOportunidad = true },
+        new() { IdOrganizador = 5, Nombre = "IEEE Computer Society PUCP", Categoria = "AGRUPACION_ESTUDIANTIL",
+            Cargo = "Rama estudiantil", Correo = "ieee.cs@pucp.edu.pe",
+            Descripcion = "Rama estudiantil IEEE Computer Society.", TieneOportunidad = true },
+        new() { IdOrganizador = 6, Nombre = "Club Blockchain PUCP", Categoria = "AGRUPACION_ESTUDIANTIL",
+            Cargo = "Agrupación estudiantil reconocida", Correo = "blockchain@pucp.edu.pe",
+            Descripcion = "Comunidad de estudio de tecnologías descentralizadas.", TieneOportunidad = true },
+        new() { IdOrganizador = 7, Nombre = "AIESEC PUCP", Categoria = "AGRUPACION_ESTUDIANTIL",
+            Cargo = "Agrupación estudiantil reconocida", Correo = "aiesec@pucp.edu.pe",
+            Descripcion = "Organización de liderazgo e intercambio juvenil.", TieneOportunidad = true },
+        new() { IdOrganizador = 8, Nombre = "Grupo Literario Palabra", Categoria = "AGRUPACION_ESTUDIANTIL",
+            Cargo = "Agrupación estudiantil", Correo = "palabra@pucp.edu.pe",
+            Descripcion = "Taller permanente de narrativa y poesía.", TieneOportunidad = true },
+        new() { IdOrganizador = 9, Nombre = "Bolsa de Trabajo PUCP", Categoria = "CARGOS_ADMINISTRATIVOS",
+            Cargo = "Oficina institucional", Correo = "bolsadetrabajo@pucp.edu.pe",
+            Descripcion = "Oficina de empleabilidad y vinculación con empresas.", TieneOportunidad = true },
+        new() { IdOrganizador = 10, Nombre = "Sección de Ingeniería Civil", Categoria = "CARGOS_ACADEMICOS",
+            Cargo = "Sección académica", Correo = "civil@pucp.edu.pe",
+            Descripcion = "Sección académica del Departamento de Ingeniería.", TieneOportunidad = true },
+        new() { IdOrganizador = 11, Nombre = "Colectivo Diseño PUCP", Categoria = "AGRUPACION_ESTUDIANTIL",
+            Cargo = "Agrupación estudiantil", Correo = "colectivodiseno@pucp.edu.pe",
+            Descripcion = "Colectivo de estudiantes de Diseño Gráfico e Industrial.", TieneOportunidad = true },
+    };
+
+    // Recalcula rating, actas evaluadas e incidentes a partir de las actas de
+    // salida registradas, igual que Organizador.calcularRating() en Java.
+    public static OrganizadorVM? BuscarOrganizador(string? nombre)
+    {
+        if (string.IsNullOrWhiteSpace(nombre)) return null;
+
+        var organizador = Organizadores.FirstOrDefault(o =>
+            string.Equals(o.Nombre, nombre, StringComparison.OrdinalIgnoreCase));
+        if (organizador is null) return null;
+
+        var actas = ActasSalida.Where(a =>
+            string.Equals(a.Organizador, organizador.Nombre, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        organizador.ActasEvaluadas = actas.Count;
+        organizador.IncidentesRegistrados = actas.Count(a => a.HuboDanios);
+        organizador.Rating = actas.Count == 0
+            ? 5.0
+            : Math.Round(actas.Average(a => (double)a.Puntaje), 2);
+        organizador.TieneOportunidad = actas.Count == 0 || actas.OrderBy(a => a.FechaHoraRegistro).Last().Vistado;
+        organizador.EventosOrganizados = Eventos.Count(e =>
+            string.Equals(e.Organizador, organizador.Nombre, StringComparison.OrdinalIgnoreCase));
+
+        return organizador;
+    }
+
+    // Eventos publicados de un organizador (para el enlace del catálogo, RF-06).
+    public static List<EventoVM> EventosDeOrganizador(string? organizador, bool soloPublicados = true) =>
+        Eventos
+            .Where(e => string.Equals(e.Organizador, organizador, StringComparison.OrdinalIgnoreCase))
+            .Where(e => !soloPublicados || e.Estado is "APROBADO" or "REPROGRAMADO")
+            .OrderBy(e => e.Fecha)
+            .ToList();
+
     // Nivel de prioridad de cada CategoriaUsuario (igual que el enum Java: 1 = mayor prioridad).
     public static int NivelPrioridad(string categoria) => categoria switch
     {
@@ -471,6 +662,72 @@ public static class DatosDemo
     public static EventoVM ObtenerEvento(string? id) =>
         Eventos.FirstOrDefault(e => e.IdEvento == id) ?? Eventos[0];
 
+    // =================================================================
+    // CONFLICTOS DE OCUPACIÓN Y REGLA DE LAS 48 HORAS (RF-04 y RF-09)
+    // =================================================================
+
+    // Eventos vigentes que se cruzan con el horario pedido en un espacio.
+    // Un evento RECHAZADO o CANCELADO ya no ocupa el espacio.
+    public static List<EventoVM> EventosEnConflicto(int idEspacio, DateOnly fecha,
+                                                    TimeOnly inicio, TimeOnly fin,
+                                                    string? idEventoExcluido = null)
+    {
+        var espacio = BuscarEspacio(idEspacio);
+        if (espacio is null) return new List<EventoVM>();
+
+        return Eventos
+            .Where(e => e.Espacio == espacio.Nombre)
+            .Where(e => e.IdEvento != idEventoExcluido)
+            .Where(e => e.Fecha == fecha)
+            .Where(e => e.Estado is not ("RECHAZADO" or "CANCELADO"))
+            .Where(e => e.HoraInicio < fin && inicio < e.HoraFin)
+            .OrderBy(e => e.HoraInicio)
+            .ToList();
+    }
+
+    // Bloqueo absoluto: el espacio está en mantenimiento en esa fecha.
+    public static bool EnMantenimiento(int idEspacio, DateOnly fecha)
+    {
+        var espacio = BuscarEspacio(idEspacio);
+        if (espacio is null) return false;
+        if (espacio.Estado != "EN_MANTENIMIENTO") return false;
+        if (espacio.FechaInicioMant is null || espacio.FechaFinMant is null) return true;
+        return fecha >= espacio.FechaInicioMant && fecha <= espacio.FechaFinMant;
+    }
+
+    // Primer horario libre sugerido el mismo día, en bloques de 30 minutos.
+    public static TimeOnly? SugerirHorarioLibre(int idEspacio, DateOnly fecha,
+                                                TimeOnly inicio, TimeOnly fin,
+                                                string? idEventoExcluido = null)
+    {
+        var duracion = fin - inicio;
+        var candidato = inicio;
+        var limite = new TimeOnly(21, 0);
+
+        while (candidato.Add(duracion) <= limite)
+        {
+            candidato = candidato.AddMinutes(30);
+            var finCandidato = candidato.Add(duracion);
+            if (finCandidato > limite) break;
+
+            if (EventosEnConflicto(idEspacio, fecha, candidato, finCandidato, idEventoExcluido).Count == 0)
+                return candidato;
+        }
+        return null;
+    }
+
+    // Horas que faltan para que empiece el evento (negativo si ya pasó).
+    public static double HorasParaInicio(EventoVM evento) =>
+        (evento.Fecha.ToDateTime(evento.HoraInicio) - DateTime.Now).TotalHours;
+
+    // RF-09: el administrador solo puede cancelar con 48 h o más de anticipación.
+    public static bool PuedeCancelarAdministrador(EventoVM evento) =>
+        (evento.Estado is "APROBADO" or "REPROGRAMADO") && HorasParaInicio(evento) >= 48;
+
+    public static bool PuedeReprogramar(EventoVM evento) =>
+        (evento.Estado is "APROBADO" or "REPROGRAMADO" or "CANCELADO" or "PENDIENTE")
+        && HorasParaInicio(evento) > 0;
+
     public static EspacioVM ObtenerEspacio(int id) =>
         Espacios.FirstOrDefault(e => e.IdEspacio == id) ?? Espacios[0];
 
@@ -483,9 +740,13 @@ public static class DatosDemo
         ["EN_MANTENIMIENTO"] = "En mantenimiento",
         ["HIBRIDO"] = "Híbrido",
         ["HACKATON"] = "Hackatón",
-        ["SALON"] = "Salón",
+        ["SALON"] = "Aula / Salón de clase",
+        ["LABORATORIO"] = "Laboratorio de cómputo",
+        ["AUDITORIO"] = "Auditorio",
+        ["CANCHA_DEPORTIVA"] = "Cancha deportiva",
+        ["SALA_ESTUDIO"] = "Sala de estudio",
         ["SALA_USOS_MULTIPLES"] = "Sala de usos múltiples",
-        ["AREA_VERDE"] = "Área verde",
+        ["AREA_VERDE"] = "Área verde / espacio abierto",
         ["ALTAS_AUTORIDADES"] = "Altas autoridades",
         ["AUTORIDADES_UNIDAD_ACADEMICA"] = "Autoridades de unidad académica",
         ["CARGOS_ACADEMICOS"] = "Cargos académicos",

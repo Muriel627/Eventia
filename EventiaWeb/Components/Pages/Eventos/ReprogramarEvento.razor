@@ -3,15 +3,37 @@
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
 
-@if (noExiste)
+@* =====================================================================
+   REPROGRAMACIÓN DEL EVENTO (RF-09 y RF-11)
+   Corrección Lab 9:
+   - Antes los campos tenían valores fijos y no estaban enlazados: no se
+     capturaba nada de lo que escribía el usuario.
+   - Antes se desreferenciaba el evento antes de comprobar si existía.
+   - Antes el administrador no podía reprogramar; ahora puede hacerlo
+     tanto el organizador dueño del evento como el administrador.
+   El flujo apunta al evento en sí: se entra desde la ficha del evento,
+   desde la ficha de aprobación o desde el enlace de una cancelación.
+   ===================================================================== *@
+
+@if (noExiste || evento is null)
 {
-    <NoEncontrado Titulo="No encontramos este evento" Mensaje="El código no existe o el evento no pertenece a tu organización." Volver="@Rutas.SolicitudesListar" />
+    <NoEncontrado Titulo="No encontramos este evento"
+                  Mensaje="El código no existe o no tienes permiso para reprogramarlo."
+                  Volver="@Volver" />
 }
 else
 {
-    <PageTitle>Reprogramar evento - Eventia</PageTitle>
+    <PageTitle>Reprogramar @evento.Nombre - Eventia</PageTitle>
 
-    <PageHeader Eyebrow="Mis eventos" Title="Reprogramar Evento" Subtitle="Selecciona la nueva fecha, el horario y el espacio." />
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="@Rutas.EventoVer(evento.IdEvento)">@evento.Nombre</a></li>
+            <li class="breadcrumb-item active">Reprogramar</li>
+        </ol>
+    </nav>
+
+    <PageHeader Eyebrow="Mis eventos" Title="Reprogramar Evento"
+                Subtitle="Selecciona la nueva fecha, el horario y el espacio. La nueva programación vuelve a pasar por aprobación." />
 
     <div class="row g-4">
         <div class="col-lg-5">
@@ -20,15 +42,36 @@ else
                 <div class="card-body">
                     <h2 class="h6 fw-bold">@evento.Nombre</h2>
                     <EstadoBadge Estado="@evento.Estado" />
-                    <ul class="list-unstyled small mt-3 mb-0">
+                    <ul class="list-unstyled small mt-3 mb-3">
                         <li class="mb-1"><i class="bi bi-calendar-event me-2"></i>@evento.Fecha.ToString("dd/MM/yyyy")</li>
                         <li class="mb-1"><i class="bi bi-clock me-2"></i>@evento.Horario</li>
                         <li class="mb-1"><i class="bi bi-door-open me-2"></i>@evento.Espacio</li>
                         <li><i class="bi bi-people me-2"></i>@evento.CantidadInscritos inscritos</li>
                     </ul>
+
+                    @if (evento.Estado == "CANCELADO")
+                    {
+                        <div class="alert alert-warning small mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Este evento fue cancelado. Al reprogramarlo vuelve al estado
+                            <strong>Pendiente de aprobación</strong>.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info small mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Faltan <strong>@HorasRestantes h</strong> para el inicio.
+                            @if (evento.CantidadInscritos > 0)
+                            {
+                                <span>Se notificará a los @evento.CantidadInscritos inscritos.</span>
+                            }
+                        </div>
+                    }
                 </div>
             </div>
         </div>
+
         <div class="col-lg-7">
             <div class="card">
                 <div class="card-header">Nueva programación</div>
@@ -36,24 +79,32 @@ else
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label for="fecha" class="form-label">Nueva fecha</label>
-                            <input id="fecha" type="date" class="form-control" value="2026-11-22" />
+                            <input id="fecha" type="date" class="form-control" @bind="nuevaFecha" @bind:after="Revisar" />
                         </div>
                         <div class="col-md-4">
                             <label for="inicio" class="form-label">Hora de inicio</label>
-                            <input id="inicio" type="time" class="form-control" value="16:00" />
+                            <input id="inicio" type="time" class="form-control" @bind="nuevaHoraInicio" @bind:after="Revisar" />
                         </div>
                         <div class="col-md-4">
                             <label for="fin" class="form-label">Hora de fin</label>
-                            <input id="fin" type="time" class="form-control" value="18:00" />
+                            <input id="fin" type="time" class="form-control" @bind="nuevaHoraFin" @bind:after="Revisar" />
                         </div>
                         <div class="col-12">
                             <label for="espacio" class="form-label">Espacio</label>
-                            <select id="espacio" class="form-select">
-                                @foreach (var e in DatosDemo.Espacios.Where(x => x.Estado == "DISPONIBLE"))
+                            <select id="espacio" class="form-select" @bind="idNuevoEspacio" @bind:after="Revisar">
+                                @foreach (var e in DatosDemo.Espacios.Where(x => x.Estado != "DE_BAJA"))
                                 {
-                                    <option>@e.Nombre (capacidad @e.CapacidadMaxima)</option>
+                                    <option value="@e.IdEspacio">@e.Nombre — @DatosDemo.Etiqueta(e.TipoEspacio) (capacidad @e.CapacidadMaxima)</option>
                                 }
                             </select>
+                            @if (EspacioElegido is not null && evento.CantidadInscritos > EspacioElegido.CapacidadMaxima)
+                            {
+                                <div class="form-text text-danger fw-semibold">
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                    El espacio admite @EspacioElegido.CapacidadMaxima personas y ya hay
+                                    @evento.CantidadInscritos inscritos.
+                                </div>
+                            }
                         </div>
                         <div class="col-12">
                             <label for="motivo" class="form-label">Motivo</label>
@@ -61,18 +112,49 @@ else
                                 <option>Desplazado por un evento de mayor prioridad</option>
                                 <option>Cancelado por el administrador</option>
                                 <option>Motivos propios del organizador</option>
+                                <option>Mantenimiento imprevisto del espacio</option>
                             </select>
                         </div>
                         <div class="col-12">
+                            <label for="detalle" class="form-label">Detalle para los inscritos</label>
+                            <textarea id="detalle" class="form-control" rows="2"
+                                      placeholder="Se incluirá en la notificación que reciben los inscritos."
+                                      @bind="detalle"></textarea>
+                        </div>
+                        <div class="col-12">
                             <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="notificar" checked />
+                                <input class="form-check-input" type="checkbox" id="notificar" @bind="notificar" />
                                 <label class="form-check-label" for="notificar">Notificar a los inscritos sobre el cambio</label>
                             </div>
                         </div>
                     </div>
+
+                    @if (conflictos.Count > 0)
+                    {
+                        <div class="alert alert-warning mt-3 mb-0 small">
+                            <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                            La nueva fecha y horario se cruzan con:
+                            <ul class="mb-0 mt-1">
+                                @foreach (var c in conflictos)
+                                {
+                                    <li>@c.Nombre (@c.Horario) · @c.Organizador</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(error))
+                    {
+                        <div class="alert alert-danger mt-3 mb-0 py-2 small" role="alert">
+                            <i class="bi bi-x-octagon me-1"></i>@error
+                        </div>
+                    }
+
                     <div class="d-flex gap-2 mt-4">
-                        <button type="button" class="btn btn-primary" @onclick="Enviar">Reprogramar</button>
-                        <a href="@Rutas.SolicitudesListar" class="btn btn-outline-secondary">Cancelar</a>
+                        <button type="button" class="btn btn-primary" @onclick="Enviar">
+                            <i class="bi bi-calendar2-check me-1"></i>Reprogramar
+                        </button>
+                        <a href="@Rutas.EventoVer(evento.IdEvento)" class="btn btn-outline-secondary">Cancelar</a>
                     </div>
                 </div>
             </div>
@@ -80,29 +162,140 @@ else
     </div>
 
     <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Reprogramación enviada" Icono="bi-check-circle text-success"
-                       TextoCancelar="Cerrar" TextoConfirmar="Ir a mis eventos" OnConfirmar="@(() => Nav.NavigateTo(Rutas.SolicitudesListar))">
-        La nueva programación será evaluada por el administrador del espacio. Recibirá una confirmación por correo.
+                       TextoCancelar="Cerrar" TextoConfirmar="Ver el evento" OnConfirmar="IrAlEvento">
+        La nueva programación quedó en estado <strong>Pendiente de aprobación</strong> y será evaluada por el
+        administrador del espacio@(notificar ? ". Se notificará a los inscritos" : "").
     </ModalConfirmacion>
 }
 
 @code {
     [Parameter] public string Id { get; set; } = "";
-    private EventoVM evento = default!;
+
+    private EventoVM? evento;
     private bool noExiste;
     private bool mostrarModal;
-    private string motivo = "Desplazado por un evento de mayor prioridad";
 
-    // Deja constancia en la bitácora de auditoría y muestra la confirmación.
-    private void Enviar()
-    {
-        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "EVENTO_REPROGRAMADO", evento.IdEvento,
-                           evento.Estado, "REPROGRAMADO", motivo);
-        mostrarModal = true;
-    }
+    private DateOnly nuevaFecha;
+    private TimeOnly nuevaHoraInicio;
+    private TimeOnly nuevaHoraFin;
+    private int idNuevoEspacio;
+    private string motivo = "Desplazado por un evento de mayor prioridad";
+    private string detalle = "";
+    private bool notificar = true;
+    private string error = "";
+    private List<EventoVM> conflictos = new();
+
+    private EspacioVM? EspacioElegido => DatosDemo.BuscarEspacio(idNuevoEspacio);
+    private int HorasRestantes => evento is null ? 0 : (int)Math.Max(0, Math.Round(DatosDemo.HorasParaInicio(evento)));
+    private string Volver => Sesion.Es("Administrador") ? Rutas.AprobacionesAdministrador : Rutas.SolicitudesListar;
 
     protected override void OnParametersSet()
     {
-        evento = DatosDemo.BuscarEvento(Id)!;
-        noExiste = evento is null || evento.Organizador != Sesion.Organizacion;
+        evento = DatosDemo.BuscarEvento(Id);
+
+        // Primero se comprueba la existencia y recién después se usa el objeto.
+        if (evento is null)
+        {
+            noExiste = true;
+            return;
+        }
+
+        // Puede reprogramar el administrador o el organizador dueño del evento.
+        noExiste = !Sesion.Es("Administrador") && evento.Organizador != Sesion.Organizacion;
+        if (noExiste) return;
+
+        nuevaFecha = evento.Fecha.AddDays(7);
+        nuevaHoraInicio = evento.HoraInicio;
+        nuevaHoraFin = evento.HoraFin;
+        idNuevoEspacio = DatosDemo.Espacios.FirstOrDefault(e => e.Nombre == evento.Espacio)?.IdEspacio
+                         ?? DatosDemo.Espacios[0].IdEspacio;
+        error = "";
+        Revisar();
+    }
+
+    // Revisa cruces cada vez que cambia algún dato de la nueva programación.
+    private void Revisar()
+    {
+        error = "";
+        conflictos = idNuevoEspacio <= 0
+            ? new List<EventoVM>()
+            : DatosDemo.EventosEnConflicto(idNuevoEspacio, nuevaFecha, nuevaHoraInicio, nuevaHoraFin, evento?.IdEvento);
+    }
+
+    private void Enviar()
+    {
+        if (evento is null) return;
+
+        Revisar();
+
+        if (nuevaHoraFin <= nuevaHoraInicio)
+        {
+            error = "La hora de fin debe ser posterior a la hora de inicio.";
+            return;
+        }
+
+        if (nuevaFecha.ToDateTime(nuevaHoraInicio) <= DateTime.Now)
+        {
+            error = "La nueva fecha y hora deben ser posteriores a este momento.";
+            return;
+        }
+
+        if (DatosDemo.EnMantenimiento(idNuevoEspacio, nuevaFecha))
+        {
+            error = "El espacio elegido está bloqueado por mantenimiento en esa fecha.";
+            return;
+        }
+
+        if (EspacioElegido is not null && evento.CantidadInscritos > EspacioElegido.CapacidadMaxima)
+        {
+            error = $"El espacio elegido no alcanza para los {evento.CantidadInscritos} inscritos actuales.";
+            return;
+        }
+
+        if (conflictos.Count > 0)
+        {
+            error = "La nueva fecha y horario siguen cruzándose con otra reserva. Elige otro bloque o espacio.";
+            return;
+        }
+
+        var estadoAnterior = evento.Estado;
+
+        // La reprogramación reabre el flujo de aprobación (RF-09).
+        evento.Fecha = nuevaFecha;
+        evento.HoraInicio = nuevaHoraInicio;
+        evento.HoraFin = nuevaHoraFin;
+        if (EspacioElegido is not null)
+        {
+            evento.Espacio = EspacioElegido.Nombre;
+            evento.Ubicacion = EspacioElegido.Ubicacion;
+        }
+        evento.Estado = "PENDIENTE";
+
+        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "EVENTO_REPROGRAMADO", evento.IdEvento,
+                           estadoAnterior, "PENDIENTE",
+                           string.IsNullOrWhiteSpace(detalle) ? motivo : $"{motivo}. {detalle}");
+
+        if (notificar)
+        {
+            DatosDemo.Notificaciones.Insert(0, new NotificacionVM
+            {
+                IdNotificacion = DatosDemo.Notificaciones.Count + 1,
+                Asunto = "Evento reprogramado",
+                Mensaje = $"{evento.Nombre} se reprogramó para el {nuevaFecha:dd/MM/yyyy} a las {nuevaHoraInicio:HH\\:mm}. {detalle}".Trim(),
+                FechaEnvio = DateTime.Now,
+                Estado = "ENVIADA",
+                Icono = "bi-calendar2-week",
+                IdEvento = evento.IdEvento,
+                Enlace = Rutas.EventoVer(evento.IdEvento),
+                Destino = "Asistente"
+            });
+        }
+
+        mostrarModal = true;
+    }
+
+    private void IrAlEvento()
+    {
+        if (evento is not null) Nav.NavigateTo(Rutas.EventoVer(evento.IdEvento));
     }
 }

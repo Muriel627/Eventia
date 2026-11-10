@@ -3,8 +3,10 @@ package pe.edu.pucp.eventia.model.enums;
 public enum TipoEspacio {
     SALON,
     LABORATORIO,
-    SALA_USOS_MULTIPLES,
     AUDITORIO,
-    AREA_VERDE
+    CANCHA_DEPORTIVA,
+    SALA_USOS_MULTIPLES,
+    AREA_VERDE,
+    SALA_ESTUDIO
 }
 
