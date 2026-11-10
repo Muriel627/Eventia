@@ -18,10 +18,10 @@ builder.Services.AddHttpClient();
 // Servicio del LLM Google Gemini (seguro, sin claves en el código)
 builder.Services.AddSingleton<EventiaWeb.Services.GeminiEventosService>();
 
-// Asistente IA de Búsqueda Semántica y Recomendación de Eventos
+// Asistente IA de Búsqueda Semántica y Recomendación de Eventos (RF-13)
 builder.Services.AddSingleton<EventiaWeb.Services.BuscadorInteligenteEventos>();
 
-// Asistente IA para Actas de Entrega, Devolución y Calificación Inteligente (RF-21 y RF-22)
+// Asistente IA de apoyo para las Actas de Recepción y Salida (RF-11)
 builder.Services.AddSingleton<EventiaWeb.Services.AsistenteIaActasService>();
 
 var app = builder.Build();

@@ -81,15 +81,41 @@ else
             <hr class="my-4" />
             <h5 class="fw-bold mb-3">Equipamiento del Espacio (Inventario)</h5>
 
-            <!-- INPUTS PARA AÑADIR AL INVENTARIO -->
-            <div class="row g-2 align-items-end mb-3">
+            <!-- INPUTS PARA AÑADIR AL INVENTARIO (RF-03) -->
+            <!-- El campo Artículo usa autocompletado contra el catálogo maestro
+                 ARTICULO, para que el mismo implemento no se escriba de varias
+                 formas distintas y el inventario quede normalizado. -->
+            <div class="row g-2 align-items-end mb-2">
                 <div class="col-md-6">
-                    <label class="form-label small text-muted">Artículo</label>
-                    <input class="form-control" placeholder="Ej. Proyector multimedia" @bind="nuevoItem.Nombre" />
+                    <label for="articulo" class="form-label small text-muted">
+                        Artículo
+                        <i class="bi bi-magic ms-1 text-primary" title="Autocompletado con los modelos predeterminados"></i>
+                    </label>
+                    <input id="articulo" class="form-control" list="catalogoArticulos" autocomplete="off"
+                           placeholder="Escribe y elige del catálogo. Ej. Proyector multimedia"
+                           value="@nombreItem" @oninput="AlEscribirArticulo" />
+                    <datalist id="catalogoArticulos">
+                        @foreach (var a in DatosDemo.ArticulosActivos)
+                        {
+                            <option value="@a.Nombre">@a.Categoria</option>
+                        }
+                    </datalist>
+                    @if (articuloReconocido is not null)
+                    {
+                        <div class="form-text text-success">
+                            <i class="bi bi-check-circle-fill me-1"></i>Artículo del catálogo · @articuloReconocido.Categoria
+                        </div>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(nombreItem))
+                    {
+                        <div class="form-text text-muted">
+                            <i class="bi bi-plus-circle me-1"></i>No está en el catálogo: se registrará como artículo nuevo.
+                        </div>
+                    }
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label small text-muted">Cantidad</label>
-                    <input type="number" class="form-control" min="1" @bind="nuevoItem.Cantidad" />
+                    <label for="cantidadItem" class="form-label small text-muted">Cantidad</label>
+                    <input id="cantidadItem" type="number" class="form-control" min="1" @bind="nuevoItem.Cantidad" />
                 </div>
                 <div class="col-md-3">
                     <button type="button" class="btn btn-outline-primary w-100" @onclick="AgregarItem">
@@ -97,6 +123,34 @@ else
                     </button>
                 </div>
             </div>
+
+            <!-- ALERTA PREVENTIVA DE DUPLICADOS (RF-03) -->
+            @if (duplicado is not null)
+            {
+                <div class="alert alert-warning aviso-duplicado d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
+                    <div class="small">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        <strong>@duplicado.Nombre</strong> ya está en el inventario de este espacio
+                        (cantidad actual: @duplicado.Cantidad).
+                        ¿Quieres sumar @cantidadPendiente unidad(es) en lugar de crear una fila repetida?
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-warning" @onclick="SumarADuplicado">
+                            <i class="bi bi-plus-slash-minus me-1"></i>Sumar cantidad
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="DescartarDuplicado">
+                            Cancelar
+                        </button>
+                    </div>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(avisoInventario))
+            {
+                <div class="alert alert-info py-2 small" role="status">
+                    <i class="bi bi-info-circle me-1"></i>@avisoInventario
+                </div>
+            }
 
             <!-- TABLA DE INVENTARIO EN MEMORIA (AHORA EDITABLE) -->
             @if (espacio.Inventario.Count > 0)
@@ -181,6 +235,13 @@ else
     // Objeto temporal para vincular con los inputs
     private ItemInventarioVM nuevoItem = new ItemInventarioVM { Cantidad = 1 };
 
+    // Autocompletado y control de duplicados del inventario (RF-03)
+    private string nombreItem = "";
+    private ArticuloVM? articuloReconocido;
+    private ItemInventarioVM? duplicado;
+    private int cantidadPendiente;
+    private string avisoInventario = "";
+
     protected override void OnParametersSet()
     {
         if (Id.HasValue)
@@ -209,23 +270,118 @@ else
 
         mensaje = "";
         mostrarError = false;
+        LimpiarEntradaItem();
+        duplicado = null;
+        avisoInventario = "";
     }
 
+    // Autocompletado: mientras se escribe se busca el artículo en el catálogo
+    // maestro para confirmar visualmente que es un modelo predeterminado.
+    private void AlEscribirArticulo(ChangeEventArgs e)
+    {
+        nombreItem = e.Value?.ToString() ?? "";
+        articuloReconocido = DatosDemo.BuscarArticuloPorNombre(nombreItem);
+        duplicado = null;
+        avisoInventario = "";
+    }
+
+    // Alerta preventiva: antes de añadir se comprueba si el artículo ya existe
+    // en el inventario del espacio, comparando sin tildes, mayúsculas ni plurales.
     private void AgregarItem()
     {
-        if (!string.IsNullOrWhiteSpace(nuevoItem.Nombre) && nuevoItem.Cantidad > 0)
-        {
-            nuevoItem.Estado = "DISPONIBLE";
-            espacio.Inventario.Add(nuevoItem);
+        avisoInventario = "";
+        duplicado = null;
 
-            // Reiniciar inputs para el siguiente artículo
-            nuevoItem = new ItemInventarioVM { Cantidad = 1 };
+        if (string.IsNullOrWhiteSpace(nombreItem))
+        {
+            avisoInventario = "Escribe o selecciona un artículo antes de añadirlo.";
+            return;
         }
+
+        if (nuevoItem.Cantidad <= 0)
+        {
+            avisoInventario = "La cantidad debe ser mayor que cero.";
+            return;
+        }
+
+        // Nombre canónico del catálogo si existe; si no, lo que escribió el usuario.
+        var nombreFinal = articuloReconocido?.Nombre ?? nombreItem.Trim();
+
+        var existente = espacio.Inventario.FirstOrDefault(i =>
+            DatosDemo.Normalizar(i.Nombre) == DatosDemo.Normalizar(nombreFinal));
+
+        if (existente is not null)
+        {
+            // No se añade todavía: se pregunta primero qué hacer.
+            duplicado = existente;
+            cantidadPendiente = nuevoItem.Cantidad;
+            return;
+        }
+
+        espacio.Inventario.Add(new ItemInventarioVM
+        {
+            IdItem = SiguienteIdItem(),
+            Nombre = nombreFinal,
+            Cantidad = nuevoItem.Cantidad,
+            Estado = "DISPONIBLE"
+        });
+
+        // Si es un artículo nuevo, se incorpora al catálogo maestro para que la
+        // próxima vez aparezca en el autocompletado.
+        if (articuloReconocido is null)
+        {
+            DatosDemo.Articulos.Add(new ArticuloVM
+            {
+                IdArticulo = DatosDemo.SiguienteIdArticulo(),
+                Nombre = nombreFinal,
+                Categoria = "Sin clasificar"
+            });
+            avisoInventario = $"Se añadió {nombreFinal} y además se registró en el catálogo de artículos.";
+        }
+
+        LimpiarEntradaItem();
+    }
+
+    private void SumarADuplicado()
+    {
+        if (duplicado is not null)
+        {
+            duplicado.Cantidad += cantidadPendiente;
+            avisoInventario = $"Se sumaron {cantidadPendiente} unidad(es) a {duplicado.Nombre}. " +
+                              $"Nueva cantidad: {duplicado.Cantidad}.";
+        }
+        duplicado = null;
+        LimpiarEntradaItem();
+    }
+
+    private void DescartarDuplicado()
+    {
+        duplicado = null;
+        avisoInventario = "No se añadió nada: el artículo ya figuraba en el inventario.";
+    }
+
+    private void LimpiarEntradaItem()
+    {
+        nombreItem = "";
+        articuloReconocido = null;
+        cantidadPendiente = 0;
+        nuevoItem = new ItemInventarioVM { Cantidad = 1 };
+    }
+
+    private int SiguienteIdItem()
+    {
+        var maximoGlobal = DatosDemo.Espacios
+            .SelectMany(e => e.Inventario)
+            .Select(i => i.IdItem)
+            .DefaultIfEmpty(0)
+            .Max();
+        return maximoGlobal + 1;
     }
 
     private void RemoverItem(ItemInventarioVM item)
     {
         espacio.Inventario.Remove(item);
+        avisoInventario = $"Se quitó {item.Nombre} del inventario.";
     }
 
     private void Guardar()

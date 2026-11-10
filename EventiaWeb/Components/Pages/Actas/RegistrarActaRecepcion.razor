@@ -3,9 +3,12 @@
 @inject NavigationManager Nav
 @inject AsistenteIaActasService AsistenteIa
 
-@if (!Sesion.Es("Administrador", "Organizador"))
+@* El acta de entrada la genera, la llena y la firma el Administrador del
+   espacio. El Organizador no la crea: la recibe y la firma desde la
+   constancia (VerActa) en señal de conformidad. *@
+@if (!Sesion.Es("Administrador"))
 {
-    <AccesoRestringido Roles="@(new[] { "Administrador", "Organizador" })" />
+    <AccesoRestringido Roles="@(new[] { "Administrador" })" />
 }
 else if (evento is null)
 {
@@ -32,7 +35,22 @@ else
             <i class="bi bi-check-circle-fill fs-3 me-3 text-success"></i>
             <div class="flex-grow-1">
                 <h5 class="alert-heading mb-1 fw-bold">¡Acta de Recepción Registrada con Éxito!</h5>
-                <p class="mb-2">El acta <strong>@modelo.IdActa</strong> ha sido generada formalmente. El espacio queda bajo la responsabilidad del organizador hasta la entrega final.</p>
+                <p class="mb-2">
+                    El acta <strong>@modelo.IdActa</strong> fue generada y firmada digitalmente por usted
+                    @if (modelo.FirmaAdministrador is not null)
+                    {
+                        <span>(código <span class="font-monospace">@modelo.FirmaAdministrador.CodigoVerificacion</span>)</span>
+                    }
+                    .
+                    @if (modelo.FirmadaPorOrganizador)
+                    {
+                        <span>El organizador ya la firmó: el espacio queda bajo su responsabilidad hasta la devolución.</span>
+                    }
+                    else
+                    {
+                        <span>Se notificó a <strong>@modelo.Organizador</strong> para que la revise y la firme. El acta quedará cerrada cuando ambas partes hayan firmado.</span>
+                    }
+                </p>
                 <div>
                     <a href="@Rutas.ActaVer(modelo.IdActa)" class="btn btn-sm btn-success me-2">
                         <i class="bi bi-file-earmark-text me-1"></i>Ver Constancia Oficial
@@ -429,7 +447,31 @@ else
     private void GuardarActa()
     {
         modelo.FechaHoraRegistro = fechaHoraInput;
+
+        // Firma digital del Administrador al generar el acta.
+        modelo.FirmaAdministrador = FirmaDigitalVM.Generar(modelo.IdActa, Sesion.Nombre,
+            "Administrador del espacio", DateTime.Now);
+        modelo.ResponsableEntrega = $"{Sesion.Nombre} ({Sesion.Rol})";
+
         DatosDemo.GuardarActaRecepcion(modelo);
+        NotificarOrganizador(modelo.IdActa, modelo.IdEvento, modelo.Evento, "entrada");
         guardadoExitoso = true;
+    }
+
+    // El organizador recibe el aviso con el enlace directo a la constancia para firmarla.
+    private static void NotificarOrganizador(string idActa, string idEvento, string evento, string tipo)
+    {
+        DatosDemo.Notificaciones.Insert(0, new NotificacionVM
+        {
+            IdNotificacion = DatosDemo.Notificaciones.Count + 1,
+            Asunto = $"Acta de {tipo} pendiente de tu firma",
+            Mensaje = $"El administrador del espacio generó el acta de {tipo} de {evento}. Revísala y fírmala digitalmente.",
+            FechaEnvio = DateTime.Now,
+            Estado = "ENVIADA",
+            Icono = "bi-pen",
+            IdEvento = idEvento,
+            Enlace = Rutas.ActaVer(idActa),
+            Destino = "Organizador"
+        });
     }
 }

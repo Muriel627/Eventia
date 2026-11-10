@@ -1,0 +1,193 @@
+@page "/organizadores/ver/{Nombre}"
+@inject SesionUsuario Sesion
+
+@* =====================================================================
+   FICHA E HISTORIAL DEL ORGANIZADOR (RF-06 y RF-08)
+   - El asistente llega desde el catálogo al pulsar el nombre del organizador.
+   - La autoridad y el administrador la abren en una ventana nueva desde la
+     ficha de aprobación, para decidir con el puntaje y el historial a la vista.
+   ===================================================================== *@
+
+@if (organizador is null)
+{
+    <NoEncontrado Titulo="No encontramos a este organizador"
+                  Mensaje="@($"No existe una ficha de organizador para «{NombreDecodificado}».")"
+                  Volver="@Rutas.EventosListar" TextoVolver="Ir al catálogo" />
+}
+else
+{
+    <PageTitle>@organizador.Nombre - Eventia</PageTitle>
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="@Rutas.EventosListar">Eventos</a></li>
+            <li class="breadcrumb-item active">@organizador.Nombre</li>
+        </ol>
+    </nav>
+
+    <PageHeader Eyebrow="Perfil del organizador" Title="@organizador.Nombre"
+                Subtitle="@($"{organizador.Cargo} · {DatosDemo.Etiqueta(organizador.Categoria)} · prioridad nivel {organizador.NivelPrioridad}")">
+        <Actions>
+            <a href="@Rutas.EventosDeOrganizador(organizador.Nombre)" class="btn btn-primary">
+                <i class="bi bi-funnel me-1"></i>Ver sus eventos en el catálogo
+            </a>
+        </Actions>
+    </PageHeader>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <RatingOrganizador Organizador="organizador" MostrarEnlaceHistorial="false" />
+
+                    <ul class="list-unstyled small mt-3 mb-0">
+                        <li class="mb-2"><i class="bi bi-envelope me-2"></i>@organizador.Correo</li>
+                        <li class="mb-2"><i class="bi bi-people me-2"></i>@organizador.EventosOrganizados evento(s) registrado(s)</li>
+                        <li class="mb-2"><i class="bi bi-clipboard2-check me-2"></i>@organizador.ActasEvaluadas acta(s) de salida evaluada(s)</li>
+                        <li><i class="bi bi-exclamation-triangle me-2"></i>@organizador.IncidentesRegistrados incidente(s) con daños</li>
+                    </ul>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(organizador.Descripcion))
+            {
+                <div class="card">
+                    <div class="card-header">Sobre el organizador</div>
+                    <div class="card-body"><p class="mb-0 small">@organizador.Descripcion</p></div>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Eventos publicados</span>
+                    <a href="@Rutas.EventosDeOrganizador(organizador.Nombre)" class="small text-decoration-none">
+                        Ver en el catálogo <i class="bi bi-arrow-right-short"></i>
+                    </a>
+                </div>
+                @if (publicados.Count == 0)
+                {
+                    <div class="card-body text-muted small">Este organizador todavía no tiene eventos publicados.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-striped align-middle mb-0">
+                            <caption class="px-3">Eventos aprobados o reprogramados</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Evento</th>
+                                    <th scope="col">Fecha</th>
+                                    <th scope="col">Espacio</th>
+                                    <th scope="col">Estado</th>
+                                    <th scope="col"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var e in publicados)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@e.Nombre<div class="small text-muted fw-normal">@DatosDemo.Etiqueta(e.TipoEvento)</div></td>
+                                        <td>@e.Fecha.ToString("dd/MM/yyyy")<div class="small text-muted">@e.Horario</div></td>
+                                        <td>@e.Espacio</td>
+                                        <td><EstadoBadge Estado="@e.Estado" /></td>
+                                        <td class="text-nowrap"><AccionesFila UrlVer="@Rutas.EventoVer(e.IdEvento)" /></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+
+            @* El historial de actas es información de gestión: solo autoridad y administrador. *@
+            @if (Sesion.Es("Autoridad", "Administrador"))
+            {
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-clipboard2-check me-1"></i>Historial de actas de salida (base del puntaje)
+                    </div>
+                    @if (actas.Count == 0)
+                    {
+                        <div class="card-body text-muted small">
+                            Todavía no se registran actas de salida para este organizador. Por eso parte con el puntaje inicial de 5.0.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle mb-0">
+                                <caption class="px-3">Devoluciones de espacio evaluadas</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Acta</th>
+                                        <th scope="col">Evento y espacio</th>
+                                        <th scope="col">Fecha</th>
+                                        <th scope="col">Puntaje</th>
+                                        <th scope="col">Resultado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var a in actas)
+                                    {
+                                        <tr>
+                                            <td><a href="@Rutas.ActaVer(a.IdActa)">@a.IdActa</a></td>
+                                            <td class="fw-semibold">@a.Evento<div class="small text-muted fw-normal">@a.Espacio</div></td>
+                                            <td>@a.FechaHoraRegistro.ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td>
+                                                <span class="@(a.Puntaje >= 4 ? "text-success" : a.Puntaje >= 3 ? "text-warning" : "text-danger")">
+                                                    @for (var i = 0; i < a.Puntaje; i++)
+                                                    {
+                                                        <i class="bi bi-star-fill"></i>
+                                                    }
+                                                    @for (var i = a.Puntaje; i < 5; i++)
+                                                    {
+                                                        <i class="bi bi-star"></i>
+                                                    }
+                                                </span>
+                                            </td>
+                                            <td>
+                                                @if (a.HuboDanios)
+                                                {
+                                                    <span class="estado estado-error"><span class="estado-punto"></span>Con daños</span>
+                                                    <div class="small text-muted mt-1">@a.DetalleDanios</div>
+                                                }
+                                                else
+                                                {
+                                                    <span class="estado estado-ok"><span class="estado-punto"></span>Conforme</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Nombre { get; set; } = "";
+
+    private OrganizadorVM? organizador;
+    private List<EventoVM> publicados = new();
+    private List<ActaSalidaVM> actas = new();
+
+    private string NombreDecodificado => Uri.UnescapeDataString(Nombre ?? "");
+
+    protected override void OnParametersSet()
+    {
+        organizador = DatosDemo.BuscarOrganizador(NombreDecodificado);
+        if (organizador is null) return;
+
+        publicados = DatosDemo.EventosDeOrganizador(organizador.Nombre);
+        actas = DatosDemo.ActasSalida
+            .Where(a => string.Equals(a.Organizador, organizador.Nombre, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(a => a.FechaHoraRegistro)
+            .ToList();
+    }
+}

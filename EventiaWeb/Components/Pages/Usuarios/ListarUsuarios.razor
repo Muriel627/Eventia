@@ -35,6 +35,11 @@
 
 <p role="status"><strong>Resultados: @lista.Count</strong></p>
 
+@if (!string.IsNullOrWhiteSpace(aviso))
+{
+    <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-1"></i>@aviso</div>
+}
+
 @if (lista.Count == 0)
 {
     <div class="alert alert-info" role="status">No se encontraron usuarios con esos filtros.</div>
@@ -78,16 +83,37 @@ else
 }
 
 <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Desactivar usuario" Icono="bi-exclamation-triangle text-danger"
-                   TextoCancelar="No" TextoConfirmar="Sí, desactivar" ClaseConfirmar="btn-danger">
+                   TextoCancelar="No" TextoConfirmar="Sí, desactivar" ClaseConfirmar="btn-danger"
+                   OnConfirmar="ConfirmarDesactivar">
     ¿Desea desactivar a <strong>@seleccionado?.Nombres @seleccionado?.Apellidos</strong>? Ya no podrá ingresar a Eventia.
 </ModalConfirmacion>
 
 @code {
+    [Inject] private SesionUsuario Sesion { get; set; } = default!;
+    [Inject] private BitacoraAuditoria Bitacora { get; set; } = default!;
+
     private string texto = "";
     private string rol = "";
     private bool mostrarModal;
+    private string aviso = "";
     private UsuarioVM? seleccionado;
     private List<UsuarioVM> lista = DatosDemo.Usuarios.ToList();
+
+    // La baja es lógica (TipoEstado.INACTIVO), nunca un DELETE: hay que
+    // conservar la trazabilidad de quién aprobó o rechazó cada solicitud.
+    private void ConfirmarDesactivar()
+    {
+        if (seleccionado is null) return;
+
+        seleccionado.Estado = "INACTIVO";
+        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "USUARIO_DESACTIVADO",
+                           seleccionado.CodigoPUCP, "ACTIVO", "INACTIVO",
+                           $"Baja lógica de {seleccionado.Nombres} {seleccionado.Apellidos}");
+
+        aviso = $"{seleccionado.Nombres} {seleccionado.Apellidos} quedó inactivo y ya no puede ingresar a Eventia.";
+        seleccionado = null;
+        Buscar();
+    }
 
     private void Buscar() => lista = DatosDemo.Usuarios
         .Where(u => texto == "" || $"{u.Nombres} {u.Apellidos} {u.CodigoPUCP}".Contains(texto, StringComparison.OrdinalIgnoreCase))

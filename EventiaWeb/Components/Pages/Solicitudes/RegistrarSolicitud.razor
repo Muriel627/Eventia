@@ -23,14 +23,6 @@ else
         }
     </div>
 
-    @if (Espera)
-    {
-        <div class="alert alert-warning">
-            <i class="bi bi-hourglass-split me-1"></i><strong>Este horario ya está reservado.</strong>
-            Tu solicitud entrará a la lista de espera, ordenada por prioridad del organizador y fecha de envío.
-        </div>
-    }
-
     <EditForm Model="formulario" OnValidSubmit="Registrar" FormName="solicitudReserva">
         <DataAnnotationsValidator />
         <ValidationSummary class="alert alert-warning" />
@@ -43,49 +35,216 @@ else
                     <div class="row g-3">
                         <div class="col-md-8">
                             <label for="espacio" class="form-label">Espacio</label>
-                            <InputSelect id="espacio" class="form-select" @bind-Value="formulario.IdEspacio">
+                            <InputSelect id="espacio" class="form-select" @bind-Value="formulario.IdEspacio" @bind-Value:after="AlCambiarEspacio">
                                 <option value="0">Selecciona un espacio</option>
-                                @foreach (var e in DatosDemo.Espacios.Where(x => x.Estado == "DISPONIBLE"))
+                                @foreach (var e in DatosDemo.Espacios.Where(x => x.Estado != "DE_BAJA"))
                                 {
-                                    <option value="@e.IdEspacio">@e.Nombre (capacidad @e.CapacidadMaxima)</option>
+                                    <option value="@e.IdEspacio">@e.Nombre — @DatosDemo.Etiqueta(e.TipoEspacio)</option>
                                 }
                             </InputSelect>
-                            @if (formulario.IdEspacio > 0)
-                        {
-                             var espacioSel = DatosDemo.Espacios.FirstOrDefault(e => e.IdEspacio == formulario.IdEspacio);
-    
-                            if (espacioSel != null && espacioSel.Inventario.Any(i => i.Estado == "DISPONIBLE"))
+                            <a href="@Rutas.EspaciosBuscar" class="small"><i class="bi bi-search me-1"></i>Buscar otro espacio disponible</a>
+
+                            @if (EspacioElegido is not null)
                             {
                                 <div class="mt-2 p-2 border rounded bg-light small">
-                               <strong class="text-muted"><i class="bi bi-box me-1"></i>Equipamiento del espacio:</strong>
-                               <div class="mt-1">
-                               @foreach (var item in espacioSel.Inventario.Where(i => i.Estado == "DISPONIBLE"))
-                                {
-                                 <span class="badge bg-secondary fw-normal me-1 mb-1">@item.Nombre (@item.Cantidad)</span>
-                             }
-                            </div>
-                            </div>
-                             }
-                                }
-                            <a href="@Rutas.EspaciosBuscar" class="small"><i class="bi bi-search me-1"></i>Buscar otro espacio disponible</a>
+                                    <div class="d-flex flex-wrap gap-3">
+                                        <span><i class="bi bi-geo-alt me-1 text-muted"></i>@EspacioElegido.Ubicacion</span>
+                                        <span><i class="bi bi-people me-1 text-muted"></i><strong>Capacidad máxima: @EspacioElegido.CapacidadMaxima</strong> personas</span>
+                                        <span><i class="bi bi-building me-1 text-muted"></i>@EspacioElegido.Oficina</span>
+                                    </div>
+                                    @if (EspacioElegido.Inventario.Any(i => i.Estado == "DISPONIBLE"))
+                                    {
+                                        <div class="mt-2">
+                                            <strong class="text-muted"><i class="bi bi-box me-1"></i>Equipamiento disponible:</strong>
+                                            <div class="mt-1">
+                                                @foreach (var item in EspacioElegido.Inventario.Where(i => i.Estado == "DISPONIBLE"))
+                                                {
+                                                    <span class="badge bg-secondary fw-normal me-1 mb-1">@item.Nombre (@item.Cantidad)</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
                         </div>
+
                         <div class="col-md-4">
-                            <label for="capacidad" class="form-label">Capacidad de asistentes</label>
-                            <InputNumber id="capacidad" class="form-control" @bind-Value="formulario.Capacidad" />
+                            @* RF-05: ya no se repite la capacidad del espacio. Solo se pide
+                               cuántas personas espera el organizador, con el tope a la vista. *@
+                            <label for="aforo" class="form-label">Aforo esperado</label>
+                            <div class="input-group">
+                                <InputNumber id="aforo" class="form-control" @bind-Value="formulario.AforoEsperado" />
+                                <span class="input-group-text">
+                                    @(CapacidadDelEspacio > 0 ? $"/ {CapacidadDelEspacio}" : "personas")
+                                </span>
+                            </div>
+                            <ValidationMessage For="@(() => formulario.AforoEsperado)" />
+                            @if (CapacidadDelEspacio > 0)
+                            {
+                                <div class="form-text @(AforoExcedido ? "text-danger fw-semibold" : "")">
+                                    @if (AforoExcedido)
+                                    {
+                                        <span><i class="bi bi-exclamation-triangle-fill me-1"></i>Supera la capacidad del espacio.</span>
+                                    }
+                                    else
+                                    {
+                                        <span>El tope lo define el espacio elegido, no la solicitud.</span>
+                                    }
+                                </div>
+                            }
                         </div>
+
                         <div class="col-md-4">
                             <label for="fecha" class="form-label">Fecha</label>
-                            <InputDate id="fecha" class="form-control" @bind-Value="formulario.Fecha" />
+                            <InputDate id="fecha" class="form-control" @bind-Value="formulario.Fecha" @bind-Value:after="AlCambiarEspacio" />
                         </div>
                         <div class="col-md-4">
                             <label for="inicio" class="form-label">Hora de inicio</label>
-                            <InputDate id="inicio" Type="InputDateType.Time" class="form-control" @bind-Value="formulario.HoraInicio" />
+                            <InputDate id="inicio" Type="InputDateType.Time" class="form-control" @bind-Value="formulario.HoraInicio" @bind-Value:after="AlCambiarEspacio" />
                         </div>
                         <div class="col-md-4">
                             <label for="fin" class="form-label">Hora de fin</label>
-                            <InputDate id="fin" Type="InputDateType.Time" class="form-control" @bind-Value="formulario.HoraFin" />
+                            <InputDate id="fin" Type="InputDateType.Time" class="form-control" @bind-Value="formulario.HoraFin" @bind-Value:after="AlCambiarEspacio" />
                         </div>
                     </div>
+
+                    @* =========================================================== *@
+                    @* RF-04: FLUJO ORDENADO ANTE UN CONFLICTO DE OCUPACIÓN        *@
+                    @* =========================================================== *@
+                    @if (BloqueadoPorMantenimiento)
+                    {
+                        <div class="alert alert-secondary mt-4 mb-0">
+                            <h3 class="h6 fw-bold"><i class="bi bi-tools me-1"></i>Espacio bloqueado por mantenimiento</h3>
+                            <p class="small mb-0">
+                                Este bloqueo es absoluto: no se puede reservar ni entrar a lista de espera.
+                                Cambia la fecha o elige otro espacio para continuar.
+                            </p>
+                        </div>
+                    }
+                    else if (HayConflicto)
+                    {
+                        <div class="card border-warning mt-4">
+                            <div class="card-header bg-warning-subtle d-flex align-items-center gap-2">
+                                <i class="bi bi-exclamation-octagon-fill text-warning"></i>
+                                <strong>Ese horario ya está ocupado</strong>
+                            </div>
+                            <div class="card-body">
+                                <p class="small text-muted mb-2">
+                                    Paso 1 de 2 — Esto es lo que se cruza con tu solicitud en
+                                    <strong>@EspacioElegido?.Nombre</strong> el @formulario.Fecha.ToString("dd/MM/yyyy"):
+                                </p>
+
+                                <div class="table-responsive mb-3">
+                                    <table class="table table-sm align-middle mb-0">
+                                        <caption class="px-1">Reservas que se cruzan con el horario pedido</caption>
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th scope="col">Evento</th>
+                                                <th scope="col">Organizador</th>
+                                                <th scope="col">Horario</th>
+                                                <th scope="col">Estado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var c in Conflictos)
+                                            {
+                                                <tr>
+                                                    <td class="fw-semibold">@c.Nombre</td>
+                                                    <td>
+                                                        <a href="@Rutas.OrganizadorPerfil(c.Organizador)" target="_blank" rel="noopener" class="text-decoration-none">
+                                                            @c.Organizador <i class="bi bi-box-arrow-up-right small"></i>
+                                                        </a>
+                                                    </td>
+                                                    <td>@c.Horario</td>
+                                                    <td><EstadoBadge Estado="@c.Estado" /></td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <p class="small text-muted mb-2">
+                                    Paso 2 de 2 — Elige cómo continuar:
+                                </p>
+
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <button type="button"
+                                                class="btn w-100 text-start @(formulario.AccionConflicto == "OTRO_HORARIO" ? "btn-primary" : "btn-outline-primary")"
+                                                @onclick='() => ElegirAccionConflicto("OTRO_HORARIO")'>
+                                            <i class="bi bi-clock-history me-1"></i><strong>Cambiar mi horario</strong>
+                                            <div class="small">Busco otro bloque libre en este mismo espacio.</div>
+                                        </button>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <button type="button"
+                                                class="btn w-100 text-start @(formulario.AccionConflicto == "ESPERA" ? "btn-primary" : "btn-outline-primary")"
+                                                @onclick='() => ElegirAccionConflicto("ESPERA")'>
+                                            <i class="bi bi-hourglass-split me-1"></i><strong>Registrar en conflicto</strong>
+                                            <div class="small">El administrador decidirá según la prioridad del organizador.</div>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                @if (formulario.AccionConflicto == "OTRO_HORARIO")
+                                {
+                                    <div class="alert alert-info small mt-3 mb-0">
+                                        @if (HorarioSugerido is TimeOnly sugerido)
+                                        {
+                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                                <span>
+                                                    <i class="bi bi-lightbulb me-1"></i>El bloque más cercano libre empieza a las
+                                                    <strong>@sugerido.ToString("HH\\:mm")</strong>.
+                                                </span>
+                                                <button type="button" class="btn btn-sm btn-primary" @onclick="UsarHorarioSugerido">
+                                                    Usar ese horario
+                                                </button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span><i class="bi bi-info-circle me-1"></i>No quedan bloques libres ese día en este espacio. Prueba con otra fecha u otro espacio.</span>
+                                        }
+                                    </div>
+                                }
+
+                                @if (formulario.AccionConflicto == "ESPERA")
+                                {
+                                    <div class="mt-3">
+                                        @if (ConflictoResolublePorPrioridad)
+                                        {
+                                            <div class="alert alert-warning small mb-2">
+                                                <i class="bi bi-info-circle me-1"></i>
+                                                Faltan más de 48 horas: tu solicitud entra como <strong>Solicitud en Conflicto</strong>
+                                                y el administrador resolverá según la jerarquía del organizador
+                                                (tu nivel de prioridad es <strong>@Sesion.NivelPrioridad</strong>).
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="alert alert-danger small mb-2">
+                                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                                Faltan menos de 48 horas: el desplazamiento de la reserva existente
+                                                requiere una justificación obligatoria.
+                                            </div>
+                                        }
+                                        <label for="justificacion" class="form-label small fw-semibold">
+                                            Justificación @(ConflictoResolublePorPrioridad ? "(opcional)" : "(obligatoria)")
+                                        </label>
+                                        <InputTextArea id="justificacion" class="form-control" rows="2"
+                                                       placeholder="Explica por qué tu evento necesita este espacio y horario."
+                                                       @bind-Value="formulario.JustificacionConflicto" />
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else if (formulario.IdEspacio > 0)
+                    {
+                        <div class="alert alert-success small mt-4 mb-0">
+                            <i class="bi bi-check-circle me-1"></i>El espacio está libre en la fecha y el horario elegidos.
+                        </div>
+                    }
                 }
                 else if (paso == 2)
                 {
@@ -123,11 +282,15 @@ else
                                 }
                             </InputSelect>
                         </div>
+
+                        @* RF-05: editor WYSIWYG para la descripción del evento. *@
                         <div class="col-12">
-                            <label for="descripcion" class="form-label">Descripción</label>
-                            <InputTextArea id="descripcion" class="form-control" rows="3" @bind-Value="formulario.Descripcion" />
+                            <label class="form-label">Descripción</label>
+                            <EditorTexto @bind-Valor="formulario.Descripcion" IdEditor="editorDescripcionEvento"
+                                         Ayuda="Puedes usar negrita, listas y enlaces: así se verá en el catálogo." />
                             <ValidationMessage For="@(() => formulario.Descripcion)" />
                         </div>
+
                         <div class="col-md-6">
                             <label for="requisitos" class="form-label">Requisitos para asistir</label>
                             <InputText id="requisitos" class="form-control" placeholder="Ej. Traer laptop" @bind-Value="formulario.Requisitos" />
@@ -135,10 +298,11 @@ else
                         <div class="col-md-6">
                             <label for="url" class="form-label">URL (si es virtual o híbrido)</label>
                             <InputText id="url" class="form-control" placeholder="https://" @bind-Value="formulario.Url" />
+                            <ValidationMessage For="@(() => formulario.Url)" />
                         </div>
                         <div class="col-12">
-                            <label class="form-label">Banner del evento</label>
-                            <InputFile class="form-control" accept="image/*" />
+                            <label for="banner" class="form-label">Banner del evento</label>
+                            <InputFile id="banner" class="form-control" accept="image/*" />
                         </div>
                     </div>
                 }
@@ -149,8 +313,24 @@ else
                         <div class="col-md-6">
                             <p class="mb-1"><strong>Espacio:</strong> @(EspacioElegido?.Nombre ?? "—")</p>
                             <p class="mb-1"><strong>Fecha:</strong> @formulario.Fecha.ToString("dd/MM/yyyy")</p>
-                            <p class="mb-1"><strong>Horario:</strong> @formulario.HoraInicio.ToString("HH:mm") - @formulario.HoraFin.ToString("HH:mm")</p>
-                            <p class="mb-0"><strong>Capacidad:</strong> @formulario.Capacidad asistentes</p>
+                            <p class="mb-1"><strong>Horario:</strong> @formulario.HoraInicio.ToString("HH\\:mm") - @formulario.HoraFin.ToString("HH\\:mm")</p>
+                            <p class="mb-1">
+                                <strong>Aforo esperado:</strong> @formulario.AforoEsperado personas
+                                <span class="text-muted small">(capacidad del espacio: @CapacidadDelEspacio)</span>
+                            </p>
+                            <p class="mb-0">
+                                <strong>Ocupación:</strong>
+                                @if (HayConflicto)
+                                {
+                                    <span class="estado estado-pendiente"><span class="estado-punto"></span>
+                                        @(formulario.AccionConflicto == "ESPERA" ? "Solicitud en conflicto" : "Horario reajustado")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="estado estado-ok"><span class="estado-punto"></span>Espacio libre</span>
+                                }
+                            </p>
                         </div>
                         <div class="col-md-6">
                             <p class="mb-1"><strong>Título:</strong> @(string.IsNullOrWhiteSpace(formulario.Titulo) ? "—" : formulario.Titulo)</p>
@@ -158,13 +338,27 @@ else
                             <p class="mb-1"><strong>Facultad:</strong> @formulario.Facultad</p>
                             <p class="mb-0"><strong>Solicita:</strong> @Sesion.NombreCorto · prioridad @Sesion.NivelPrioridad</p>
                         </div>
+                        @if (!string.IsNullOrWhiteSpace(formulario.Descripcion))
+                        {
+                            <div class="col-12">
+                                <div class="text-muted small mb-1">Descripción</div>
+                                <div class="border rounded p-3 texto-enriquecido">@((MarkupString)formulario.Descripcion)</div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(avisoPaso))
+                {
+                    <div class="alert alert-warning mt-3 mb-0 py-2 small" role="status">
+                        <i class="bi bi-info-circle me-1"></i>@avisoPaso
                     </div>
                 }
 
                 <div class="d-flex justify-content-center gap-3 mt-4 pt-3 border-top">
                     @if (paso > 1)
                     {
-                        <button type="button" class="btn btn-outline-secondary px-4" @onclick="() => paso--"><i class="bi bi-arrow-left me-1"></i>Atrás</button>
+                        <button type="button" class="btn btn-outline-secondary px-4" @onclick="Retroceder"><i class="bi bi-arrow-left me-1"></i>Atrás</button>
                     }
                     else
                     {
@@ -173,7 +367,7 @@ else
 
                     @if (paso < nombresPasos.Length)
                     {
-                        <button type="button" class="btn btn-primary px-4" @onclick="() => paso++">Siguiente<i class="bi bi-arrow-right ms-1"></i></button>
+                        <button type="button" class="btn btn-primary px-4" @onclick="Avanzar">Siguiente<i class="bi bi-arrow-right ms-1"></i></button>
                     }
                     else
                     {
@@ -186,6 +380,6 @@ else
 
     <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Solicitud registrada" Icono="bi-check-circle text-success"
                        TextoCancelar="Cerrar" TextoConfirmar="Ver comprobante" OnConfirmar="IrComprobante">
-        Solicitud registrada correctamente@(Espera ? " en la lista de espera" : ""). Recibirá una confirmación por correo.
+        Solicitud registrada correctamente@(formulario.AccionConflicto == "ESPERA" ? " como solicitud en conflicto" : ""). Recibirá una confirmación por correo.
     </ModalConfirmacion>
 }
