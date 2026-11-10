@@ -32,7 +32,13 @@
                 <p class="login-error mb-3">@error</p>
             }
 
-            <button type="button" class="btn btn-oscuro w-100 mb-3" @onclick="Ingresar">Iniciar sesión</button>
+            <button type="button" class="btn btn-oscuro w-100 mb-3" @onclick="Ingresar" disabled="@ingresando">
+                @if (ingresando)
+                {
+                    <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                Iniciar sesión
+            </button>
 
             <p class="small text-muted mb-0">
                 <i class="bi bi-shield-lock me-1"></i>Tu contraseña se valida con la PUCP y Eventia no la guarda.

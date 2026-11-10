@@ -15,6 +15,14 @@ builder.Services.AddSingleton<EventiaWeb.Services.BitacoraAuditoria>();
 // Cliente HTTP para servicios en la nube
 builder.Services.AddHttpClient();
 
+// Servicios REST por integrante: cada uno registra los suyos en Services/Registro/
+builder.Services.AddServiciosAcceso();        // I1
+builder.Services.AddServiciosEspacios();      // I2
+builder.Services.AddServiciosSolicitudes();   // I3
+builder.Services.AddServiciosAprobaciones();  // I4
+builder.Services.AddServiciosActas();         // I5
+builder.Services.AddServiciosCatalogo();      // I6
+
 // Servicio del LLM Google Gemini (seguro, sin claves en el código)
 builder.Services.AddSingleton<EventiaWeb.Services.GeminiEventosService>();
 

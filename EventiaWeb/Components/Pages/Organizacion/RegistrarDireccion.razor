@@ -1,16 +1,19 @@
 @page "/direcciones/registrar"
 @page "/direcciones/nueva"
 @page "/direcciones/editar/{Id:int}"
+@inject IDireccionService DireccionService
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
 
 @* =====================================================================
-   REGISTRAR / EDITAR DIRECCIÓN (RF-02)
-   Corrección: antes los campos usaban value="..." sin @bind y Guardar
-   solo mostraba un mensaje. Ahora se edita una copia y se guarda de verdad.
+   REGISTRAR / EDITAR DIRECCIÓN (RF-02) — conectado a la API (/direcciones).
    ===================================================================== *@
 
-@if (noExiste)
+@if (cargando)
+{
+    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando...</div>
+}
+else if (noExiste)
 {
     <NoEncontrado Titulo="No encontramos esta dirección" Mensaje="@($"No existe una dirección con el código {Id}.")" Volver="@Rutas.DireccionesListar" TextoVolver="Ir a direcciones" />
 }
@@ -41,7 +44,7 @@ else
             @if (EsEdicion)
             {
                 <p class="small text-muted mt-3 mb-0">
-                    <i class="bi bi-building me-1"></i>Esta dirección agrupa <strong>@DatosOrganizacion.CantidadOficinas(form.IdDireccion)</strong> oficina(s).
+                    <i class="bi bi-building me-1"></i>Esta dirección agrupa <strong>@form.CantidadOficinas</strong> oficina(s) activa(s).
                 </p>
             }
 
@@ -51,7 +54,7 @@ else
             }
 
             <div class="d-flex gap-2 mt-4">
-                <button type="button" class="btn btn-primary" @onclick="Guardar">@(EsEdicion ? "Guardar cambios" : "Registrar")</button>
+                <button type="button" class="btn btn-primary" @onclick="Guardar" disabled="@guardando">@(EsEdicion ? "Guardar cambios" : "Registrar")</button>
                 <a href="@Rutas.DireccionesListar" class="btn btn-outline-secondary">Regresar</a>
             </div>
 
@@ -65,68 +68,77 @@ else
 
 @code {
     [Parameter] public int? Id { get; set; }
+    [Inject] private NavigationManager Nav { get; set; } = default!;
 
     private DireccionVM form = new();
-    private DireccionVM? original;
+    private bool cargando = true;
+    private bool guardando;
     private bool noExiste;
     private string mensaje = "";
     private string error = "";
 
-    private bool EsEdicion => original is not null;
+    private bool EsEdicion => Id.HasValue;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         mensaje = error = "";
-        original = Id.HasValue ? DatosOrganizacion.BuscarDireccion(Id) : null;
-        noExiste = Id.HasValue && original is null;
-
-        form = original is null
-            ? new DireccionVM { Estado = "ACTIVO" }
-            : new DireccionVM { IdDireccion = original.IdDireccion, Nombre = original.Nombre, Estado = original.Estado };
+        cargando = true;
+        try
+        {
+            if (EsEdicion)
+            {
+                var existente = await DireccionService.Obtener(Id!.Value);
+                noExiste = existente is null;
+                if (existente is not null) form = existente;
+            }
+            else
+            {
+                noExiste = false;
+                form = new DireccionVM { Estado = "ACTIVO" };
+            }
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
     }
 
-    private void Guardar()
+    private async Task Guardar()
     {
         mensaje = error = "";
-
         if (string.IsNullOrWhiteSpace(form.Nombre))
         {
             error = "El nombre de la dirección es obligatorio.";
             return;
         }
 
-        var repetida = DatosOrganizacion.Direcciones.Any(d => d.IdDireccion != form.IdDireccion
-            && string.Equals(d.Nombre.Trim(), form.Nombre.Trim(), StringComparison.OrdinalIgnoreCase));
-        if (repetida)
+        guardando = true;
+        try
         {
-            error = "Ya existe una dirección con ese nombre.";
-            return;
+            if (EsEdicion)
+            {
+                form = await DireccionService.Actualizar(form);
+                Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "DIRECCION_MODIFICADA", form.IdDireccion.ToString(), "", form.Estado, form.Nombre);
+                mensaje = "La dirección se actualizó correctamente.";
+            }
+            else
+            {
+                var creada = await DireccionService.Registrar(form);
+                Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "DIRECCION_REGISTRADA", creada.IdDireccion.ToString(), "", creada.Estado, creada.Nombre);
+                Nav.NavigateTo(Rutas.DireccionEditar(creada.IdDireccion));
+            }
         }
-
-        // No se puede inactivar una dirección que todavía tiene oficinas activas.
-        if (form.Estado == "INACTIVO" && DatosOrganizacion.Oficinas.Any(o => o.IdDireccion == form.IdDireccion && o.Estado == "ACTIVO"))
+        catch (ServicioException ex)
         {
-            error = "No se puede inactivar: la dirección todavía tiene oficinas activas. Da de baja sus oficinas primero.";
-            return;
+            error = ex.Message;   // ej. "Ya existe una direccion con el nombre ..."
         }
-
-        form.Nombre = form.Nombre.Trim();
-
-        if (original is null)
+        finally
         {
-            form.IdDireccion = DatosOrganizacion.Direcciones.Count == 0 ? 1 : DatosOrganizacion.Direcciones.Max(d => d.IdDireccion) + 1;
-            DatosOrganizacion.Direcciones.Add(form);
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "DIRECCION_REGISTRADA", form.IdDireccion.ToString(), "", form.Estado, form.Nombre);
-            mensaje = $"La dirección {form.Nombre} se registró correctamente.";
-            original = form;
-            form = new DireccionVM { IdDireccion = original.IdDireccion, Nombre = original.Nombre, Estado = original.Estado };
-            return;
+            guardando = false;
         }
-
-        var anterior = original.Estado;
-        original.Nombre = form.Nombre;
-        original.Estado = form.Estado;
-        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "DIRECCION_MODIFICADA", original.IdDireccion.ToString(), anterior, original.Estado, original.Nombre);
-        mensaje = "La dirección se actualizó correctamente.";
     }
 }
