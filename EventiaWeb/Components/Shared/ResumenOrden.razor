@@ -1,0 +1,59 @@
+﻿@* =====================================================================
+   RESUMEN DEL ORDEN APLICADO
+   Muestra en palabras por qué criterios está ordenada la tabla, permite
+   quitar cada uno y activar "Varios criterios" (útil en celular, donde
+   no existe Mayús + clic).
+   ===================================================================== *@
+
+<div class="d-flex flex-wrap align-items-center gap-2 small mb-2">
+    @if (Ordenador.Criterios.Count == 0)
+    {
+        <span class="text-muted"><i class="bi bi-arrow-down-up me-1"></i>Pulsa un encabezado para ordenar.</span>
+    }
+    else
+    {
+        <span class="text-muted">Ordenado por:</span>
+        @foreach (var (columna, descendente) in Ordenador.Criterios)
+        {
+            var col = columna;
+            <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle d-inline-flex align-items-center gap-1">
+                @(Etiquetas.TryGetValue(col, out var texto) ? texto : col)
+                <i class="bi @(descendente ? "bi-sort-down" : "bi-sort-up")"></i>
+                <button type="button" class="btn-close btn-close-sm ms-1" style="font-size:.55rem"
+                        aria-label="Quitar este criterio" @onclick="() => Quitar(col)"></button>
+            </span>
+        }
+        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @onclick="Limpiar">Quitar orden</button>
+    }
+
+    <div class="form-check form-switch ms-auto mb-0">
+        <input class="form-check-input" type="checkbox" id="@($"multi-{GetHashCode()}")"
+               checked="@Ordenador.Multiple" @onchange="CambiarMultiple" />
+        <label class="form-check-label" for="@($"multi-{GetHashCode()}")"
+               title="Cada clic agrega un criterio de desempate (máximo 3)">Varios criterios</label>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IOrdenable Ordenador { get; set; } = default!;
+    [Parameter, EditorRequired] public Dictionary<string, string> Etiquetas { get; set; } = new();
+    [Parameter] public EventCallback OnCambio { get; set; }
+
+    private async Task Quitar(string columna)
+    {
+        Ordenador.Quitar(columna);
+        await OnCambio.InvokeAsync();
+    }
+
+    private async Task Limpiar()
+    {
+        Ordenador.Limpiar();
+        await OnCambio.InvokeAsync();
+    }
+
+    private async Task CambiarMultiple(ChangeEventArgs e)
+    {
+        Ordenador.Multiple = e.Value is bool b && b;
+        await OnCambio.InvokeAsync();
+    }
+}

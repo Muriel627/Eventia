@@ -1301,3 +1301,41 @@ button:focus-visible {
 .aviso-duplicado {
     border-left: 4px solid #f0ad4e;
 }
+/* =====================================================================
+   ENCABEZADOS ORDENABLES
+   ===================================================================== */
+.btn-orden {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+    .btn-orden:hover span:first-child,
+    .btn-orden:focus-visible span:first-child {
+        text-decoration: underline;
+    }
+
+    .btn-orden.activo {
+        text-decoration: none;
+    }
+
+.orden-prioridad {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .9);
+    color: #1e3a8a;
+    font-size: .62rem;
+    font-weight: 700;
+}

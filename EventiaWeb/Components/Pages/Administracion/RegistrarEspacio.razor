@@ -1,6 +1,7 @@
 @page "/espacios/registrar"
 @page "/espacios/editar/{Id:int}"
-
+@inject SesionUsuario Sesion
+@inject BitacoraAuditoria Bitacora
 @if (noExiste)
 {
     <NoEncontrado Titulo="No encontramos este espacio" Mensaje="@($"No existe un espacio con el ID {Id}.")" Volver="@Rutas.EspaciosListar" TextoVolver="Ir a espacios" />
@@ -210,9 +211,24 @@ else
                 <a href="@Rutas.EspaciosListar" class="btn btn-outline-secondary">Regresar</a>
             </div>
 
+            @if (errores.Count > 0)
+            {
+                <div class="alert alert-warning mt-3 mb-0">
+                    <ul class="mb-0 small">
+                        @foreach (var e in errores)
+                        {
+                            <li>@e</li>
+                        }
+                    </ul>
+                </div>
+            }
+
             @if (!string.IsNullOrWhiteSpace(mensaje))
             {
-                <div class="alert alert-success mt-3 mb-0" role="status">@mensaje</div>
+                <div class="alert alert-success mt-3 mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
+                    <span><i class="bi bi-check-circle me-1"></i>@mensaje</span>
+                    <a href="@Rutas.EspaciosListar" class="btn btn-sm btn-success">Volver a espacios</a>
+                </div>
             }
         </div>
     </div>
@@ -221,7 +237,12 @@ else
 @code {
     [Parameter] public int? Id { get; set; }
 
+        // Se edita una COPIA: antes el formulario modificaba directamente el
+    // espacio de la lista (los cambios se aplicaban aunque no se guardara)
+    // y un espacio nuevo nunca se agregaba. Ahora todo pasa por Guardar.
     private EspacioVM espacio = new EspacioVM();
+    private EspacioVM? original;
+    private List<string> errores = new();
     private bool noExiste;
     private string mensaje = "";
     private bool mostrarError;
@@ -244,22 +265,19 @@ else
 
     protected override void OnParametersSet()
     {
+        errores.Clear();
         if (Id.HasValue)
         {
-            var espacioEncontrado = DatosDemo.Espacios.FirstOrDefault(e => e.IdEspacio == Id);
-            if (espacioEncontrado == null)
-            {
-                noExiste = true;
-            }
-            else
-            {
-                espacio = espacioEncontrado;
-                noExiste = false;
-            }
+            original = DatosDemo.Espacios.FirstOrDefault(e => e.IdEspacio == Id);
+            noExiste = original is null;
+            if (original is null) return;
+            espacio = Copiar(original);
         }
         else
         {
-            espacio = new EspacioVM { Estado = "DISPONIBLE" };
+            original = null;
+            noExiste = false;
+            espacio = new EspacioVM { Estado = "DISPONIBLE", TipoEspacio = DatosDemo.TiposEspacio[0], CapacidadMaxima = 30 };
         }
 
         // Cargar las fechas guardadas en el espacio (o valores por defecto si aún no tiene)
@@ -384,38 +402,100 @@ else
         avisoInventario = $"Se quitó {item.Nombre} del inventario.";
     }
 
+        private static EspacioVM Copiar(EspacioVM e) => new()
+    {
+        IdEspacio = e.IdEspacio,
+        Nombre = e.Nombre,
+        TipoEspacio = e.TipoEspacio,
+        Ubicacion = e.Ubicacion,
+        CapacidadMaxima = e.CapacidadMaxima,
+        Oficina = e.Oficina,
+        Estado = e.Estado,
+        FechaInicioMant = e.FechaInicioMant,
+        FechaFinMant = e.FechaFinMant,
+        HoraInicioMant = e.HoraInicioMant,
+        HoraFinMant = e.HoraFinMant,
+        Inventario = e.Inventario
+            .Select(i => new ItemInventarioVM { IdItem = i.IdItem, Nombre = i.Nombre, Cantidad = i.Cantidad, Estado = i.Estado })
+            .ToList()
+    };
+
     private void Guardar()
     {
         mostrarError = false;
+        mensaje = "";
+        errores.Clear();
+
+        if (string.IsNullOrWhiteSpace(espacio.Nombre)) errores.Add("El nombre del espacio es obligatorio.");
+        if (string.IsNullOrWhiteSpace(espacio.Ubicacion)) errores.Add("La ubicación es obligatoria.");
+        if (espacio.CapacidadMaxima < 1) errores.Add("La capacidad máxima debe ser mayor que cero.");
+        if (DatosDemo.Espacios.Any(e => e.IdEspacio != espacio.IdEspacio
+                                        && DatosDemo.Normalizar(e.Nombre) == DatosDemo.Normalizar(espacio.Nombre)))
+            errores.Add("Ya existe un espacio con ese nombre.");
 
         if (espacio.Estado == "EN_MANTENIMIENTO")
         {
             if (fechaFin < fechaInicio || (fechaFin == fechaInicio && horaFin <= horaInicio))
             {
                 mostrarError = true;
-                mensaje = "";
                 return;
             }
-
-            // Guardamos las nuevas fechas directamente en el espacio en memoria
             espacio.FechaInicioMant = fechaInicio;
             espacio.FechaFinMant = fechaFin;
             espacio.HoraInicioMant = horaInicio;
             espacio.HoraFinMant = horaFin;
+        }
+        else
+        {
+            espacio.FechaInicioMant = null;
+            espacio.FechaFinMant = null;
+            espacio.HoraInicioMant = null;
+            espacio.HoraFinMant = null;
+        }
 
-            mensaje = Id.HasValue
-                ? $"El espacio, su inventario y el mantenimiento ({fechaInicio:dd/MM/yyyy} {horaInicio:HH:mm} - {fechaFin:dd/MM/yyyy} {horaFin:HH:mm}) se actualizaron correctamente."
-                : $"El espacio, su inventario y el mantenimiento ({fechaInicio:dd/MM/yyyy} {horaInicio:HH:mm} - {fechaFin:dd/MM/yyyy} {horaFin:HH:mm}) se registraron correctamente.";
+        if (errores.Count > 0) return;
+
+        espacio.Nombre = espacio.Nombre.Trim();
+        espacio.Ubicacion = espacio.Ubicacion.Trim();
+
+        if (original is null)
+        {
+            espacio.IdEspacio = DatosDemo.Espacios.Count == 0 ? 1 : DatosDemo.Espacios.Max(e => e.IdEspacio) + 1;
+            if (string.IsNullOrWhiteSpace(espacio.Oficina)) espacio.Oficina = Sesion.Organizacion;
+            DatosDemo.Espacios.Add(espacio);
+            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ESPACIO_REGISTRADO", espacio.IdEspacio.ToString(), "", espacio.Estado, espacio.Nombre);
+            mensaje = $"{espacio.Nombre} se registró con {espacio.Inventario.Count} artículo(s) en su inventario.";
+
+            // A partir de aquí se trabaja como edición del espacio recién creado.
+            original = espacio;
+            espacio = Copiar(original);
             return;
         }
 
-        // Si el estado ya no es EN_MANTENIMIENTO, limpiamos las fechas de bloqueo
-        espacio.FechaInicioMant = null;
-        espacio.FechaFinMant = null;
-        espacio.HoraInicioMant = null;
-        espacio.HoraFinMant = null;
+        // Si cambió el nombre, los eventos que lo usan deben seguir apuntando a él.
+        if (original.Nombre != espacio.Nombre)
+        {
+            foreach (var ev in DatosDemo.Eventos.Where(ev => ev.Espacio == original.Nombre))
+                ev.Espacio = espacio.Nombre;
+        }
 
-        // Aquí se conectará con el backend de Java en el futuro
-        mensaje = Id.HasValue ? "El espacio y su inventario se actualizaron correctamente." : "El espacio y su inventario se registraron correctamente.";
+        var estadoAnterior = original.Estado;
+        original.Nombre = espacio.Nombre;
+        original.TipoEspacio = espacio.TipoEspacio;
+        original.Ubicacion = espacio.Ubicacion;
+        original.CapacidadMaxima = espacio.CapacidadMaxima;
+        original.Estado = espacio.Estado;
+        original.FechaInicioMant = espacio.FechaInicioMant;
+        original.FechaFinMant = espacio.FechaFinMant;
+        original.HoraInicioMant = espacio.HoraInicioMant;
+        original.HoraFinMant = espacio.HoraFinMant;
+        original.Inventario = espacio.Inventario.Select(i => new ItemInventarioVM
+            { IdItem = i.IdItem, Nombre = i.Nombre, Cantidad = i.Cantidad, Estado = i.Estado }).ToList();
+
+        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ESPACIO_MODIFICADO", original.IdEspacio.ToString(),
+                           estadoAnterior, original.Estado, original.Nombre);
+        mensaje = espacio.Estado == "EN_MANTENIMIENTO"
+            ? $"Cambios guardados. Mantenimiento del {fechaInicio:dd/MM/yyyy} {horaInicio:HH:mm} al {fechaFin:dd/MM/yyyy} {horaFin:HH:mm}."
+            : "Los cambios del espacio y su inventario se guardaron correctamente.";
     }
 }

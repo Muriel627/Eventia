@@ -20,6 +20,7 @@ public partial class EvaluarSolicitud
     private OrganizadorVM? organizador;
     private bool rechazar;
     private string motivo = "";
+    private string observacion = "";
     private bool mostrarError;
     private bool mostrarModal;
 
@@ -60,21 +61,34 @@ public partial class EvaluarSolicitud
         if (!mostrarError) mostrarModal = true;
     }
 
-    // Solo visual (Lab 9): no se registra la decisión, se regresa a la bandeja.
-    private void IrBandeja()
+    // Registra la decisión de verdad (antes solo escribía en la bitácora y la
+    // solicitud seguía PENDIENTE). Si el administrador aprueba, se va
+    // directamente a crear el Acta de Entrega del espacio.
+    private void RegistrarDecision()
     {
-        if (solicitud is not null)
+        if (solicitud is null || solicitud.Estado != "PENDIENTE") return;
+
+        var aprobar = !rechazar;
+        var accion = (EsPasoAutoridad, rechazar) switch
         {
-            var accion = (EsPasoAutoridad, rechazar) switch
-            {
-                (true, false) => "VISTO_BUENO_APROBADO",
-                (true, true) => "VISTO_BUENO_RECHAZADO",
-                (false, false) => "ESPACIO_APROBADO",
-                (false, true) => "ESPACIO_RECHAZADO"
-            };
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, accion, solicitud.IdEvento,
-                               "PENDIENTE", rechazar ? "RECHAZADO" : "APROBADO", rechazar ? motivo.Trim() : "");
+            (true, false) => "VISTO_BUENO_APROBADO",
+            (true, true) => "VISTO_BUENO_RECHAZADO",
+            (false, false) => "ESPACIO_APROBADO",
+            (false, true) => "ESPACIO_RECHAZADO"
+        };
+
+        DatosDemo.RegistrarDecision(solicitud, aprobar, motivo, observacion, $"{Sesion.Nombre} ({Sesion.Rol})");
+
+        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, accion, solicitud.IdEvento,
+                           "PENDIENTE", aprobar ? "APROBADO" : "RECHAZADO",
+                           rechazar ? motivo.Trim() : observacion.Trim());
+
+        if (aprobar && !EsPasoAutoridad)
+        {
+            Nav.NavigateTo(Rutas.ActaRecepcionRegistrar(solicitud.IdEvento));
+            return;
         }
+
         Nav.NavigateTo(Bandeja);
     }
 }
