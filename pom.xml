@@ -14,7 +14,9 @@
         <module>eventia-DBManager</module>
         <module>eventia-dao</module>
         <module>eventia-bl</module>
+        <module>eventia-rest</module>
         <module>eventia-app</module>
+        <module>eventia-rest</module>
     </modules>
 
     <properties>
