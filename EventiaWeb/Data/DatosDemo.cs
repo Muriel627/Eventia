@@ -511,12 +511,18 @@ public static class DatosDemo
     // =================================================================
     static DatosDemo()
     {
-        foreach (var a in ActasRecepcion)
+                foreach (var a in ActasRecepcion)
         {
             a.FirmaAdministrador ??= FirmaDigitalVM.Generar(a.IdActa, a.ResponsableEntrega,
                 "Administrador del espacio", a.FechaHoraRegistro);
-            a.FirmaOrganizador ??= FirmaDigitalVM.Generar(a.IdActa, a.ResponsableRecepcion,
-                "Organizador responsable", a.FechaHoraRegistro.AddMinutes(25));
+
+            // REC-EV-002 (Facultad de Derecho) queda pendiente para demostrar
+            // la firma de una Autoridad que es responsable de su propio evento.
+            if (a.IdActa != "REC-EV-002")
+            {
+                a.FirmaOrganizador ??= FirmaDigitalVM.Generar(a.IdActa, a.ResponsableRecepcion,
+                    "Organizador responsable", a.FechaHoraRegistro.AddMinutes(25));
+            }
         }
 
         foreach (var a in ActasSalida)
@@ -661,7 +667,100 @@ public static class DatosDemo
 
     public static EventoVM ObtenerEvento(string? id) =>
         Eventos.FirstOrDefault(e => e.IdEvento == id) ?? Eventos[0];
+    // =================================================================
+    // DECISIÓN DE APROBACIÓN (RF-08)
+    // Antes "Registrar decisión" solo escribía en la bitácora y volvía a
+    // la bandeja: la solicitud seguía PENDIENTE. Ahora:
+    //  - Autoridad aprueba  → se crea el paso del Administrador del espacio.
+    //  - Administrador aprueba → el evento pasa a APROBADO y se publica.
+    //  - Cualquiera rechaza → el evento pasa a RECHAZADO (motivo obligatorio).
+    // =================================================================
+    public static void RegistrarDecision(SolicitudVM solicitud, bool aprobar, string motivo,
+                                         string observacion, string responsable)
+    {
+        if (solicitud.Estado != "PENDIENTE") return;
 
+        var evento = BuscarEvento(solicitud.IdEvento);
+        solicitud.Estado = aprobar ? "APROBADO" : "RECHAZADO";
+        solicitud.FechaRespuesta = DateTime.Now;
+        solicitud.Responsable = responsable;
+        solicitud.MotivoRechazo = aprobar ? "" : motivo.Trim();
+        solicitud.Observacion = aprobar ? observacion.Trim() : "";
+
+        if (evento is null) return;
+
+        var esPasoAutoridad = solicitud.TipoAprobacion == "AUTORIDAD";
+
+        if (!aprobar)
+        {
+            evento.Estado = "RECHAZADO";
+            // Si la autoridad rechaza, el paso del administrador ya no corresponde.
+            Solicitudes.RemoveAll(s => s.IdEvento == evento.IdEvento
+                                       && s.TipoAprobacion == "ADMINISTRADOR_ESPACIO"
+                                       && s.Estado == "PENDIENTE");
+
+            Notificar("Organizador", "Solicitud rechazada",
+                $"{evento.Nombre} fue rechazada {(esPasoAutoridad ? "en el visto bueno de la autoridad" : "por el administrador del espacio")}. Motivo: {solicitud.MotivoRechazo}",
+                "bi-x-circle", evento.IdEvento, Rutas.SolicitudSeguimiento(evento.IdEvento));
+            return;
+        }
+
+        if (esPasoAutoridad)
+        {
+            // Paso 2: ahora decide el administrador del espacio.
+            var yaExiste = Solicitudes.Any(s => s.IdEvento == evento.IdEvento && s.TipoAprobacion == "ADMINISTRADOR_ESPACIO");
+            if (!yaExiste)
+            {
+                Solicitudes.Add(new SolicitudVM
+                {
+                    IdAprobacion = Solicitudes.Max(s => s.IdAprobacion) + 1,
+                    IdEvento = evento.IdEvento,
+                    Organizador = solicitud.Organizador,
+                    Categoria = solicitud.Categoria,
+                    NivelPrioridad = solicitud.NivelPrioridad,
+                    FechaEmision = DateTime.Now,
+                    Estado = "PENDIENTE",
+                    TipoAprobacion = "ADMINISTRADOR_ESPACIO",
+                    TieneConflicto = solicitud.TieneConflicto,
+                    PosicionListaEspera = solicitud.PosicionListaEspera
+                });
+            }
+
+            Notificar("Organizador", "Visto bueno otorgado",
+                $"La autoridad dio su visto bueno a {evento.Nombre}. Ahora la evalúa el administrador del espacio.",
+                "bi-patch-check", evento.IdEvento, Rutas.SolicitudSeguimiento(evento.IdEvento));
+            Notificar("Administrador", "Nueva solicitud por aprobar",
+                $"{evento.Organizador} solicita {evento.Espacio} para {evento.Nombre} ({evento.Fecha:dd/MM/yyyy}).",
+                "bi-building-check", evento.IdEvento, Rutas.AprobacionesAdministrador);
+            return;
+        }
+
+        // Paso final: el administrador aprueba y el evento se publica.
+        evento.Estado = "APROBADO";
+        Notificar("Organizador", "Evento aprobado",
+            $"{evento.Nombre} fue aprobado y ya está publicado en el catálogo. El administrador preparará el acta de entrega del espacio.",
+            "bi-check-circle", evento.IdEvento, Rutas.EventoVer(evento.IdEvento));
+    }
+    // =================================================================
+    // GESTIÓN DE NOTIFICACIONES (RF-12)
+    // Inserta una nueva notificación al inicio de la lista de notificaciones.
+    // =================================================================
+    public static void Notificar(string destino, string asunto, string mensaje, string icono, string idEvento, string enlace)
+    {
+        var nuevoId = Notificaciones.Count == 0 ? 1 : Notificaciones.Max(n => n.IdNotificacion) + 1;
+        Notificaciones.Insert(0, new NotificacionVM
+        {
+            IdNotificacion = nuevoId,
+            Destino = destino,
+            Asunto = asunto,
+            Mensaje = mensaje,
+            Icono = icono,
+            IdEvento = idEvento,
+            Enlace = enlace,
+            FechaEnvio = DateTime.Now,
+            Estado = "ENVIADA"
+        });
+    }
     // =================================================================
     // CONFLICTOS DE OCUPACIÓN Y REGLA DE LAS 48 HORAS (RF-04 y RF-09)
     // =================================================================

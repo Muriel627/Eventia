@@ -1,6 +1,14 @@
 @page "/direcciones/registrar"
 @page "/direcciones/nueva"
 @page "/direcciones/editar/{Id:int}"
+@inject SesionUsuario Sesion
+@inject BitacoraAuditoria Bitacora
+
+@* =====================================================================
+   REGISTRAR / EDITAR DIRECCIÓN (RF-02)
+   Corrección: antes los campos usaban value="..." sin @bind y Guardar
+   solo mostraba un mensaje. Ahora se edita una copia y se guarda de verdad.
+   ===================================================================== *@
 
 @if (noExiste)
 {
@@ -8,37 +16,48 @@
 }
 else
 {
-    <PageTitle>@(Id.HasValue ? "Editar dirección" : "Registrar dirección") - Eventia</PageTitle>
+    <PageTitle>@(EsEdicion ? "Editar dirección" : "Registrar dirección") - Eventia</PageTitle>
 
-    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Dirección" : "Registrar Dirección")" Subtitle="Datos generales de la dirección universitaria." />
+    <PageHeader Eyebrow="Administración" Title="@(EsEdicion ? "Editar Dirección" : "Registrar Dirección")" Subtitle="Datos generales de la dirección universitaria." />
 
     <div class="card shadow-sm" style="max-width:900px">
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-8">
-                    <label for="nombre" class="form-label">Nombre</label>
-                    <input id="nombre" class="form-control" value="@(direccion?.Nombre)" maxlength="100" placeholder="Ej. Dirección de Infraestructura" />
+                    <label for="nombre" class="form-label">Nombre <span class="text-danger">*</span></label>
+                    <input id="nombre" class="form-control" @bind="form.Nombre" maxlength="100" placeholder="Ej. Dirección de Infraestructura" />
                 </div>
                 <div class="col-md-4">
                     <label for="estado" class="form-label">Estado</label>
-                    <select id="estado" class="form-select">
+                    <select id="estado" class="form-select" @bind="form.Estado">
                         @foreach (var s in DatosOrganizacion.Estados)
                         {
-                            <option value="@s" selected="@((direccion?.Estado ?? "ACTIVO") == s)">@DatosDemo.Etiqueta(s)</option>
+                            <option value="@s">@DatosDemo.Etiqueta(s)</option>
                         }
                     </select>
                 </div>
             </div>
 
+            @if (EsEdicion)
+            {
+                <p class="small text-muted mt-3 mb-0">
+                    <i class="bi bi-building me-1"></i>Esta dirección agrupa <strong>@DatosOrganizacion.CantidadOficinas(form.IdDireccion)</strong> oficina(s).
+                </p>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(error))
+            {
+                <div class="alert alert-warning mt-3 mb-0 py-2 small"><i class="bi bi-exclamation-triangle me-1"></i>@error</div>
+            }
+
             <div class="d-flex gap-2 mt-4">
-                <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar")</button>
+                <button type="button" class="btn btn-primary" @onclick="Guardar">@(EsEdicion ? "Guardar cambios" : "Registrar")</button>
                 <a href="@Rutas.DireccionesListar" class="btn btn-outline-secondary">Regresar</a>
             </div>
 
-            @* Mensaje como en RegistrarCliente de clase (solo visual, no se guarda). *@
             @if (!string.IsNullOrWhiteSpace(mensaje))
             {
-                <div class="alert alert-success mt-3 mb-0" role="status">@mensaje</div>
+                <div class="alert alert-success mt-3 mb-0" role="status"><i class="bi bi-check-circle me-1"></i>@mensaje</div>
             }
         </div>
     </div>
@@ -46,17 +65,68 @@ else
 
 @code {
     [Parameter] public int? Id { get; set; }
-    private DireccionVM? direccion;
+
+    private DireccionVM form = new();
+    private DireccionVM? original;
     private bool noExiste;
     private string mensaje = "";
+    private string error = "";
+
+    private bool EsEdicion => original is not null;
 
     protected override void OnParametersSet()
     {
-        direccion = Id.HasValue ? DatosOrganizacion.BuscarDireccion(Id) : null;
-        noExiste = Id.HasValue && direccion is null;
-        mensaje = "";
+        mensaje = error = "";
+        original = Id.HasValue ? DatosOrganizacion.BuscarDireccion(Id) : null;
+        noExiste = Id.HasValue && original is null;
+
+        form = original is null
+            ? new DireccionVM { Estado = "ACTIVO" }
+            : new DireccionVM { IdDireccion = original.IdDireccion, Nombre = original.Nombre, Estado = original.Estado };
     }
 
-    private void Guardar() =>
-        mensaje = Id.HasValue ? "La dirección se actualizó correctamente." : "La dirección se registró correctamente.";
+    private void Guardar()
+    {
+        mensaje = error = "";
+
+        if (string.IsNullOrWhiteSpace(form.Nombre))
+        {
+            error = "El nombre de la dirección es obligatorio.";
+            return;
+        }
+
+        var repetida = DatosOrganizacion.Direcciones.Any(d => d.IdDireccion != form.IdDireccion
+            && string.Equals(d.Nombre.Trim(), form.Nombre.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (repetida)
+        {
+            error = "Ya existe una dirección con ese nombre.";
+            return;
+        }
+
+        // No se puede inactivar una dirección que todavía tiene oficinas activas.
+        if (form.Estado == "INACTIVO" && DatosOrganizacion.Oficinas.Any(o => o.IdDireccion == form.IdDireccion && o.Estado == "ACTIVO"))
+        {
+            error = "No se puede inactivar: la dirección todavía tiene oficinas activas. Da de baja sus oficinas primero.";
+            return;
+        }
+
+        form.Nombre = form.Nombre.Trim();
+
+        if (original is null)
+        {
+            form.IdDireccion = DatosOrganizacion.Direcciones.Count == 0 ? 1 : DatosOrganizacion.Direcciones.Max(d => d.IdDireccion) + 1;
+            DatosOrganizacion.Direcciones.Add(form);
+            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "DIRECCION_REGISTRADA", form.IdDireccion.ToString(), "", form.Estado, form.Nombre);
+            mensaje = $"La dirección {form.Nombre} se registró correctamente.";
+            original = form;
+            form = new DireccionVM { IdDireccion = original.IdDireccion, Nombre = original.Nombre, Estado = original.Estado };
+            return;
+        }
+
+        var anterior = original.Estado;
+        original.Nombre = form.Nombre;
+        original.Estado = form.Estado;
+        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "DIRECCION_MODIFICADA", original.IdDireccion.ToString(), anterior, original.Estado, original.Nombre);
+        mensaje = "La dirección se actualizó correctamente.";
+    }
 }

@@ -123,8 +123,15 @@ else
                         }
                         else
                         {
-                            <label for="observaciones" class="form-label">Observaciones (opcional)</label>
-                            <textarea id="observaciones" class="form-control mb-3" rows="3"></textarea>
+                                                        <label for="observaciones" class="form-label">Observaciones (opcional)</label>
+                            <textarea id="observaciones" class="form-control mb-3" rows="3" @bind="observacion"
+                                      placeholder="Se registran junto con la aprobación."></textarea>
+                            @if (!EsPasoAutoridad)
+                            {
+                                <div class="alert alert-info small py-2 mb-0">
+                                    <i class="bi bi-info-circle me-1"></i>Al aprobar irás directamente a crear el <strong>Acta de Entrega</strong> del espacio.
+                                </div>
+                            }
                         }
                         <div class="d-flex gap-2 mt-3">
                             <button type="button" class="btn btn-primary" @onclick="Confirmar">Registrar decisión</button>
@@ -145,6 +152,19 @@ else
                         @if (solicitud.Estado == "RECHAZADO" && !string.IsNullOrEmpty(solicitud.MotivoRechazo))
                         {
                             <div class="alert alert-danger small"><strong>Motivo:</strong> @solicitud.MotivoRechazo</div>
+                        }
+                        @if (solicitud.Estado == "APROBADO" && !string.IsNullOrEmpty(solicitud.Observacion))
+                        {
+                            <div class="alert alert-light border small"><strong>Observaciones:</strong> @solicitud.Observacion</div>
+                        }
+                        @if (solicitud.Estado == "APROBADO" && !EsPasoAutoridad && Sesion.Es("Administrador"))
+                        {
+                            @if (DatosDemo.BuscarActaRecepcionPorEvento(solicitud.IdEvento) is null)
+                            {
+                                <a href="@Rutas.ActaRecepcionRegistrar(solicitud.IdEvento)" class="btn btn-primary w-100 mb-2">
+                                    <i class="bi bi-file-earmark-plus me-1"></i>Crear Acta de Entrega
+                                </a>
+                            }
                         }
                         <p class="small text-muted">Esta solicitud ya fue evaluada y no admite cambios.</p>
                         <a href="@Bandeja" class="btn btn-outline-secondary">Regresar</a>
@@ -191,7 +211,7 @@ else
 
     <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Confirmar decisión"
                        TextoCancelar="No" TextoConfirmar="@(rechazar ? "Sí, rechazar" : "Sí, aprobar")" ClaseConfirmar="@(rechazar ? "btn-danger" : "btn-success")"
-                       OnConfirmar="IrBandeja">
+                       OnConfirmar="RegistrarDecision">
         ¿Desea <strong>@(rechazar ? "rechazar" : "aprobar")</strong> la solicitud de <strong>@evento.Nombre</strong>?
         Se notificará al organizador por correo.
     </ModalConfirmacion>

@@ -4,6 +4,7 @@
 
 <PageHeader Eyebrow="Administración" Title="Gestionar Espacios" Subtitle="Aulas, laboratorios, auditorios y áreas verdes del campus.">
     <Actions>
+                <a href="@Rutas.ArticulosListar" class="btn btn-outline-primary"><i class="bi bi-box-seam me-1"></i>Catálogo de artículos</a>
         <a href="@Rutas.EspacioRegistrar" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Registrar espacio</a>
     </Actions>
 </PageHeader>
@@ -42,7 +43,12 @@
         </div>
     </div>
 </div>
-
+@if (!string.IsNullOrWhiteSpace(aviso))
+{
+    <div class="alert @(avisoEsError ? "alert-warning" : "alert-success") py-2" role="status">
+        <i class="bi @(avisoEsError ? "bi-exclamation-triangle" : "bi-check-circle") me-1"></i>@aviso
+    </div>
+}
 <p role="status"><strong>Resultados: @lista.Count</strong></p>
 
 @if (lista.Count == 0)
@@ -90,7 +96,7 @@ else
 }
 
 <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Dar de baja" Icono="bi-exclamation-triangle text-danger"
-                   TextoCancelar="No" TextoConfirmar="Sí, dar de baja" ClaseConfirmar="btn-danger">
+                   TextoCancelar="No" TextoConfirmar="Sí, dar de baja" ClaseConfirmar="btn-danger"> OnConfirmar="ConfirmarBaja"
     ¿Desea dar de baja <strong>@seleccionado?.Nombre</strong>? El espacio pasará al estado <EstadoBadge Estado="DE_BAJA" /> y ya no podrá reservarse.
 </ModalConfirmacion>
 
@@ -115,9 +121,52 @@ else
         lista = DatosDemo.Espacios.ToList();
     }
 
+        [Inject] private SesionUsuario Sesion { get; set; } = default!;
+    [Inject] private BitacoraAuditoria Bitacora { get; set; } = default!;
+
+    private string aviso = "";
+    private bool avisoEsError;
+
     private void AbrirEliminar(EspacioVM e)
     {
+        aviso = "";
+        if (e.Estado == "DE_BAJA")
+        {
+            aviso = $"{e.Nombre} ya está dado de baja.";
+            avisoEsError = true;
+            return;
+        }
         seleccionado = e;
         mostrarModal = true;
+    }
+
+    // Antes el modal no tenía OnConfirmar: se cerraba y no pasaba nada.
+    // Baja lógica: el espacio deja de reservarse pero conserva su historial.
+    private void ConfirmarBaja()
+    {
+        if (seleccionado is null) return;
+
+        // No se puede dar de baja un espacio con eventos vigentes por venir.
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        var vigentes = DatosDemo.Eventos.Count(ev => ev.Espacio == seleccionado.Nombre
+                                                     && ev.Fecha >= hoy
+                                                     && (ev.Estado is "APROBADO" or "REPROGRAMADO" or "PENDIENTE"));
+        if (vigentes > 0)
+        {
+            aviso = $"No se puede dar de baja {seleccionado.Nombre}: tiene {vigentes} evento(s) programado(s). " +
+                    "Cancélalos o reprográmalos en otro espacio primero.";
+            avisoEsError = true;
+            return;
+        }
+
+        var anterior = seleccionado.Estado;
+        seleccionado.Estado = "DE_BAJA";
+        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ESPACIO_DADO_DE_BAJA", seleccionado.IdEspacio.ToString(),
+                           anterior, "DE_BAJA", seleccionado.Nombre);
+
+        aviso = $"{seleccionado.Nombre} se dio de baja y ya no podrá reservarse.";
+        avisoEsError = false;
+        seleccionado = null;
+        Buscar();
     }
 }

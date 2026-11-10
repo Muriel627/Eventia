@@ -88,6 +88,7 @@ public class SolicitudVM
     public DateTime? FechaRespuesta { get; set; }       // cuándo se aprobó o rechazó
     public string Responsable { get; set; } = "";      // quién decidió
     public string MotivoRechazo { get; set; } = "";
+    public string Observacion { get; set; } = "";      // comentario opcional al aprobar
 }
 
 public class NotificacionVM
