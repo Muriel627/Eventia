@@ -7,6 +7,8 @@
 --   4. Cuentas de prueba alineadas con el frontend
 -- =====================================================================
 USE eventia;
+-- Las tildes (Círculo, Ramírez...) se guardan bien aunque el cliente use otra codificación.
+SET NAMES utf8mb4;
 
 -- ---------------------------------------------------------------------
 -- 1. Cambios de tablas
@@ -46,13 +48,13 @@ SELECT a.idAsistente,
        (au.idAsistente  IS NOT NULL)                       AS esAutoridad,
        (org.idAsistente IS NOT NULL)                       AS esOrganizador,
        u.fechaUltimoAcceso
-FROM ASISTENTE a
-         JOIN CATEGORIA_USUARIO c ON c.idCategoriaUsuario = a.idCategoriaUsuario
-         LEFT JOIN ADMINISTRADOR ad ON ad.idAsistente = a.idAsistente
-         LEFT JOIN OFICINA o        ON o.idOficina    = ad.idOficina
-         LEFT JOIN AUTORIDAD au     ON au.idAsistente = a.idAsistente
-         LEFT JOIN ORGANIZADOR org  ON org.idAsistente = a.idAsistente
-         LEFT JOIN USUARIO u        ON u.idAsistente  = a.idAsistente;
+  FROM ASISTENTE a
+  JOIN CATEGORIA_USUARIO c ON c.idCategoriaUsuario = a.idCategoriaUsuario
+  LEFT JOIN ADMINISTRADOR ad ON ad.idAsistente = a.idAsistente
+  LEFT JOIN OFICINA o        ON o.idOficina    = ad.idOficina
+  LEFT JOIN AUTORIDAD au     ON au.idAsistente = a.idAsistente
+  LEFT JOIN ORGANIZADOR org  ON org.idAsistente = a.idAsistente
+  LEFT JOIN USUARIO u        ON u.idAsistente  = a.idAsistente;
 
 -- ---------------------------------------------------------------------
 -- 3. Procedimientos
@@ -71,36 +73,36 @@ CREATE PROCEDURE sp_obtener_cuenta_por_identificador(
     IN p_identificador VARCHAR(100)
 )
 BEGIN
-SELECT *
-FROM vw_cuenta
-WHERE codigoPUCP = p_identificador
-   OR LOWER(correoElectronico) = LOWER(p_identificador)
-    LIMIT 1;
+    SELECT *
+      FROM vw_cuenta
+     WHERE codigoPUCP = p_identificador
+        OR LOWER(correoElectronico) = LOWER(p_identificador)
+     LIMIT 1;
 END$$
 
 CREATE PROCEDURE sp_obtener_cuenta_por_id(
     IN p_idAsistente INT UNSIGNED
 )
 BEGIN
-SELECT * FROM vw_cuenta WHERE idAsistente = p_idAsistente;
+    SELECT * FROM vw_cuenta WHERE idAsistente = p_idAsistente;
 END$$
 
 CREATE PROCEDURE sp_listar_cuentas()
 BEGIN
-SELECT * FROM vw_cuenta ORDER BY apellidoPaterno, nombres;
+    SELECT * FROM vw_cuenta ORDER BY apellidoPaterno, nombres;
 END$$
 
 -- Personas que pueden quedar a cargo de una oficina nueva: activas, que no
 -- sean organizaciones ni estudiantes y que todavia no administren otra.
 CREATE PROCEDURE sp_listar_candidatos_administrador()
 BEGIN
-SELECT *
-FROM vw_cuenta
-WHERE idOficina IS NULL
-  AND esActivo   = 'ACTIVO'
-  AND tipoCuenta = 'PERSONA'
-  AND categoria <> 'ESTUDIANTE'
-ORDER BY apellidoPaterno, nombres;
+    SELECT *
+      FROM vw_cuenta
+     WHERE idOficina IS NULL
+       AND esActivo   = 'ACTIVO'
+       AND tipoCuenta = 'PERSONA'
+       AND categoria <> 'ESTUDIANTE'
+     ORDER BY apellidoPaterno, nombres;
 END$$
 
 -- Crea las filas de rol que exige la categoria. Solo AGREGA: nunca borra
@@ -113,20 +115,20 @@ BEGIN
     DECLARE v_categoria VARCHAR(40);
     DECLARE v_puedeReservar BOOLEAN;
 
-SELECT c.nombre, c.puedeReservar
-INTO v_categoria, v_puedeReservar
-FROM ASISTENTE a
-         JOIN CATEGORIA_USUARIO c ON c.idCategoriaUsuario = a.idCategoriaUsuario
-WHERE a.idAsistente = p_idAsistente;
+    SELECT c.nombre, c.puedeReservar
+      INTO v_categoria, v_puedeReservar
+      FROM ASISTENTE a
+      JOIN CATEGORIA_USUARIO c ON c.idCategoriaUsuario = a.idCategoriaUsuario
+     WHERE a.idAsistente = p_idAsistente;
 
-IF v_categoria IN ('ALTAS_AUTORIDADES', 'AUTORIDADES_UNIDAD_ACADEMICA') THEN
+    IF v_categoria IN ('ALTAS_AUTORIDADES', 'AUTORIDADES_UNIDAD_ACADEMICA') THEN
         INSERT IGNORE INTO AUTORIDAD (idAsistente) VALUES (p_idAsistente);
-END IF;
+    END IF;
 
     IF v_puedeReservar THEN
         INSERT IGNORE INTO ORGANIZADOR (idAsistente, cargo, telefonoContacto, descripcion, tieneOportunidad)
         VALUES (p_idAsistente, 'Organizador', NULL, NULL, TRUE);
-END IF;
+    END IF;
 END$$
 
 -- Ultimo acceso: la fila de USUARIO se crea en el primer ingreso (RF-01).
@@ -134,8 +136,8 @@ CREATE PROCEDURE sp_registrar_acceso(
     IN p_idAsistente INT UNSIGNED
 )
 BEGIN
-INSERT INTO USUARIO (idAsistente, fechaUltimoAcceso)
-VALUES (p_idAsistente, NOW())
+    INSERT INTO USUARIO (idAsistente, fechaUltimoAcceso)
+    VALUES (p_idAsistente, NOW())
     ON DUPLICATE KEY UPDATE fechaUltimoAcceso = NOW();
 END$$
 
@@ -148,16 +150,16 @@ DELIMITER ;
 
 -- 4.1 Las dos administradoras ya existentes toman el codigo y correo del frontend.
 UPDATE ASISTENTE
-SET codigoPUCP = '19980077', nombres = 'Rosa Elena', apellidoPaterno = 'Quispe', apellidoMaterno = 'Valdivia',
-    correoElectronico = 'r.quispe@pucp.edu.pe', femenino = TRUE,
-    idCategoriaUsuario = (SELECT idCategoriaUsuario FROM CATEGORIA_USUARIO WHERE nombre = 'ALTAS_AUTORIDADES')
-WHERE idAsistente = 1;
+   SET codigoPUCP = '19980077', nombres = 'Rosa Elena', apellidoPaterno = 'Quispe', apellidoMaterno = 'Valdivia',
+       correoElectronico = 'r.quispe@pucp.edu.pe', femenino = TRUE,
+       idCategoriaUsuario = (SELECT idCategoriaUsuario FROM CATEGORIA_USUARIO WHERE nombre = 'ALTAS_AUTORIDADES')
+ WHERE idAsistente = 1;
 
 UPDATE ASISTENTE
-SET codigoPUCP = '20050123', nombres = 'Jorge Luis', apellidoPaterno = 'Paredes', apellidoMaterno = 'Salas',
-    correoElectronico = 'jparedes@pucp.edu.pe',
-    idCategoriaUsuario = (SELECT idCategoriaUsuario FROM CATEGORIA_USUARIO WHERE nombre = 'CARGOS_ADMINISTRATIVOS')
-WHERE idAsistente = 2;
+   SET codigoPUCP = '20050123', nombres = 'Jorge Luis', apellidoPaterno = 'Paredes', apellidoMaterno = 'Salas',
+       correoElectronico = 'jparedes@pucp.edu.pe',
+       idCategoriaUsuario = (SELECT idCategoriaUsuario FROM CATEGORIA_USUARIO WHERE nombre = 'CARGOS_ADMINISTRATIVOS')
+ WHERE idAsistente = 2;
 
 -- 4.2 Cuentas que faltaban (ids 9 a 12).
 INSERT IGNORE INTO ASISTENTE (idAsistente, documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno,

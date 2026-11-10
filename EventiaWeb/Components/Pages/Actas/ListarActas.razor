@@ -3,6 +3,7 @@
 @page "/organizador/mis-actas"
 @inject SesionUsuario Sesion
 @inject NavigationManager Nav
+@inject IActaService ActaService
 
 @if (!Sesion.Es("Administrador", "Organizador", "Autoridad"))
 {
@@ -16,11 +17,11 @@ else
             Title="@(Sesion.Es("Organizador") ? "Actas de Mis Eventos" : "Actas de Entrega y Devolución")" 
             Subtitle="Constatación física del estado del espacio antes del evento (recepción) y devolución al finalizar (salida).">
     <Actions>
-            @* El acta de entrada la genera y firma el Administrador del espacio.
+        @* El acta de entrada la genera y firma el Administrador del espacio.
            El Organizador no crea actas: las recibe, las revisa y las firma. *@
-            @if (Sesion.Es("Administrador"))
-            {
-                <div class="dropdown d-inline-block">
+        @if (Sesion.Es("Administrador"))
+        {
+            <div class="dropdown d-inline-block">
                 <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bi bi-plus-lg me-1"></i> Nueva Acta de Entrada
                 </button>
@@ -48,58 +49,59 @@ else
     </Actions>
 </PageHeader>
 
-    @* ========================================================================= *@
-    @* ACTAS PENDIENTES DE LA FIRMA DEL ORGANIZADOR                             *@
-    @* ========================================================================= *@
-    @if (Sesion.Es("Organizador", "Autoridad"))
+@* ========================================================================= *@
+@* ACTAS PENDIENTES DE LA FIRMA DEL ORGANIZADOR                             *@
+@* ========================================================================= *@
+@if (Sesion.Es("Organizador", "Autoridad"))
+{
+    @if (PendientesRecepcion.Count + PendientesSalida.Count > 0)
     {
-        @if (PendientesRecepcion.Count + PendientesSalida.Count > 0)
-        {
-            <div class="card border-warning shadow-sm mb-4">
-                <div class="card-header bg-warning-subtle d-flex align-items-center gap-2">
-                    <i class="bi bi-pen-fill text-warning"></i>
-                    <strong>Actas pendientes de tu firma (@(PendientesRecepcion.Count + PendientesSalida.Count))</strong>
-                </div>
-                <div class="card-body">
-                    <p class="small text-muted mb-3">
-                        El administrador del espacio ya generó y firmó estas actas. Revisa el estado del espacio y el
-                        conteo del inventario y, si estás conforme, fírmalas digitalmente.
-                    </p>
-                    <div class="list-group">
-                        @foreach (var r in PendientesRecepcion)
-                        {
-                            <a href="@Rutas.ActaVer(r.IdActa)" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                                <div>
-                                    <span class="badge bg-primary me-2">Entrada</span>
-                                    <span class="fw-semibold">@r.Evento</span>
-                                    <div class="small text-muted">@r.Espacio · firmada por el administrador el @r.FirmaAdministrador!.FechaHora.ToString("dd/MM/yyyy HH:mm")</div>
-                                </div>
-                                <span class="btn btn-sm btn-warning"><i class="bi bi-pen me-1"></i>Revisar y firmar</span>
-                            </a>
-                        }
-                        @foreach (var a in PendientesSalida)
-                        {
-                            <a href="@Rutas.ActaVer(a.IdActa)" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                                <div>
-                                    <span class="badge bg-success me-2">Salida</span>
-                                    <span class="fw-semibold">@a.Evento</span>
-                                    <div class="small text-muted">@a.Espacio · firmada por el administrador el @a.FirmaAdministrador!.FechaHora.ToString("dd/MM/yyyy HH:mm")</div>
-                                </div>
-                                <span class="btn btn-sm btn-warning"><i class="bi bi-pen me-1"></i>Revisar y firmar</span>
-                            </a>
-                        }
-                    </div>
+        <div class="card border-warning shadow-sm mb-4">
+            <div class="card-header bg-warning-subtle d-flex align-items-center gap-2">
+                <i class="bi bi-pen-fill text-warning"></i>
+                <strong>Actas pendientes de tu firma (@(PendientesRecepcion.Count + PendientesSalida.Count))</strong>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">
+                    El administrador del espacio ya generó y firmó estas actas. Revisa el estado del espacio y el
+                    conteo del inventario y, si estás conforme, fírmalas digitalmente.
+                </p>
+                <div class="list-group">
+                    @foreach (var r in PendientesRecepcion)
+                    {
+                        <a href="@Rutas.ActaVer(r.IdActa)" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="badge bg-primary me-2">Entrada</span>
+                                <span class="fw-semibold">@r.Evento</span>
+                                <div class="small text-muted">@r.Espacio · firmada por el administrador el @r.FirmaAdministrador!.FechaHora.ToString("dd/MM/yyyy HH:mm")</div>
+                            </div>
+                            <span class="btn btn-sm btn-warning"><i class="bi bi-pen me-1"></i>Revisar y firmar</span>
+                        </a>
+                    }
+                    @foreach (var a in PendientesSalida)
+                    {
+                        <a href="@Rutas.ActaVer(a.IdActa)" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="badge bg-success me-2">Salida</span>
+                                <span class="fw-semibold">@a.Evento</span>
+                                <div class="small text-muted">@a.Espacio · firmada por el administrador el @a.FirmaAdministrador!.FechaHora.ToString("dd/MM/yyyy HH:mm")</div>
+                            </div>
+                            <span class="btn btn-sm btn-warning"><i class="bi bi-pen me-1"></i>Revisar y firmar</span>
+                        </a>
+                    }
                 </div>
             </div>
-        }
-        else
-        {
-            <div class="alert alert-success small mb-4" role="status">
-                <i class="bi bi-check2-all me-1"></i>No tienes actas pendientes de firma. Cuando el administrador del espacio
-                genere el acta de entrada o de salida de uno de tus eventos, aparecerá aquí para que la revises y la firmes.
-            </div>
-        }
+        </div>
     }
+    else
+    {
+        <div class="alert alert-success small mb-4" role="status">
+            <i class="bi bi-check2-all me-1"></i>No tienes actas pendientes de firma. Cuando el administrador del espacio
+            genere el acta de entrada o de salida de uno de tus eventos, aparecerá aquí para que la revises y la firmes.
+        </div>
+    }
+}
+
 @* Métricas rápidas *@
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
@@ -154,7 +156,16 @@ else
     </div>
 </div>
 
-@if (TotalResultados == 0)
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-x-octagon me-1"></i>@error</div>
+}
+
+@if (cargando)
+{
+    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando actas...</div>
+}
+else if (TotalResultados == 0)
 {
     <div class="alert alert-info py-4 text-center" role="status">
         <i class="bi bi-clipboard-x fs-3 d-block mb-2"></i>
@@ -190,7 +201,7 @@ else
                     <tbody>
                         @foreach (var r in ListaRecepcionesFiltradas)
                         {
-                            var tieneSalida = DatosDemo.BuscarActaSalidaPorEvento(r.IdEvento) != null;
+                            var tieneSalida = salidas.Any(x => x.IdEvento == r.IdEvento);
                             <tr>
                                 <td><span class="badge bg-light text-dark border font-monospace">@r.IdActa</span></td>
                                 <td>
@@ -215,35 +226,35 @@ else
                                     }
                                     else
                                     {
-                                            <span class="badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-exclamation-circle me-1"></i>Observado</span>
-                                        }
-                                    </td>
-                                    <td>@EstadoFirmaBadge(r.EstadoFirma)</td>
+                                        <span class="badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-exclamation-circle me-1"></i>Observado</span>
+                                    }
+                                </td>
+                                <td>@EstadoFirmaBadge(r.EstadoFirma)</td>
                                 <td class="text-end text-nowrap">
                                     <a href="@Rutas.ActaVer(r.IdActa)" class="btn btn-sm btn-outline-primary me-1" title="Ver Constancia Oficial">
                                         <i class="bi bi-file-earmark-text me-1"></i>Constancia
                                     </a>
-                                        @if (r.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(r.Organizador))
+                                    @if (r.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(r.Organizador))
+                                    {
+                                        <a href="@Rutas.ActaVer(r.IdActa)" class="btn btn-sm btn-warning">
+                                            <i class="bi bi-pen me-1"></i>Firmar
+                                        </a>
+                                    }
+                                    @if (Sesion.Es("Administrador") && !tieneSalida)
+                                    {
+                                        @if (r.FirmadaPorOrganizador)
                                         {
-                                            <a href="@Rutas.ActaVer(r.IdActa)" class="btn btn-sm btn-warning">
-                                                <i class="bi bi-pen me-1"></i>Firmar
+                                            <a href="@Rutas.ActaSalidaRegistrar(r.IdEvento)" class="btn btn-sm btn-warning" title="Registrar devolución al finalizar">
+                                                <i class="bi bi-box-arrow-right me-1"></i>Registrar Salida
                                             </a>
                                         }
-                                        @if (Sesion.Es("Administrador") && !tieneSalida)
+                                        else
                                         {
-                                            @if (r.FirmadaPorOrganizador)
-                                            {
-                                                <a href="@Rutas.ActaSalidaRegistrar(r.IdEvento)" class="btn btn-sm btn-warning" title="Registrar devolución al finalizar">
-                                                    <i class="bi bi-box-arrow-right me-1"></i>Registrar Salida
-                                                </a>
-                                            }
-                                            else
-                                            {
-                                                <button type="button" class="btn btn-sm btn-light" disabled title="El organizador aún no firma el acta de entrada">
-                                                    <i class="bi bi-hourglass-split me-1"></i>Esperando firma
-                                                </button>
-                                            }
+                                            <button type="button" class="btn btn-sm btn-light" disabled title="El organizador aún no firma el acta de entrada">
+                                                <i class="bi bi-hourglass-split me-1"></i>Esperando firma
+                                            </button>
                                         }
+                                    }
                                 </td>
                             </tr>
                         }
@@ -273,9 +284,9 @@ else
                             <th scope="col">Fecha Devolución</th>
                             <th scope="col">¿Daños?</th>
                             <th scope="col">Puntaje</th>
-                                <th scope="col">Visto Bueno</th>
-                                <th scope="col">Firmas</th>
-                                <th scope="col" class="text-end">Acciones</th>
+                            <th scope="col">Visto Bueno</th>
+                            <th scope="col">Firmas</th>
+                            <th scope="col" class="text-end">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -336,18 +347,18 @@ else
                                         </span>
                                     }
                                 </td>
-                                    <td>@EstadoFirmaBadge(s.EstadoFirma)</td>
-                                    <td class="text-end text-nowrap">
-                                        <a href="@Rutas.ActaVer(s.IdActa)" class="btn btn-sm btn-outline-primary" title="Ver Constancia Oficial">
-                                            <i class="bi bi-file-earmark-text me-1"></i>Constancia
+                                <td>@EstadoFirmaBadge(s.EstadoFirma)</td>
+                                <td class="text-end text-nowrap">
+                                    <a href="@Rutas.ActaVer(s.IdActa)" class="btn btn-sm btn-outline-primary" title="Ver Constancia Oficial">
+                                        <i class="bi bi-file-earmark-text me-1"></i>Constancia
+                                    </a>
+                                    @if (s.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(s.Organizador))
+                                    {
+                                        <a href="@Rutas.ActaVer(s.IdActa)" class="btn btn-sm btn-warning ms-1">
+                                            <i class="bi bi-pen me-1"></i>Firmar
                                         </a>
-                                        @if (s.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(s.Organizador))
-                                        {
-                                            <a href="@Rutas.ActaVer(s.IdActa)" class="btn btn-sm btn-warning ms-1">
-                                                <i class="bi bi-pen me-1"></i>Firmar
-                                            </a>
-                                        }
-                                    </td>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>
@@ -362,11 +373,35 @@ else
     private string filtroTipo = "TODAS";
     private string busqueda = "";
 
+    // Datos que llegan de la API REST (/actas).
+    private List<ActaRecepcionVM> recepciones = new();
+    private List<ActaSalidaVM> salidas = new();
+    private List<EventoParaActaVM> eventos = new();
+    private bool cargando = true;
+    private string error = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            (recepciones, salidas) = await ActaService.Listar();
+            if (Sesion.Es("Administrador")) eventos = await ActaService.EventosParaActa();
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
     private List<ActaRecepcionVM> PendientesRecepcion =>
-        DatosDemo.RecepcionesPendientesDeFirma(Sesion.ActuaComoOrganizador);
+        recepciones.Where(a => a.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(a.Organizador)).ToList();
 
     private List<ActaSalidaVM> PendientesSalida =>
-        DatosDemo.SalidasPendientesDeFirma(Sesion.ActuaComoOrganizador);
+        salidas.Where(a => a.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(a.Organizador)).ToList();
 
     // Estado de las dos firmas digitales del acta.
     private static RenderFragment EstadoFirmaBadge(string estado) => __builder =>
@@ -385,17 +420,18 @@ else
         }
     };
 
-    private List<EventoVM> EventosAprobadosSinRecepcion => DatosDemo.Eventos
-        .Where(e => (e.Estado is "APROBADO" or "REPROGRAMADO") && 
-                    (!Sesion.Es("Organizador") || e.Organizador == Sesion.Organizacion || e.Organizador.Contains(Sesion.PrimerNombre, StringComparison.OrdinalIgnoreCase)) &&
-                    DatosDemo.BuscarActaRecepcionPorEvento(e.IdEvento) == null)
+    // Solo los eventos de los espacios que administra la oficina de este administrador.
+    private List<EventoVM> EventosAprobadosSinRecepcion => eventos
+        .Where(e => !e.TieneRecepcion)
+        .Where(e => string.IsNullOrEmpty(Sesion.Cuenta.Oficina) || e.Oficina == Sesion.Cuenta.Oficina)
+        .Select(e => e.Evento)
         .ToList();
 
     private List<ActaRecepcionVM> ListaRecepcionesFiltradas
     {
         get
         {
-            var query = DatosDemo.ActasRecepcion.AsEnumerable();
+            var query = recepciones.AsEnumerable();
             if (Sesion.Es("Organizador"))
             {
                 query = query.Where(a => a.Organizador == Sesion.Organizacion || a.Organizador.Contains(Sesion.PrimerNombre, StringComparison.OrdinalIgnoreCase));
@@ -416,7 +452,7 @@ else
     {
         get
         {
-            var query = DatosDemo.ActasSalida.AsEnumerable();
+            var query = salidas.AsEnumerable();
             if (Sesion.Es("Organizador"))
             {
                 query = query.Where(a => a.Organizador == Sesion.Organizacion || a.Organizador.Contains(Sesion.PrimerNombre, StringComparison.OrdinalIgnoreCase));
