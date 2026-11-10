@@ -18,6 +18,14 @@ builder.Services.AddServiciosAprobaciones();
 // Cliente HTTP para servicios en la nube
 builder.Services.AddHttpClient();
 
+// Servicios REST por integrante: cada uno registra los suyos en Services/Registro/
+builder.Services.AddServiciosAcceso();        // I1
+builder.Services.AddServiciosEspacios();      // I2
+builder.Services.AddServiciosSolicitudes();   // I3
+builder.Services.AddServiciosAprobaciones();  // I4
+builder.Services.AddServiciosActas();         // I5
+builder.Services.AddServiciosCatalogo();      // I6
+
 // Servicio del LLM Google Gemini (seguro, sin claves en el código)
 builder.Services.AddSingleton<EventiaWeb.Services.GeminiEventosService>();
 
@@ -26,6 +34,9 @@ builder.Services.AddSingleton<EventiaWeb.Services.BuscadorInteligenteEventos>();
 
 // Asistente IA de apoyo para las Actas de Recepción y Salida (RF-11)
 builder.Services.AddSingleton<EventiaWeb.Services.AsistenteIaActasService>();
+
+// I6 - Catálogo, inscripciones, encuestas e IA (RF-06, RF-07, RF-13)
+builder.Services.AddServiciosCatalogo();
 
 var app = builder.Build();
 

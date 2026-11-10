@@ -1,45 +1,221 @@
 @page "/notificaciones/listar"
+@implements IDisposable
 @inject SesionUsuario Sesion
+@inject NavigationManager Nav
+@inject INotificacionService Notificaciones
+
+@* =====================================================================
+   HISTORIAL COMPLETO DE NOTIFICACIONES (RF-10)
+   La campana del encabezado solo muestra las últimas; aquí está el
+   historial completo, con filtros, marcar como leídas y eliminar.
+   El estado (Enviada / Leída) ya no se muestra como etiqueta: es
+   redundante, porque las no leídas se distinguen por su fondo y su punto.
+   Conectado a la API REST (/notificaciones): cada usuario ve solo las suyas.
+   ===================================================================== *@
 
 <PageTitle>Notificaciones - Eventia</PageTitle>
 
 <PageHeader Eyebrow="Avisos" Title="Notificaciones" Subtitle="Aprobaciones, cancelaciones, reprogramaciones y recordatorios.">
     <Actions>
-        <button type="button" class="btn btn-outline-primary"><i class="bi bi-check2-all me-1"></i>Marcar todas como leídas</button>
+        <button type="button" class="btn btn-outline-primary" @onclick="MarcarTodas" disabled="@(NoLeidas == 0)">
+            <i class="bi bi-check2-all me-1"></i>Marcar todas como leídas
+        </button>
     </Actions>
 </PageHeader>
 
-<p role="status"><strong>Resultados: @Mias.Count</strong></p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="btn-group" role="group" aria-label="Filtrar notificaciones">
+        <button type="button" class="btn btn-sm @(filtro == "TODAS" ? "btn-primary" : "btn-outline-secondary")" @onclick='() => filtro = "TODAS"'>
+            Todas (@Mias.Count)
+        </button>
+        <button type="button" class="btn btn-sm @(filtro == "NO_LEIDAS" ? "btn-primary" : "btn-outline-secondary")" @onclick='() => filtro = "NO_LEIDAS"'>
+            No leídas (@NoLeidas)
+        </button>
+        <button type="button" class="btn btn-sm @(filtro == "LEIDAS" ? "btn-primary" : "btn-outline-secondary")" @onclick='() => filtro = "LEIDAS"'>
+            Leídas (@(Mias.Count - NoLeidas))
+        </button>
+    </div>
+    <p role="status" class="mb-0"><strong>Resultados: @Filtradas.Count</strong></p>
+</div>
 
-<div class="list-group">
-    @foreach (var n in Mias)
-    {
-        <div class="list-group-item p-3 @(n.Estado == "LEIDA" ? "" : "notif-nueva")">
-            <div class="d-flex gap-3">
-                <div class="notif-icono"><i class="bi @n.Icono"></i></div>
-                <div class="flex-grow-1">
-                    <div class="d-flex justify-content-between flex-wrap gap-2">
-                        <span class="fw-semibold">@n.Asunto</span>
-                        <span class="small text-muted">@n.FechaEnvio.ToString("dd/MM/yyyy HH:mm")</span>
-                    </div>
-                    <p class="small mb-2 text-secondary">@n.Mensaje</p>
-                    <div class="d-flex gap-2 align-items-center">
-                        <EstadoBadge Estado="@n.Estado" />
-                        @if (!string.IsNullOrEmpty(n.Enlace))
-                        {
-                            <a href="@n.Enlace" class="small fw-semibold">Ver detalle →</a>
-                        }
+@if (!string.IsNullOrWhiteSpace(aviso))
+{
+    <div class="alert alert-success py-2 small" role="status"><i class="bi bi-check-circle me-1"></i>@aviso</div>
+}
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger py-2 small" role="alert"><i class="bi bi-x-octagon me-1"></i>@error</div>
+}
+
+@if (cargando)
+{
+    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando notificaciones...</div>
+}
+else if (Filtradas.Count == 0)
+{
+    <div class="alert alert-info" role="status">
+        @(filtro == "NO_LEIDAS" ? "No tienes notificaciones sin leer." : "No hay notificaciones para mostrar.")
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var n in Filtradas)
+        {
+            var notif = n;
+            var leida = notif.Estado == "LEIDA";
+            <div class="list-group-item p-3 @(leida ? "" : "notif-nueva")">
+                <div class="d-flex gap-3">
+                    <div class="notif-icono"><i class="bi @notif.Icono"></i></div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between flex-wrap gap-2">
+                            <span class="fw-semibold">
+                                @if (!leida)
+                                {
+                                    <span class="punto-no-leida d-inline-block me-1" style="margin-top:0" title="Sin leer"></span>
+                                }
+                                @notif.Asunto
+                            </span>
+                            <span class="small text-muted">@notif.FechaEnvio.ToString("dd/MM/yyyy HH:mm")</span>
+                        </div>
+                        <p class="small mb-2 text-secondary">@notif.Mensaje</p>
+                        <div class="d-flex flex-wrap gap-3 align-items-center">
+                            @if (!string.IsNullOrEmpty(notif.Enlace))
+                            {
+                                <button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none" @onclick="() => VerDetalle(notif)">
+                                    Ver detalle →
+                                </button>
+                            }
+                            @if (!leida)
+                            {
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @onclick="() => MarcarLeida(notif)">
+                                    <i class="bi bi-check2 me-1"></i>Marcar como leída
+                                </button>
+                            }
+                            <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none ms-auto"
+                                    title="Eliminar notificación" @onclick="() => PedirEliminar(notif)">
+                                <i class="bi bi-trash me-1"></i>Eliminar
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-    }
-</div>
+        }
+    </div>
+}
+
+<ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Eliminar notificación" Icono="bi-exclamation-triangle text-danger"
+                   TextoCancelar="No" TextoConfirmar="Sí, eliminar" ClaseConfirmar="btn-danger" OnConfirmar="Eliminar">
+    ¿Deseas eliminar la notificación <strong>@seleccionada?.Asunto</strong>? No podrás recuperarla.
+</ModalConfirmacion>
 
 @code {
-    // Cada rol recibe sus avisos; todos reciben además los de asistente (recordatorios y cambios de eventos).
-    private List<NotificacionVM> Mias => DatosDemo.Notificaciones
-        .Where(n => n.Destino == "Asistente" || n.Destino == Sesion.Rol)
-        .OrderByDescending(n => n.FechaEnvio)
-        .ToList();
+    private string filtro = "TODAS";
+    private string aviso = "";
+    private string error = "";
+    private bool cargando = true;
+    private bool mostrarModal;
+    private NotificacionVM? seleccionada;
+    private List<NotificacionVM> Mias = new();
+
+    private int NoLeidas => Mias.Count(n => n.Estado != "LEIDA");
+
+    private List<NotificacionVM> Filtradas => filtro switch
+    {
+        "NO_LEIDAS" => Mias.Where(n => n.Estado != "LEIDA").ToList(),
+        "LEIDAS" => Mias.Where(n => n.Estado == "LEIDA").ToList(),
+        _ => Mias
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Notificaciones.Cambiaron += AlCambiar;
+        await Cargar();
+    }
+
+    private async Task Cargar()
+    {
+        cargando = Mias.Count == 0;
+        try
+        {
+            Mias = await Notificaciones.Listar(Sesion.Identificador);
+            error = "";
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    // La campana también puede marcar o eliminar: se recarga para mostrar lo mismo.
+    private void AlCambiar() => InvokeAsync(async () => { await Cargar(); StateHasChanged(); });
+    public void Dispose() => Notificaciones.Cambiaron -= AlCambiar;
+
+    private async Task MarcarTodas()
+    {
+        aviso = error = "";
+        try
+        {
+            var cantidad = await Notificaciones.MarcarTodasLeidas(Sesion.Identificador);
+            aviso = $"Se marcaron {cantidad} notificación(es) como leídas.";
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task MarcarLeida(NotificacionVM n)
+    {
+        aviso = error = "";
+        try
+        {
+            await Notificaciones.MarcarLeida(n.IdNotificacion, Sesion.Identificador);
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    // Abrir el detalle también la marca como leída.
+    private async Task VerDetalle(NotificacionVM n)
+    {
+        try
+        {
+            if (n.Estado != "LEIDA") await Notificaciones.MarcarLeida(n.IdNotificacion, Sesion.Identificador);
+        }
+        catch (ServicioException)
+        {
+            // Si no se pudo marcar, igual se abre el detalle.
+        }
+        Nav.NavigateTo(n.Enlace!);
+    }
+
+    private void PedirEliminar(NotificacionVM n)
+    {
+        seleccionada = n;
+        mostrarModal = true;
+    }
+
+    private async Task Eliminar()
+    {
+        if (seleccionada is null) return;
+        aviso = error = "";
+        var asunto = seleccionada.Asunto;
+        try
+        {
+            await Notificaciones.Eliminar(seleccionada.IdNotificacion, Sesion.Identificador);
+            aviso = $"Se eliminó la notificación «{asunto}».";
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+        }
+        seleccionada = null;
+    }
 }

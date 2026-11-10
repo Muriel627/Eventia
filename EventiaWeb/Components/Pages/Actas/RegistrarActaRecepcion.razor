@@ -2,6 +2,7 @@
 @inject SesionUsuario Sesion
 @inject NavigationManager Nav
 @inject AsistenteIaActasService AsistenteIa
+@inject IActaService ActaService
 
 @* El acta de entrada la genera, la llena y la firma el Administrador del
    espacio. El Organizador no la crea: la recibe y la firma desde la
@@ -10,9 +11,15 @@
 {
     <AccesoRestringido Roles="@(new[] { "Administrador" })" />
 }
+else if (cargando)
+{
+    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando evento e inventario...</div>
+}
 else if (evento is null)
 {
-    <NoEncontrado Titulo="Evento no encontrado" Mensaje="@($"No existe un evento con el código {IdEvento}.")" Volver="@Rutas.ActasListar" />
+    <NoEncontrado Titulo="Evento no encontrado"
+                  Mensaje="@(string.IsNullOrEmpty(errorCarga) ? $"El evento {IdEvento} no existe en la base de datos." : errorCarga)"
+                  Volver="@Rutas.ActasListar" />
 }
 else
 {
@@ -29,6 +36,14 @@ else
                 Title="Entrega y Recepción de Espacio Físico" 
                 Subtitle="@($"{evento.Espacio} · Evento: {evento.Nombre} ({evento.IdEvento})")" />
 
+    @if (!string.IsNullOrWhiteSpace(errorGuardar))
+    {
+        <div class="alert alert-danger d-flex align-items-center mb-4" role="alert">
+            <i class="bi bi-x-octagon-fill fs-4 me-3"></i>
+            <div>@errorGuardar</div>
+        </div>
+    }
+
     @if (guardadoExitoso)
     {
         <div class="alert alert-success d-flex align-items-center shadow-sm mb-4" role="alert">
@@ -40,8 +55,7 @@ else
                     @if (modelo.FirmaAdministrador is not null)
                     {
                         <span>(código <span class="font-monospace">@modelo.FirmaAdministrador.CodigoVerificacion</span>)</span>
-                    }
-                    .
+                    }.
                     @if (modelo.FirmadaPorOrganizador)
                     {
                         <span>El organizador ya la firmó: el espacio queda bajo su responsabilidad hasta la devolución.</span>
@@ -307,6 +321,10 @@ else
     private ActaRecepcionVM modelo = new();
     private DateTime fechaHoraInput = DateTime.Now;
     private bool guardadoExitoso;
+    private bool cargando = true;
+    private bool guardando;
+    private string errorCarga = "";
+    private string errorGuardar = "";
 
     // Estado para el Asistente IA
     private string textoContextoIa = "";
@@ -315,61 +333,56 @@ else
     private bool rellenadoConfirmadoRecepcion = false;
     private AsistenteIaActasService.ResultadoRecepcionIa? resultadoRecepcionIa;
 
-    protected override void OnParametersSet()
+    // El evento, su inventario y (si existe) el acta ya registrada llegan de la API.
+    protected override async Task OnParametersSetAsync()
     {
-        evento = DatosDemo.BuscarEvento(IdEvento);
-        if (evento is not null)
+        cargando = true;
+        errorCarga = errorGuardar = "";
+        try
         {
-            // Buscar si ya existe acta de recepción
-            var existente = DatosDemo.BuscarActaRecepcionPorEvento(IdEvento);
-            if (existente is not null)
+            var datos = await ActaService.EventoParaActa(IdEvento);
+            evento = datos?.Evento;
+            if (datos is null || evento is null) return;
+
+            if (datos.TieneRecepcion)
             {
-                modelo = existente;
-                fechaHoraInput = existente.FechaHoraRegistro;
-                guardadoExitoso = true;
-            }
-            else
-            {
-                // Determinar responsables según el rol activo
-                string responsableEntrega = Sesion.Es("Organizador") 
-                    ? "Intendencia / Infraestructura PUCP" 
-                    : $"{Sesion.Nombre} ({Sesion.Rol})";
-
-                string responsableRecepcion = Sesion.Es("Organizador")
-                    ? $"{Sesion.Nombre} ({evento.Organizador})"
-                    : evento.Organizador;
-
-                // Inicializar modelo nuevo
-                modelo = new ActaRecepcionVM
+                // Ya existe: se muestra en modo solo lectura.
+                var (existente, _) = await ActaService.Obtener(datos.IdActaRecepcion!);
+                if (existente is not null)
                 {
-                    IdActa = $"REC-{evento.IdEvento}",
-                    IdEvento = evento.IdEvento,
-                    Evento = evento.Nombre,
-                    Espacio = evento.Espacio,
-                    Ubicacion = evento.Ubicacion,
-                    Organizador = evento.Organizador,
-                    ResponsableEntrega = responsableEntrega,
-                    ResponsableRecepcion = responsableRecepcion,
-                    FechaHoraRegistro = DateTime.Now,
-                    EstadoEspacio = "BUENO",
-                    MobiliarioCompleto = true,
-                    ObservacionesEntrega = "Se entrega el espacio limpio con mobiliario alineado y equipos operativos."
-                };
-
-                // Cargar inventario del espacio correspondiente
-                espacio = DatosDemo.Espacios.FirstOrDefault(e => e.Nombre == evento.Espacio);
-                if (espacio is not null && espacio.Inventario.Count > 0)
-                {
-                    modelo.Inventario = espacio.Inventario.Select(i => new ItemActaInventarioVM
-                    {
-                        IdItem = i.IdItem,
-                        Nombre = i.Nombre,
-                        CantidadEsperada = i.Cantidad,
-                        CantidadVerificada = i.Cantidad,
-                        Estado = i.Estado
-                    }).ToList();
+                    modelo = existente;
+                    fechaHoraInput = existente.FechaHoraRegistro;
+                    guardadoExitoso = true;
+                    return;
                 }
             }
+
+            modelo = new ActaRecepcionVM
+            {
+                IdActa = $"REC-{evento.IdEvento}",
+                IdEvento = evento.IdEvento,
+                Evento = evento.Nombre,
+                Espacio = evento.Espacio,
+                Ubicacion = evento.Ubicacion,
+                Organizador = evento.Organizador,
+                ResponsableEntrega = $"{Sesion.Nombre} ({Sesion.Rol})",
+                ResponsableRecepcion = evento.Organizador,
+                FechaHoraRegistro = DateTime.Now,
+                EstadoEspacio = "BUENO",
+                MobiliarioCompleto = true,
+                ObservacionesEntrega = "Se entrega el espacio limpio con mobiliario alineado y equipos operativos.",
+                // Inventario registrado del espacio: punto de partida del conteo.
+                Inventario = await ActaService.InventarioDeEvento(IdEvento)
+            };
+        }
+        catch (ServicioException ex)
+        {
+            errorCarga = ex.Message;
+            evento = null;
+        }
+        finally
+        {
+            cargando = false;
         }
     }
 
@@ -444,34 +457,27 @@ else
         rellenadoConfirmadoRecepcion = false;
     }
 
-    private void GuardarActa()
+    // Registra el acta en la BD con su conteo y la firma del administrador.
+    // El backend verifica que quien guarda administre la oficina dueña del
+    // espacio y envía la notificación al organizador para que firme.
+    private async Task GuardarActa()
     {
-        modelo.FechaHoraRegistro = fechaHoraInput;
-
-        // Firma digital del Administrador al generar el acta.
-        modelo.FirmaAdministrador = FirmaDigitalVM.Generar(modelo.IdActa, Sesion.Nombre,
-            "Administrador del espacio", DateTime.Now);
-        modelo.ResponsableEntrega = $"{Sesion.Nombre} ({Sesion.Rol})";
-
-        DatosDemo.GuardarActaRecepcion(modelo);
-        NotificarOrganizador(modelo.IdActa, modelo.IdEvento, modelo.Evento, "entrada");
-        guardadoExitoso = true;
-    }
-
-    // El organizador recibe el aviso con el enlace directo a la constancia para firmarla.
-    private static void NotificarOrganizador(string idActa, string idEvento, string evento, string tipo)
-    {
-        DatosDemo.Notificaciones.Insert(0, new NotificacionVM
+        if (guardando || guardadoExitoso) return;
+        guardando = true;
+        errorGuardar = "";
+        try
         {
-            IdNotificacion = DatosDemo.Notificaciones.Count + 1,
-            Asunto = $"Acta de {tipo} pendiente de tu firma",
-            Mensaje = $"El administrador del espacio generó el acta de {tipo} de {evento}. Revísala y fírmala digitalmente.",
-            FechaEnvio = DateTime.Now,
-            Estado = "ENVIADA",
-            Icono = "bi-pen",
-            IdEvento = idEvento,
-            Enlace = Rutas.ActaVer(idActa),
-            Destino = "Organizador"
-        });
+            modelo = await ActaService.RegistrarRecepcion(modelo, Sesion.Identificador);
+            fechaHoraInput = modelo.FechaHoraRegistro;
+            guardadoExitoso = true;
+        }
+        catch (ServicioException ex)
+        {
+            errorGuardar = ex.Message;
+        }
+        finally
+        {
+            guardando = false;
+        }
     }
 }

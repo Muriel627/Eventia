@@ -1,5 +1,15 @@
 @page "/oficinas/listar"
 @page "/oficinas"
+@inject IOficinaService OficinaService
+@inject IDireccionService DireccionService
+@inject SesionUsuario Sesion
+@inject BitacoraAuditoria Bitacora
+
+@* =====================================================================
+   GESTIONAR OFICINAS (RF-02) — conectado a la API (/oficinas).
+   El tacho es una baja LÓGICA (DELETE → INACTIVO). El backend la rechaza
+   si la oficina tiene espacios activos a su cargo.
+   ===================================================================== *@
 
 <PageTitle>Oficinas - Eventia</PageTitle>
 
@@ -21,7 +31,7 @@
                 <label for="direccion" class="form-label">Dirección</label>
                 <select id="direccion" class="form-select" @bind="direccion">
                     <option value="">Todas</option>
-                    @foreach (var d in DatosOrganizacion.Direcciones)
+                    @foreach (var d in direcciones)
                     {
                         <option value="@d.IdDireccion">@d.Nombre</option>
                     }
@@ -47,73 +57,89 @@
 
 @if (!string.IsNullOrWhiteSpace(mensaje))
 {
-      <div class="alert @(mensaje.StartsWith("No se puede") ? "alert-warning" : "alert-success")" role="status">@mensaje</div>
+    <div class="alert @(mensajeEsError ? "alert-warning" : "alert-success")" role="status">@mensaje</div>
 }
 
-<p role="status"><strong>Resultados: @lista.Count</strong></p>
-
-@if (lista.Count == 0)
+@if (cargando)
 {
-    <div class="alert alert-info" role="status">No se encontraron oficinas con esos filtros.</div>
+    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando oficinas...</div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
-            <caption>Resultados de la búsqueda</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Código</th>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Anexo</th>
-                    <th scope="col">Correo</th>
-                    <th scope="col">Sitio web</th>
-                    <th scope="col">Dirección</th>
-                    <th scope="col">Administrador encargado</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var o in lista)
-                {
-                    var oficina = o;
+    <p role="status"><strong>Resultados: @lista.Count</strong></p>
+
+    @if (lista.Count == 0)
+    {
+        <div class="alert alert-info" role="status">No se encontraron oficinas con esos filtros.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <caption>Resultados de la búsqueda</caption>
+                <thead>
                     <tr>
-                        <td>@o.IdOficina</td>
-                        <td class="fw-semibold">@o.Nombre</td>
-                        <td>@o.TelefonoAnexo</td>
-                        <td>@o.CorreoElectronico</td>
-                        <td>
-                            @if (string.IsNullOrEmpty(o.SitioWebUrl))
-                            {
-                                <span class="text-muted">—</span>
-                            }
-                            else
-                            {
-                                <a href="@o.SitioWebUrl" target="_blank" rel="noopener">@o.SitioWebUrl.Replace("https://", "")</a>
-                            }
-                        </td>
-                        <td>@DatosOrganizacion.NombreDireccion(o.IdDireccion)</td>
-                        <td>
-                            @if (o.IdAdministrador is null)
-                            {
-                                <span class="text-muted">Sin asignar</span>
-                            }
-                            else
-                            {
-                                @DatosOrganizacion.NombreAdministrador(o.IdAdministrador)
-                            }
-                        </td>
-                        <td><EstadoBadge Estado="@o.Estado" /></td>
-                        <td class="text-nowrap">
-                            <AccionesFila UrlEditar="@Rutas.OficinaEditar(o.IdOficina)" OnEliminar="() => AbrirBaja(oficina)" TextoEliminar="Dar de baja" />
-                        </td>
+                        <th scope="col">Código</th>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Anexo</th>
+                        <th scope="col">Correo</th>
+                        <th scope="col">Sitio web</th>
+                        <th scope="col">Dirección</th>
+                        <th scope="col">Administrador encargado</th>
+                        <th scope="col">Espacios</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Acciones</th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-    <Paginacion Total="1" />
+                </thead>
+                <tbody>
+                    @foreach (var o in lista)
+                    {
+                        var oficina = o;
+                        <tr>
+                            <td>@o.IdOficina</td>
+                            <td><a href="@Rutas.OficinaEditar(o.IdOficina)" class="enlace-titulo">@o.Nombre</a></td>
+                            <td>@o.TelefonoAnexo</td>
+                            <td>@o.CorreoElectronico</td>
+                            <td>
+                                @if (string.IsNullOrEmpty(o.SitioWebUrl))
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                                else
+                                {
+                                    <a href="@o.SitioWebUrl" target="_blank" rel="noopener">@o.SitioWebUrl.Replace("https://", "")</a>
+                                }
+                            </td>
+                            <td>@o.NombreDireccion</td>
+                            <td>
+                                @if (o.IdAdministrador is null)
+                                {
+                                    <span class="text-muted">Sin asignar</span>
+                                }
+                                else
+                                {
+                                    @o.NombreAdministrador
+                                }
+                            </td>
+                            <td>@o.CantidadEspacios</td>
+                            <td><EstadoBadge Estado="@o.Estado" /></td>
+                            <td class="text-nowrap">
+                                @if (o.Estado == "ACTIVO")
+                                {
+                                    <AccionesFila UrlEditar="@Rutas.OficinaEditar(o.IdOficina)" OnEliminar="() => AbrirBaja(oficina)" TextoEliminar="Dar de baja" />
+                                }
+                                else
+                                {
+                                    <AccionesFila UrlEditar="@Rutas.OficinaEditar(o.IdOficina)" />
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <Paginacion Total="1" />
+    }
 }
 
 <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Dar de baja" Icono="bi-exclamation-triangle text-danger"
@@ -129,31 +155,57 @@ else
     private string direccion = "";
     private string estado = "";
     private string mensaje = "";
+    private bool mensajeEsError;
+    private bool cargando = true;
     private bool mostrarModal;
     private OficinaVM? seleccionada;
-    private List<OficinaVM> lista = DatosOrganizacion.Oficinas.ToList();
+    private List<DireccionVM> direcciones = new();
+    private List<OficinaVM> todas = new();
+    private List<OficinaVM> lista = new();
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         direccion = DireccionId?.ToString() ?? "";
-        Buscar();
+        await Cargar();
     }
+
+    private async Task Cargar()
+    {
+        cargando = true;
+        try
+        {
+            direcciones = await DireccionService.Listar();
+            todas = await OficinaService.Listar();
+            Filtrar();
+        }
+        catch (ServicioException ex)
+        {
+            Avisar(ex.Message, true);
+            todas = lista = new();
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private void Filtrar() => lista = todas
+        .Where(o => texto == "" || o.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                                || o.CorreoElectronico.Contains(texto, StringComparison.OrdinalIgnoreCase))
+        .Where(o => direccion == "" || o.IdDireccion.ToString() == direccion)
+        .Where(o => estado == "" || o.Estado == estado)
+        .ToList();
 
     private void Buscar()
     {
         mensaje = "";
-        lista = DatosOrganizacion.Oficinas
-            .Where(o => texto == "" || o.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                                    || o.CorreoElectronico.Contains(texto, StringComparison.OrdinalIgnoreCase))
-            .Where(o => direccion == "" || o.IdDireccion.ToString() == direccion)
-            .Where(o => estado == "" || o.Estado == estado)
-            .ToList();
+        Filtrar();
     }
 
     private void Limpiar()
     {
         texto = direccion = estado = mensaje = "";
-        lista = DatosOrganizacion.Oficinas.ToList();
+        Filtrar();
     }
 
     private void AbrirBaja(OficinaVM o)
@@ -162,28 +214,28 @@ else
         mostrarModal = true;
     }
 
-    [Inject] private SesionUsuario Sesion { get; set; } = default!;
-    [Inject] private BitacoraAuditoria Bitacora { get; set; } = default!;
-
-    // Baja lógica: antes solo mostraba el mensaje y la oficina seguía ACTIVA.
-    private void ConfirmarBaja()
+    private async Task ConfirmarBaja()
     {
         if (seleccionada is null) return;
-
-        var espacios = DatosDemo.Espacios.Count(e => e.Oficina == seleccionada.Nombre && e.Estado != "DE_BAJA");
-        if (espacios > 0)
-        {
-            mensaje = $"No se puede dar de baja \"{seleccionada.Nombre}\": tiene {espacios} espacio(s) activo(s) a su cargo.";
-            return;
-        }
-
-        var anterior = seleccionada.Estado;
-        seleccionada.Estado = "INACTIVO";
-        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "OFICINA_DADA_DE_BAJA", seleccionada.IdOficina.ToString(),
-                           anterior, "INACTIVO", seleccionada.Nombre);
         var nombre = seleccionada.Nombre;
-        seleccionada = null;
-        Buscar();
-        mensaje = $"La oficina \"{nombre}\" se dio de baja correctamente.";
+        try
+        {
+            await OficinaService.DarDeBaja(seleccionada.IdOficina);
+            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "OFICINA_DADA_DE_BAJA", seleccionada.IdOficina.ToString(),
+                               "ACTIVO", "INACTIVO", nombre);
+            seleccionada = null;
+            await Cargar();
+            Avisar($"La oficina \"{nombre}\" se dio de baja correctamente.", false);
+        }
+        catch (ServicioException ex)
+        {
+            Avisar(ex.Message, true);   // ej. "No se puede dar de baja ... tiene 3 espacio(s) activo(s)"
+        }
+    }
+
+    private void Avisar(string texto, bool esError)
+    {
+        mensaje = texto;
+        mensajeEsError = esError;
     }
 }

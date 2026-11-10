@@ -1,8 +1,17 @@
 @page "/usuarios/listar"
+@inject IUsuarioService UsuarioService
+@inject SesionUsuario Sesion
+@inject BitacoraAuditoria Bitacora
+
+@* =====================================================================
+   GESTIONAR USUARIOS (RF-02) — conectado a la API REST (/usuarios).
+   La baja es lógica: PATCH /usuarios/{id}/estado. Nunca se borra a nadie,
+   para conservar quién aprobó o rechazó cada solicitud.
+   ===================================================================== *@
 
 <PageTitle>Usuarios - Eventia</PageTitle>
 
-<PageHeader Eyebrow="Administración" Title="Gestionar Usuarios" Subtitle="El rol define las pantallas de cada usuario; la categoría, su prioridad de reserva.">
+<PageHeader Eyebrow="Administración" Title="Gestionar Usuarios" Subtitle="El rol se deriva de la categoría y de la oficina a cargo; la categoría define la prioridad de reserva.">
     <Actions>
         <a href="@Rutas.UsuarioRegistrar" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Registrar usuario</a>
     </Actions>
@@ -12,7 +21,7 @@
     <div class="card-body">
         <div class="row g-3">
             <div class="col-md-7">
-                <label for="texto" class="form-label">Ingrese nombre, apellido o código PUCP</label>
+                <label for="texto" class="form-label">Ingrese nombre, apellido, código o correo</label>
                 <input id="texto" class="form-control" placeholder="Ej. 20220401" @bind="texto" />
             </div>
             <div class="col-md-5">
@@ -27,108 +36,171 @@
             </div>
         </div>
         <div class="d-flex gap-2 mt-3">
-            <button type="button" class="btn btn-primary" @onclick="Buscar"><i class="bi bi-search me-1"></i>Buscar</button>
-            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtro</button>
+            <button type="button" class="btn btn-primary" @onclick="Buscar" disabled="@cargando"><i class="bi bi-search me-1"></i>Buscar</button>
+            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar" disabled="@cargando">Limpiar filtro</button>
         </div>
     </div>
 </div>
 
-<p role="status"><strong>Resultados: @lista.Count</strong></p>
-
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-x-octagon me-1"></i>@error</div>
+}
 @if (!string.IsNullOrWhiteSpace(aviso))
 {
     <div class="alert alert-success" role="status"><i class="bi bi-check-circle me-1"></i>@aviso</div>
 }
 
-@if (lista.Count == 0)
+@if (cargando)
 {
-    <div class="alert alert-info" role="status">No se encontraron usuarios con esos filtros.</div>
+    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando usuarios...</div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
-            <caption>Resultados de la búsqueda</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Código</th>
-                    <th scope="col">Nombre completo</th>
-                    <th scope="col">Correo</th>
-                    <th scope="col">Rol</th>
-                    <th scope="col">Categoría</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var u in lista)
-                {
-                    var usuario = u;
+    <p role="status"><strong>Resultados: @lista.Count</strong></p>
+
+    @if (lista.Count == 0)
+    {
+        <div class="alert alert-info" role="status">No se encontraron usuarios con esos filtros.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <caption>Resultados de la búsqueda</caption>
+                <thead>
                     <tr>
-                        <td>@u.CodigoPUCP</td>
-                        <td class="fw-semibold">@u.Nombres @u.Apellidos</td>
-                        <td>@u.Correo</td>
-                        <td>@u.Rol</td>
-                        <td>@DatosDemo.Etiqueta(u.Categoria)</td>
-                        <td><EstadoBadge Estado="@u.Estado" /></td>
-                        <td class="text-nowrap">
-                            <AccionesFila UrlEditar="@Rutas.UsuarioEditar(u.IdUsuario)" OnEliminar="() => AbrirEliminar(usuario)" TextoEliminar="Desactivar" />
-                        </td>
+                        <th scope="col">Código</th>
+                        <th scope="col">Nombre completo</th>
+                        <th scope="col">Correo</th>
+                        <th scope="col">Rol</th>
+                        <th scope="col">Categoría</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Acciones</th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-    <Paginacion Total="1" />
+                </thead>
+                <tbody>
+                    @foreach (var u in lista)
+                    {
+                        var usuario = u;
+                        <tr>
+                            <td>@u.CodigoPUCP</td>
+                            <td>
+                                <a href="@Rutas.UsuarioEditar(u.IdUsuario)" class="enlace-titulo">@u.Nombres @u.Apellidos</a>
+                                @if (!string.IsNullOrEmpty(u.Oficina))
+                                {
+                                    <div class="small text-muted"><i class="bi bi-building me-1"></i>@u.Oficina</div>
+                                }
+                            </td>
+                            <td>@u.Correo</td>
+                            <td>@u.Rol</td>
+                            <td>@DatosDemo.Etiqueta(u.Categoria)</td>
+                            <td><EstadoBadge Estado="@u.Estado" /></td>
+                            <td class="text-nowrap">
+                                @if (u.Estado == "ACTIVO")
+                                {
+                                    <AccionesFila UrlEditar="@Rutas.UsuarioEditar(u.IdUsuario)" OnEliminar="() => AbrirDesactivar(usuario)" TextoEliminar="Desactivar" />
+                                }
+                                else
+                                {
+                                    <AccionesFila UrlEditar="@Rutas.UsuarioEditar(u.IdUsuario)">
+                                        <button type="button" class="btn-accion accion-otra" title="Reactivar" @onclick="() => Reactivar(usuario)">
+                                            <i class="bi bi-arrow-counterclockwise"></i>
+                                        </button>
+                                    </AccionesFila>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <Paginacion Total="1" />
+    }
 }
 
 <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Desactivar usuario" Icono="bi-exclamation-triangle text-danger"
                    TextoCancelar="No" TextoConfirmar="Sí, desactivar" ClaseConfirmar="btn-danger"
                    OnConfirmar="ConfirmarDesactivar">
-    ¿Desea desactivar a <strong>@seleccionado?.Nombres @seleccionado?.Apellidos</strong>? Ya no podrá ingresar a Eventia.
+    ¿Desea desactivar a <strong>@seleccionado?.Nombres @seleccionado?.Apellidos</strong>? Ya no podrá ingresar a Eventia,
+    pero se conserva su historial de eventos y aprobaciones.
 </ModalConfirmacion>
 
 @code {
-    [Inject] private SesionUsuario Sesion { get; set; } = default!;
-    [Inject] private BitacoraAuditoria Bitacora { get; set; } = default!;
-
     private string texto = "";
     private string rol = "";
-    private bool mostrarModal;
     private string aviso = "";
+    private string error = "";
+    private bool cargando = true;
+    private bool mostrarModal;
     private UsuarioVM? seleccionado;
-    private List<UsuarioVM> lista = DatosDemo.Usuarios.ToList();
+    private List<UsuarioVM> lista = new();
 
-    // La baja es lógica (TipoEstado.INACTIVO), nunca un DELETE: hay que
-    // conservar la trazabilidad de quién aprobó o rechazó cada solicitud.
-    private void ConfirmarDesactivar()
+    protected override async Task OnInitializedAsync() => await Cargar();
+
+    private async Task Cargar()
     {
-        if (seleccionado is null) return;
-
-        seleccionado.Estado = "INACTIVO";
-        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "USUARIO_DESACTIVADO",
-                           seleccionado.CodigoPUCP, "ACTIVO", "INACTIVO",
-                           $"Baja lógica de {seleccionado.Nombres} {seleccionado.Apellidos}");
-
-        aviso = $"{seleccionado.Nombres} {seleccionado.Apellidos} quedó inactivo y ya no puede ingresar a Eventia.";
-        seleccionado = null;
-        Buscar();
+        cargando = true;
+        error = "";
+        try
+        {
+            lista = await UsuarioService.Listar(texto, rol);
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+            lista = new();
+        }
+        finally
+        {
+            cargando = false;
+        }
     }
 
-    private void Buscar() => lista = DatosDemo.Usuarios
-        .Where(u => texto == "" || $"{u.Nombres} {u.Apellidos} {u.CodigoPUCP}".Contains(texto, StringComparison.OrdinalIgnoreCase))
-        .Where(u => rol == "" || u.Rol == rol)
-        .ToList();
-
-    private void Limpiar()
+    private async Task Buscar()
     {
-        texto = rol = "";
-        lista = DatosDemo.Usuarios.ToList();
+        aviso = "";
+        await Cargar();
     }
 
-    private void AbrirEliminar(UsuarioVM u)
+    private async Task Limpiar()
+    {
+        texto = rol = aviso = "";
+        await Cargar();
+    }
+
+    private void AbrirDesactivar(UsuarioVM u)
     {
         seleccionado = u;
         mostrarModal = true;
+    }
+
+    private async Task ConfirmarDesactivar()
+    {
+        if (seleccionado is null) return;
+        await CambiarEstado(seleccionado, false);
+    }
+
+    private Task Reactivar(UsuarioVM u) => CambiarEstado(u, true);
+
+    private async Task CambiarEstado(UsuarioVM u, bool activo)
+    {
+        aviso = error = "";
+        try
+        {
+            await UsuarioService.CambiarEstado(u.IdUsuario, activo);
+            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, activo ? "USUARIO_REACTIVADO" : "USUARIO_DESACTIVADO",
+                               u.CodigoPUCP, activo ? "INACTIVO" : "ACTIVO", activo ? "ACTIVO" : "INACTIVO",
+                               $"{u.Nombres} {u.Apellidos}");
+            aviso = activo
+                ? $"{u.Nombres} {u.Apellidos} fue reactivado."
+                : $"{u.Nombres} {u.Apellidos} quedó inactivo y ya no puede ingresar a Eventia.";
+            seleccionado = null;
+            await Cargar();
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;   // ej. "No se puede desactivar: administra la oficina ..."
+        }
     }
 }

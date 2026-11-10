@@ -5,17 +5,19 @@ using Microsoft.AspNetCore.Components;
 
 namespace EventiaWeb.Components.Pages.Autenticacion;
 
-// Code-behind del login general (como Login.razor.cs de clase).
 public partial class IniciarSesion
 {
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private SesionUsuario Sesion { get; set; } = default!;
+    [Inject] private IAuthService Auth { get; set; } = default!;
 
     private string usuario = "";
     private string clave = "";
     private string error = "";
+    private bool ingresando;
 
-    private void Ingresar()
+    // RF-01: la cuenta se valida contra la API REST (POST /login), ya no contra DatosDemo.
+    private async Task Ingresar()
     {
         if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(clave))
         {
@@ -23,17 +25,28 @@ public partial class IniciarSesion
             return;
         }
 
-        // La API PUCP (simulada) valida los datos y devuelve la cuenta con su cargo.
-        var cuenta = AutenticadorPucp.Autenticar(usuario, clave);
-        if (cuenta is null)
-        {
-            error = "*Código, correo o contraseña incorrectos*";
-            return;
-        }
-
+        ingresando = true;
         error = "";
-        Sesion.IniciarSesion(cuenta);
-        Nav.NavigateTo(Rutas.SeleccionRol);
+        try
+        {
+            var cuenta = await Auth.Autenticar(usuario, clave);
+            if (cuenta is null)
+            {
+                error = "*Código, correo o contraseña incorrectos*";
+                return;
+            }
+
+            Sesion.IniciarSesion(cuenta);
+            Nav.NavigateTo(Rutas.SeleccionRol);
+        }
+        catch (ServicioException ex)
+        {
+            error = $"*{ex.Message}*";
+        }
+        finally
+        {
+            ingresando = false;
+        }
     }
 
     // Solo demo: llena el campo de usuario con una cuenta de prueba.

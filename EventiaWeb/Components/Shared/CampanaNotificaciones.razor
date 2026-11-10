@@ -1,11 +1,13 @@
 @implements IDisposable
 @inject SesionUsuario Sesion
 @inject NavigationManager Nav
+@inject INotificacionService Notificaciones
 
 @* =====================================================================
-   CAMPANA DE NOTIFICACIONES (RF-10) — extraída del MainLayout para que
-   tenga un dueño propio (Integrante 5) y nadie más toque el layout.
-   Muestra el número de no leídas y un desplegable con las últimas 5.
+   CAMPANA DE NOTIFICACIONES (RF-10) — Integrante 5.
+   Conectada a la API (/notificaciones). Se actualiza:
+   - cuando el usuario marca, lee o elimina (evento Cambiaron del servicio);
+   - cada vez que cambia de página (para traer avisos nuevos).
    ===================================================================== *@
 
 <div class="position-relative">
@@ -70,34 +72,70 @@
 
 @code {
     private bool campanaAbierta;
+    private int NoLeidas;
+    private List<NotificacionVM> Ultimas = new();
 
-    private List<NotificacionVM> Mias => DatosDemo.Notificaciones
-        .Where(n => n.Destino == "Asistente" || n.Destino == Sesion.Rol)
-        .OrderByDescending(n => n.FechaEnvio)
-        .ToList();
+    protected override async Task OnInitializedAsync()
+    {
+        Notificaciones.Cambiaron += AlCambiar;
+        Nav.LocationChanged += AlNavegar;
+        await Cargar();
+    }
 
-    private int NoLeidas => Mias.Count(n => n.Estado != "LEIDA");
-    private List<NotificacionVM> Ultimas => Mias.Take(5).ToList();
+    private async Task Cargar()
+    {
+        try
+        {
+            var todas = await Notificaciones.Listar(Sesion.Identificador);
+            Ultimas = todas.Take(5).ToList();
+            NoLeidas = todas.Count(n => n.Estado != "LEIDA");
+        }
+        catch (ServicioException)
+        {
+            // Si el backend no responde, la campana queda en cero: no rompe el encabezado.
+            Ultimas = new();
+            NoLeidas = 0;
+        }
+    }
 
-    protected override void OnInitialized() { }
-    private void Refrescar() => InvokeAsync(StateHasChanged);
-    public void Dispose() { }
+    private void AlCambiar() => InvokeAsync(async () => { await Cargar(); StateHasChanged(); });
+    private void AlNavegar(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => AlCambiar();
 
-    private void AlternarCampana() => campanaAbierta = !campanaAbierta;
+    public void Dispose()
+    {
+        Notificaciones.Cambiaron -= AlCambiar;
+        Nav.LocationChanged -= AlNavegar;
+    }
+
+    private async Task AlternarCampana()
+    {
+        campanaAbierta = !campanaAbierta;
+        if (campanaAbierta) await Cargar();
+    }
 
     // Al abrir una notificación se marca como leída y se va a su detalle.
-    private void AbrirNotificacion(NotificacionVM n)
+    private async Task AbrirNotificacion(NotificacionVM n)
     {
         campanaAbierta = false;
-        n.Estado = "LEIDA";
+        try
+        {
+            if (n.Estado != "LEIDA") await Notificaciones.MarcarLeida(n.IdNotificacion, Sesion.Identificador);
+        }
+        catch (ServicioException)
+        {
+            // Si no se pudo marcar, igual se abre el detalle.
+        }
         Nav.NavigateTo(string.IsNullOrWhiteSpace(n.Enlace) ? Rutas.NotificacionesListar : n.Enlace);
     }
 
-    private void MarcarTodasDesdeCampana()
+    private async Task MarcarTodasDesdeCampana()
     {
-        foreach (var n in Mias)
+        try
         {
-            n.Estado = "LEIDA";
+            await Notificaciones.MarcarTodasLeidas(Sesion.Identificador);
+        }
+        catch (ServicioException)
+        {
         }
     }
 }

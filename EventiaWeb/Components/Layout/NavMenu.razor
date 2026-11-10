@@ -34,13 +34,18 @@
 
             <div class="nav-section">General</div>
             <NavLink class="nav-link" href="@Rutas.EventosListar"><i class="bi bi-grid"></i> Catálogo</NavLink>
-            <NavLink class="nav-link" href="@Rutas.NotificacionesListar"><i class="bi bi-bell"></i> Notificaciones</NavLink>
+            <NavLink class="nav-link" href="@Rutas.NotificacionesListar"><i class="bi bi-bell"></i> Notificaciones
+                <ContadorNotificaciones />
+            </NavLink>
         }
         else
         {
             <NavLink class="nav-link" href="@Rutas.EventosListar"><i class="bi bi-grid"></i> Eventos</NavLink>
             <NavLink class="nav-link" href="@Rutas.InscripcionesListar"><i class="bi bi-ticket-perforated"></i> Mis inscripciones</NavLink>
-            <NavLink class="nav-link" href="@Rutas.NotificacionesListar"><i class="bi bi-bell"></i> Notificaciones</NavLink>
+            <NavLink class="nav-link" href="@Rutas.EventosAsistidos"><i class="bi bi-calendar2-check"></i> Eventos asistidos</NavLink>
+            <NavLink class="nav-link" href="@Rutas.NotificacionesListar"><i class="bi bi-bell"></i> Notificaciones
+                <ContadorNotificaciones />
+            </NavLink>
 
             @if (Sesion.Es("Organizador"))
             {
@@ -67,7 +72,15 @@
 @code {
     private bool abierto;
 
-    protected override void OnInitialized() => Sesion.OnCambio += Refrescar;
+    protected override void OnInitialized()
+    {
+        Sesion.OnCambio += Refrescar;
+    }
+
     private void Refrescar() => InvokeAsync(StateHasChanged);
-    public void Dispose() => Sesion.OnCambio -= Refrescar;
+
+    public void Dispose()
+    {
+        Sesion.OnCambio -= Refrescar;
+    }
 }

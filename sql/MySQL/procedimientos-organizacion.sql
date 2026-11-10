@@ -3,6 +3,8 @@
 -- Direcciones y oficinas. Ejecutar DESPUES de procedimientos-usuario.sql.
 -- =====================================================================
 USE eventia;
+-- Las tildes (Círculo, Ramírez...) se guardan bien aunque el cliente use otra codificación.
+SET NAMES utf8mb4;
 
 -- Oficina + direccion padre + administrador + espacios activos a su cargo.
 CREATE OR REPLACE VIEW vw_oficina_detalle AS
@@ -17,14 +19,14 @@ SELECT o.idOficina,
        ad.idAsistente                              AS idAdministrador,
        CONCAT(a.nombres, ' ', a.apellidoPaterno)   AS administrador,
        (SELECT COUNT(*)
-        FROM ESPACIO e
-        WHERE e.idOficina = o.idOficina
-          AND e.estado <> 'DE_BAJA')              AS cantidadEspacios
-FROM OFICINA o
-         LEFT JOIN DIRECCION_OFICINA dof ON dof.idOficina = o.idOficina
-         LEFT JOIN DIRECCION d           ON d.idDireccion = dof.idDireccion
-         LEFT JOIN ADMINISTRADOR ad      ON ad.idOficina  = o.idOficina
-         LEFT JOIN ASISTENTE a           ON a.idAsistente = ad.idAsistente;
+          FROM ESPACIO e
+         WHERE e.idOficina = o.idOficina
+           AND e.estado <> 'DE_BAJA')              AS cantidadEspacios
+  FROM OFICINA o
+  LEFT JOIN DIRECCION_OFICINA dof ON dof.idOficina = o.idOficina
+  LEFT JOIN DIRECCION d           ON d.idDireccion = dof.idDireccion
+  LEFT JOIN ADMINISTRADOR ad      ON ad.idOficina  = o.idOficina
+  LEFT JOIN ASISTENTE a           ON a.idAsistente = ad.idAsistente;
 
 DROP PROCEDURE IF EXISTS sp_listar_oficinas_detalle;
 DROP PROCEDURE IF EXISTS sp_obtener_oficina_detalle;
@@ -34,14 +36,14 @@ DELIMITER $$
 
 CREATE PROCEDURE sp_listar_oficinas_detalle()
 BEGIN
-SELECT * FROM vw_oficina_detalle ORDER BY nombre;
+    SELECT * FROM vw_oficina_detalle ORDER BY nombre;
 END$$
 
 CREATE PROCEDURE sp_obtener_oficina_detalle(
     IN p_idOficina INT UNSIGNED
 )
 BEGIN
-SELECT * FROM vw_oficina_detalle WHERE idOficina = p_idOficina LIMIT 1;
+    SELECT * FROM vw_oficina_detalle WHERE idOficina = p_idOficina LIMIT 1;
 END$$
 
 -- Registra la oficina, su direccion padre y (opcional) su administrador en
@@ -60,35 +62,35 @@ CREATE PROCEDURE sp_registrar_oficina_completa(
 )
 BEGIN
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
-BEGIN
-ROLLBACK;
-RESIGNAL;
-END;
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
     IF NOT EXISTS (SELECT 1 FROM DIRECCION WHERE idDireccion = p_idDireccion AND tipoEstado = 'ACTIVO') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La direccion padre no existe o esta inactiva.';
-END IF;
+    END IF;
 
     IF p_idAdministrador IS NOT NULL
        AND EXISTS (SELECT 1 FROM ADMINISTRADOR WHERE idAsistente = p_idAdministrador) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La persona elegida ya administra otra oficina.';
-END IF;
+    END IF;
 
-START TRANSACTION;
+    START TRANSACTION;
 
-INSERT INTO OFICINA (nombre, telefonoAnexo, sitioWebUrl, correoElectronico)
-VALUES (p_nombre, p_telefonoAnexo, p_sitioWebUrl, p_correo);
-SET p_idOficina = LAST_INSERT_ID();
+    INSERT INTO OFICINA (nombre, telefonoAnexo, sitioWebUrl, correoElectronico)
+    VALUES (p_nombre, p_telefonoAnexo, p_sitioWebUrl, p_correo);
+    SET p_idOficina = LAST_INSERT_ID();
 
-INSERT INTO DIRECCION_OFICINA (idDireccion, idOficina)
-VALUES (p_idDireccion, p_idOficina);
+    INSERT INTO DIRECCION_OFICINA (idDireccion, idOficina)
+    VALUES (p_idDireccion, p_idOficina);
 
-IF p_idAdministrador IS NOT NULL THEN
+    IF p_idAdministrador IS NOT NULL THEN
         INSERT INTO ADMINISTRADOR (idAsistente, cargo, idOficina)
         VALUES (p_idAdministrador, COALESCE(NULLIF(p_cargo, ''), 'Administrador de oficina'), p_idOficina);
-END IF;
+    END IF;
 
-COMMIT;
+    COMMIT;
 END$$
 
 DELIMITER ;
