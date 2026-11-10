@@ -1,0 +1,61 @@
+@page "/"
+@page "/login"
+@layout LoginLayout
+
+<PageTitle>Iniciar sesión - Eventia</PageTitle>
+
+@* Login general: una sola pantalla para todos. La API PUCP valida la cuenta y luego se eligen los roles. *@
+<div class="login-page rol-pucp">
+    <div class="login-split">
+        <div class="login-panel">
+            <i class="bi bi-calendar2-event icono"></i>
+            <h2>Bienvenido a Eventia</h2>
+            <p class="mb-0 opacity-75">Eventos y espacios de la comunidad PUCP</p>
+        </div>
+
+        <div class="login-form">
+            <h1><i class="bi bi-person-check-fill"></i>Iniciar sesión</h1>
+            <p class="text-secondary mb-4">Ingresa con tu cuenta institucional PUCP o con la de tu organización estudiantil.</p>
+
+            <div class="mb-3">
+                <label for="usuario" class="form-label"><i class="bi bi-person-vcard"></i>Código o correo PUCP:</label>
+                <input id="usuario" class="form-control" placeholder="Ej. 20210958 o usuario@pucp.edu.pe" @bind="usuario" />
+            </div>
+
+            <div class="mb-3">
+                <label for="clave" class="form-label"><i class="bi bi-lock-fill"></i>Contraseña:</label>
+                <input id="clave" type="password" class="form-control" placeholder="Ingrese su contraseña" @bind="clave" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(error))
+            {
+                <p class="login-error mb-3">@error</p>
+            }
+
+            <button type="button" class="btn btn-oscuro w-100 mb-3" @onclick="Ingresar" disabled="@ingresando">
+                @if (ingresando)
+                {
+                    <span class="spinner-border spinner-border-sm me-1"></span>
+                }
+                Iniciar sesión
+            </button>
+
+            <p class="small text-muted mb-0">
+                <i class="bi bi-shield-lock me-1"></i>Tu contraseña se valida con la PUCP y Eventia no la guarda.
+            </p>
+
+            @* Solo demo: cuentas de prueba. Al hacer clic se llena el campo de usuario. *@
+            <div class="cuentas-demo mt-4">
+                <div class="small fw-semibold mb-2">Cuentas de demostración (cualquier contraseña)</div>
+                @foreach (var c in DatosDemo.Cuentas)
+                {
+                    var cuenta = c;
+                    <button type="button" class="cuenta-demo" @onclick="() => Usar(cuenta)">
+                        <span class="fw-semibold">@cuenta.NombreCorto</span>
+                        <span class="text-muted">@cuenta.Cargo</span>
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</div>

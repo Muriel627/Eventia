@@ -1,4 +1,6 @@
 @page "/panel/ver"
+@inject SesionUsuario Sesion
+@inject BitacoraAuditoria Bitacora
 
 <PageTitle>Panel de control - Eventia</PageTitle>
 
@@ -61,6 +63,20 @@ else
                                 @if (publicado)
                                 {
                                     <a href="@Rutas.PonentesListar(ev.IdEvento)" class="btn-accion accion-otra" title="Ponentes"><i class="bi bi-person-video3"></i></a>
+                                    var tieneRec = DatosDemo.BuscarActaRecepcionPorEvento(ev.IdEvento) != null;
+                                    var tieneSal = DatosDemo.BuscarActaSalidaPorEvento(ev.IdEvento) != null;
+                                    if (!tieneRec)
+                                    {
+                                        <a href="@Rutas.ActaRecepcionRegistrar(ev.IdEvento)" class="btn-accion accion-otra text-primary" title="Registrar Entrega de Espacio (Acta de Entrada)"><i class="bi bi-box-arrow-in-right"></i></a>
+                                    }
+                                    else if (!tieneSal)
+                                    {
+                                        <a href="@Rutas.ActaSalidaRegistrar(ev.IdEvento)" class="btn-accion accion-otra text-success" title="Registrar Devolución (Acta de Salida)"><i class="bi bi-box-arrow-right"></i></a>
+                                    }
+                                    else
+                                    {
+                                        <a href="@Rutas.ActasListar" class="btn-accion accion-otra text-muted" title="Ver Actas registradas"><i class="bi bi-clipboard2-check"></i></a>
+                                    }
                                 }
                                 @if (ev.Estado == "PENDIENTE")
                                 {
@@ -85,6 +101,10 @@ else
         <div class="alert alert-danger small py-2">Faltan menos de 48 horas para el evento: el motivo es obligatorio.</div>
         <label for="motivoCancelacion" class="form-label">Motivo</label>
         <textarea id="motivoCancelacion" class="form-control mb-2" rows="3"></textarea>
+        @if (errorMotivo)
+        {
+            <p class="login-error mb-2">*Ingrese el motivo de la cancelación*</p>
+        }
         <div class="small text-muted">Se notificará al organizador (con opción de reprogramar) y a los @seleccionado.CantidadInscritos inscritos.</div>
     }
 </ModalConfirmacion>
@@ -93,6 +113,8 @@ else
     private string filtro = "PENDIENTE";
     private bool mostrarModal;
     private EventoVM? seleccionado;
+    private string motivoCancelacion = "";
+    private bool errorMotivo;
 
     private List<EventoVM> Lista => DatosDemo.Eventos.Where(x => x.Estado == filtro).ToList();
 
@@ -100,5 +122,21 @@ else
     {
         seleccionado = ev;
         mostrarModal = true;
+        motivoCancelacion = "";
+        errorMotivo = false;
+    }
+// El modal se cierra al confirmar; si falta el motivo se vuelve a abrir con el aviso.
+    // Con motivo, se deja constancia en la bitácora de auditoría. Solo visual (Lab 9): el estado no cambia.
+    private void ConfirmarCancelacion()
+    {
+        if (seleccionado is null) return;
+        if (string.IsNullOrWhiteSpace(motivoCancelacion))
+        {
+            errorMotivo = true;
+            mostrarModal = true;
+            return;
+        }
+        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "EVENTO_CANCELADO", seleccionado.IdEvento,
+                           seleccionado.Estado, "CANCELADO", motivoCancelacion.Trim());
     }
 }

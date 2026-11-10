@@ -11,11 +11,16 @@ public partial class EvaluarSolicitud
 
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private SesionUsuario Sesion { get; set; } = default!;
+    [Inject] private BitacoraAuditoria Bitacora { get; set; } = default!;
 
     private SolicitudVM? solicitud;
     private EventoVM evento = default!;
+
+    // RF-08: reputación del organizador que pide el espacio.
+    private OrganizadorVM? organizador;
     private bool rechazar;
     private string motivo = "";
+    private string observacion = "";
     private bool mostrarError;
     private bool mostrarModal;
 
@@ -38,8 +43,16 @@ public partial class EvaluarSolicitud
     protected override void OnParametersSet()
     {
         solicitud = DatosDemo.BuscarSolicitud(Id);
-        if (solicitud is not null) evento = DatosDemo.ObtenerEvento(solicitud.IdEvento);
+        if (solicitud is not null)
+        {
+            evento = DatosDemo.ObtenerEvento(solicitud.IdEvento);
+            organizador = DatosDemo.BuscarOrganizador(solicitud.Organizador);
+        }
     }
+
+    // Horas que faltan para el inicio del evento (RF-09, regla de las 48 h).
+    private int HorasRestantes =>
+        evento is null ? 0 : (int)Math.Max(0, Math.Round(DatosDemo.HorasParaInicio(evento)));
 
     // Validación del formulario: al rechazar, el motivo es obligatorio.
     private void Confirmar()
@@ -48,6 +61,34 @@ public partial class EvaluarSolicitud
         if (!mostrarError) mostrarModal = true;
     }
 
-    // Solo visual (Lab 9): no se registra la decisión, se regresa a la bandeja.
-    private void IrBandeja() => Nav.NavigateTo(Bandeja);
+    // Registra la decisión de verdad (antes solo escribía en la bitácora y la
+    // solicitud seguía PENDIENTE). Si el administrador aprueba, se va
+    // directamente a crear el Acta de Entrega del espacio.
+    private void RegistrarDecision()
+    {
+        if (solicitud is null || solicitud.Estado != "PENDIENTE") return;
+
+        var aprobar = !rechazar;
+        var accion = (EsPasoAutoridad, rechazar) switch
+        {
+            (true, false) => "VISTO_BUENO_APROBADO",
+            (true, true) => "VISTO_BUENO_RECHAZADO",
+            (false, false) => "ESPACIO_APROBADO",
+            (false, true) => "ESPACIO_RECHAZADO"
+        };
+
+        DatosDemo.RegistrarDecision(solicitud, aprobar, motivo, observacion, $"{Sesion.Nombre} ({Sesion.Rol})");
+
+        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, accion, solicitud.IdEvento,
+                           "PENDIENTE", aprobar ? "APROBADO" : "RECHAZADO",
+                           rechazar ? motivo.Trim() : observacion.Trim());
+
+        if (aprobar && !EsPasoAutoridad)
+        {
+            Nav.NavigateTo(Rutas.ActaRecepcionRegistrar(solicitud.IdEvento));
+            return;
+        }
+
+        Nav.NavigateTo(Bandeja);
+    }
 }

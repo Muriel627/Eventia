@@ -8,15 +8,29 @@ namespace EventiaWeb.Data;
 // =====================================================================
 public static class Rutas
 {
-    // Acceso
-    public const string SeleccionUsuario = "";
-    public static string Login(string rol) => $"login/{rol.ToLowerInvariant()}";
+    // Acceso: login general -> selección de rol -> inicio
+    public const string IniciarSesion = "";
+    public const string SeleccionRol = "roles";
     public const string Inicio = "inicio";
 
     // Eventos
     public const string EventosListar = "eventos/listar";
     public static string EventoVer(string id) => $"eventos/ver/{id}";
     public static string EventoReprogramar(string id) => $"eventos/reprogramar/{id}";
+    public static string EventoCancelar(string id) => $"eventos/cancelar/{id}";
+
+    // RF-06: catálogo filtrado por organizador mediante parámetro GET.
+    public static string EventosDeOrganizador(string organizador) =>
+        $"{EventosListar}?organizador={Uri.EscapeDataString(organizador)}";
+    // RF-06: catálogo filtrado por facultad y por lugar, también por GET.
+    public static string EventosDeFacultad(string facultad) =>
+        $"{EventosListar}?facultad={Uri.EscapeDataString(facultad)}";
+
+    public static string EventosEnLugar(string lugar) =>
+        $"{EventosListar}?lugar={Uri.EscapeDataString(lugar)}";
+    // RF-08: ficha pública con el historial y la reputación del organizador.
+    public static string OrganizadorPerfil(string organizador) =>
+        $"organizadores/ver/{Uri.EscapeDataString(organizador)}";
 
     // Inscripciones y encuestas (asistente)
     public const string InscripcionesListar = "inscripciones/listar";
@@ -30,6 +44,11 @@ public static class Rutas
     public static string SolicitudSeguimiento(string idEvento) => $"solicitudes/seguimiento/{idEvento}";
     public static string SolicitudComprobante(string idEvento) => $"solicitudes/comprobante/{idEvento}";
     public static string PonentesListar(string idEvento) => $"ponentes/listar/{idEvento}";
+
+    // Artículos: catálogo maestro de equipamiento (tabla ARTICULO)
+    public const string ArticulosListar = "articulos/listar";
+    public const string ArticuloRegistrar = "articulos/registrar";
+    public static string ArticuloEditar(int id) => $"articulos/editar/{id}";
 
     // Espacios
     public const string EspaciosBuscar = "espacios/buscar";
@@ -57,6 +76,18 @@ public static class Rutas
     public static string OficinaEditar(int id) => $"oficinas/editar/{id}";
     public static string OficinasDeDireccion(int idDireccion) => $"oficinas/listar?direccion={idDireccion}";
 
+    // Auditoría y reportes (administrador)
+    public const string AuditoriaListar = "auditoria/listar";
+    public const string ReportesVer = "reportes/ver";
+
     // Notificaciones
     public const string NotificacionesListar = "notificaciones/listar";
+
+    // Actas de Entrada (Recepción) y Salida (Devolución) de Espacios
+    public const string ActasListar = "actas/listar";
+    public const string MisActasOrganizador = "organizador/mis-actas";
+    public static string ActaRecepcionRegistrar(string idEvento) => $"actas/recepcion/registrar/{idEvento}";
+    public static string ActaSalidaRegistrar(string idEvento) => $"actas/salida/registrar/{idEvento}";
+    public static string ActaVer(string idActa) => $"actas/ver/{idActa}";
 }
+

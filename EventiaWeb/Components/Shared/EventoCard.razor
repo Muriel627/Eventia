@@ -1,19 +1,45 @@
 @* Tarjeta de evento para el catálogo. *@
-<a href="@Rutas.EventoVer(Evento.IdEvento)" class="card h-100 evento-card">
+@* El contenedor ya no es un <a>: el nombre del organizador también es un
+   enlace (RF-06) y no se pueden anidar enlaces. Se usa stretched-link para
+   que toda la tarjeta siga llevando al detalle del evento. *@
+<div class="card h-100 evento-card position-relative">
     <div class="evento-banner" style="--color:@Evento.ColorBanner">
         <span class="fecha-bloque fecha-bloque-claro">
             <span class="dia">@Evento.Fecha.Day</span>
             <span class="mes">@Evento.Fecha.ToString("MMM", cultura)</span>
         </span>
+        @if (Evento.MatchIa.HasValue)
+        {
+            <span class="position-absolute top-0 end-0 m-2 badge rounded-pill bg-white text-dark shadow-sm px-2 py-1" style="font-size:0.75rem; border: 1px solid rgba(0,0,0,0.08);">
+                <i class="bi bi-stars text-primary me-1"></i>@Evento.MatchIa% Match IA
+            </span>
+        }
     </div>
     <div class="card-body d-flex flex-column">
-        <div class="small text-muted mb-1">@DatosDemo.Etiqueta(Evento.TipoEvento) · @DatosDemo.Etiqueta(Evento.TipoModalidad)</div>
-        <h3 class="h6 fw-bold mb-2">@Evento.Nombre</h3>
-        <div class="small text-muted mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="small text-muted">@Etiqueta(Evento.TipoEvento) · @Etiqueta(Evento.TipoModalidad)</span>
+            <a href="@Rutas.EventosDeOrganizador(Evento.Organizador)"
+               class="badge bg-light text-secondary border text-truncate text-decoration-none position-relative"
+               style="max-width: 140px; font-size:0.68rem; z-index:2;"
+               title="Ver todos los eventos de @Evento.Organizador">@Evento.Organizador</a>
+        </div>
+        <h3 class="h6 fw-bold mb-2">
+            <a href="@Rutas.EventoVer(Evento.IdEvento)" class="stretched-link text-reset text-decoration-none">@Evento.Nombre</a>
+        </h3>
+        <div class="small text-muted mb-2">
             <i class="bi bi-clock me-1"></i>@Evento.Horario
             <span class="mx-1">·</span>
-            <i class="bi bi-geo-alt me-1"></i>@Evento.Ubicacion
+            <i class="bi bi-geo-alt me-1"></i><a href="@Rutas.EventosEnLugar(Evento.Ubicacion)"
+               class="text-reset position-relative" style="z-index:2;"
+               title="Ver todos los eventos en @Evento.Ubicacion">@Evento.Ubicacion</a>
         </div>
+        @if (!string.IsNullOrEmpty(Evento.MotivoIa))
+        {
+            <div class="p-2 mb-3 rounded border-start border-3 border-primary" style="font-size: 0.76rem; background-color: #f0f7ff;">
+                <div class="text-primary fw-semibold mb-1"><i class="bi bi-magic me-1"></i>Sugerencia IA:</div>
+                <div class="text-secondary lh-sm">@Evento.MotivoIa</div>
+            </div>
+        }
         <div class="mt-auto">
             <div class="small text-muted mb-1">@Evento.CantidadInscritos de @Evento.Capacidad inscritos</div>
             <div class="progress" style="height:4px">
@@ -21,9 +47,26 @@
             </div>
         </div>
     </div>
-</a>
+</div>
 
 @code {
     [Parameter, EditorRequired] public EventoVM Evento { get; set; } = default!;
     private static readonly System.Globalization.CultureInfo cultura = new("es-PE");
+
+    private static string Etiqueta(string valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) return "";
+        return valor switch
+        {
+            "TALLER" => "Taller",
+            "CHARLA" => "Charla",
+            "CONGRESO" => "Congreso",
+            "FERIA" => "Feria",
+            "HACKATON" => "Hackatón",
+            "PRESENCIAL" => "Presencial",
+            "HIBRIDO" => "Híbrido",
+            "VIRTUAL" => "Virtual",
+            _ => char.ToUpper(valor[0]) + valor[1..].ToLowerInvariant()
+        };
+    }
 }

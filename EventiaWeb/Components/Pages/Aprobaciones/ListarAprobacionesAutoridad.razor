@@ -28,7 +28,8 @@
     </div>
 </div>
 
-<p role="status"><strong>Resultados: @lista.Count</strong></p>
+<p role="status" class="mb-1"><strong>Resultados: @lista.Count</strong></p>
+<ResumenOrden Ordenador="orden" Etiquetas="etiquetasOrden" OnCambio="() => { }" />
 
 @if (lista.Count == 0)
 {
@@ -41,23 +42,28 @@ else
             <caption>Resultados de la búsqueda</caption>
             <thead>
                 <tr>
-                    <th scope="col">N.º</th>
-                    <th scope="col">Evento</th>
-                    <th scope="col">Organizador</th>
-                    <th scope="col">Fecha del evento</th>
-                    <th scope="col">Enviada</th>
-                    <th scope="col">Estado</th>
+                    <EncabezadoOrdenable Texto="N.º" Columna="numero" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Evento" Columna="evento" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Organizador" Columna="organizador" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Puntaje" Columna="puntaje" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Fecha del evento" Columna="fechaEvento" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Enviada" Columna="enviada" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Estado" Columna="estado" Ordenador="orden" OnCambio="() => { }" />
                     <th scope="col">Acciones</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var s in lista)
+                @foreach (var s in orden.Aplicar(lista))
                 {
                     var ev = DatosDemo.ObtenerEvento(s.IdEvento);
                     <tr>
                         <td>@s.IdAprobacion</td>
                         <td class="fw-semibold">@ev.Nombre<div class="small text-muted fw-normal">@ev.Facultad</div></td>
-                        <td>@s.Organizador</td>
+                        <td>
+                            <a href="@Rutas.OrganizadorPerfil(s.Organizador)" target="_blank" rel="noopener"
+                               class="text-decoration-none">@s.Organizador <i class="bi bi-box-arrow-up-right small"></i></a>
+                        </td>
+                        <td><RatingOrganizador Organizador="DatosDemo.BuscarOrganizador(s.Organizador)" Compacto="true" /></td>
                         <td>@ev.Fecha.ToString("dd/MM/yyyy")</td>
                         <td>@s.FechaEmision.ToString("dd/MM HH:mm")</td>
                         <td><EstadoBadge Estado="@s.Estado" /></td>
@@ -82,6 +88,29 @@ else
 @code {
     private string texto = "";
     private string estado = "";
+
+    // Orden multicriterio: se aplica después de los filtros (ver Services/Ordenador.cs).
+    private readonly Ordenador<SolicitudVM> orden = new(new()
+    {
+        ["numero"] = s => s.IdAprobacion,
+        ["evento"] = s => DatosDemo.ObtenerEvento(s.IdEvento).Nombre,
+        ["organizador"] = s => s.Organizador,
+        ["puntaje"] = s => DatosDemo.BuscarOrganizador(s.Organizador)?.Rating ?? 0,
+        ["fechaEvento"] = s => DatosDemo.ObtenerEvento(s.IdEvento).Fecha.ToDateTime(DatosDemo.ObtenerEvento(s.IdEvento).HoraInicio),
+        ["enviada"] = s => s.FechaEmision,
+        ["estado"] = s => Ordenador<SolicitudVM>.PesoEstado(s.Estado)
+    }, "puntaje", "enviada");
+
+    private readonly Dictionary<string, string> etiquetasOrden = new()
+    {
+        ["numero"] = "N.º",
+        ["evento"] = "Evento",
+        ["organizador"] = "Organizador",
+        ["puntaje"] = "Puntaje",
+        ["fechaEvento"] = "Fecha del evento",
+        ["enviada"] = "Enviada",
+        ["estado"] = "Estado"
+    };
     private static IEnumerable<SolicitudVM> Todas => DatosDemo.Solicitudes.Where(s => s.TipoAprobacion == "AUTORIDAD");
     private List<SolicitudVM> lista = Todas.ToList();
 

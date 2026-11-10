@@ -5,47 +5,75 @@ namespace EventiaWeb.Services;
 
 // =====================================================================
 // SESIÓN DE DEMOSTRACIÓN (solo presentación - Laboratorio 9)
-// Guarda qué persona y qué perfil están "conectados" para que el menú
-// y el inicio muestren solo las opciones de ese rol. No valida nada.
+// Guarda la cuenta que inició sesión, los roles que le corresponden y el
+// rol con el que está navegando, para que el menú y el inicio muestren
+// solo las opciones de ese rol.
 //
-// En la integración real:
-//   1. El login envía código y contraseña al backend Java.
-//   2. Java (AutenticadorPUCPBL) valida la identidad contra la API PUCP.
-//   3. Java busca a la persona en la BD de Eventia y devuelve sus perfiles
-//      (todo usuario es Asistente; además puede ser Organizador, Autoridad
-//      o Administrador) y su CategoriaUsuario (prioridad de reserva).
-//   4. Blazor guarda ese resultado aquí en lugar de los datos de ejemplo.
+// Flujo:
+//   1. Login general: código o correo PUCP + contraseña.
+//   2. La API PUCP (AutenticadorPucp) valida y devuelve la cuenta y su cargo.
+//   3. ReglasRoles calcula los roles disponibles (la contraseña no se guarda).
+//   4. La persona elige uno de sus roles y entra.
 // =====================================================================
 public class SesionUsuario
 {
-    public PersonaDemo Persona { get; private set; } = DatosDemo.Persona("Asistente");
-    public string Rol { get; private set; } = "Asistente";
+    public CuentaPucp Cuenta { get; private set; } = DatosDemo.CuentaInicial;
+    public List<string> RolesDisponibles { get; private set; } = ReglasRoles.RolesDe(DatosDemo.CuentaInicial);
+    public string Rol { get; private set; } = ReglasRoles.RolesDe(DatosDemo.CuentaInicial)[0];
 
-    public string Nombre => Persona.Nombre;
-    public string NombreCorto => Persona.NombreCorto;
-    public string PrimerNombre => Persona.NombreCorto.Split(' ')[0];
-    public string Codigo => Persona.Codigo;
-    public string Correo => Persona.Correo;
-    public string Categoria => Persona.Categoria;
-    public string Organizacion => Persona.Organizacion;
-    public int NivelPrioridad => DatosDemo.NivelPrioridad(Persona.Categoria);
+    public string Nombre => Cuenta.Nombre;
+    public string NombreCorto => Cuenta.NombreCorto;
+    public string PrimerNombre => Cuenta.EsOrganizacion ? Cuenta.NombreCorto : Cuenta.NombreCorto.Split(' ')[0];
+    public string Codigo => Cuenta.Codigo;
+    public string Correo => Cuenta.Correo;
+    public string Cargo => Cuenta.Cargo;
+    public string Categoria => Cuenta.Categoria;
+    public string Organizacion => Cuenta.Organizacion;
+    public bool EsOrganizacion => Cuenta.EsOrganizacion;
+    public int NivelPrioridad => DatosDemo.NivelPrioridad(Cuenta.Categoria);
     public TemaRol Tema => DatosDemo.Tema(Rol);
     public string ClaseRol => Tema.Clase;
-    public string Saludo => $"¡Hola, {PrimerNombre}! {(Persona.Femenino ? "Bienvenida" : "Bienvenido")} de nuevo.";
-    public string Iniciales => string.Concat(Persona.NombreCorto.Split(' ').Select(p => p[0]));
+    public string Saludo => $"¡Hola, {PrimerNombre}! {Bienvenida} de nuevo.";
+    public string Iniciales => string.Concat(Cuenta.NombreCorto.Split(' ').Select(p => p[0])).ToUpper();
+
+    // Código o correo para mostrar (las organizaciones no tienen código PUCP).
+    public string Identificador => Cuenta.Codigo != "" ? Cuenta.Codigo : Cuenta.Correo;
+
+    private string Bienvenida => Cuenta.EsOrganizacion ? "Bienvenidos" : Cuenta.Femenino ? "Bienvenida" : "Bienvenido";
 
     public event Action? OnCambio;
 
-    // Ingresa con la persona de demostración de un rol.
-    public void IniciarComo(string rol) => Iniciar(DatosDemo.Persona(rol), rol);
-
-    // Ingresa con una persona usando uno de sus perfiles (ej. Luciana como Asistente).
-    public void Iniciar(PersonaDemo persona, string rol)
+    // Paso 1: la API aceptó los datos; se calculan los roles. Aún no elige rol.
+    public void IniciarSesion(CuentaPucp cuenta)
     {
-        Persona = persona;
-        Rol = rol;
+        Cuenta = cuenta;
+        RolesDisponibles = ReglasRoles.RolesDe(cuenta);
+        Rol = RolesDisponibles[0];
         OnCambio?.Invoke();
     }
 
+    // Paso 2: elige uno de SUS roles (también sirve para "Cambiar de rol").
+    public bool ElegirRol(string rol)
+    {
+        if (!RolesDisponibles.Contains(rol)) return false;
+        Rol = rol;
+        OnCambio?.Invoke();
+        return true;
+    }
+
+    public bool Tiene(string rol) => RolesDisponibles.Contains(rol);
+
     public bool Es(params string[] roles) => roles.Contains(Rol);
+    // ¿Esta cuenta responde como ORGANIZADOR de ese evento?
+    // Además del rol Organizador, una Autoridad también organiza eventos de
+    // su unidad (ej. la Facultad de Derecho) y debe poder firmar sus actas:
+    // antes solo podía firmar quien tuviera activo el rol "Organizador".
+    public bool ActuaComoOrganizador(string? organizador) =>
+        Es("Organizador", "Autoridad") && EsMiOrganizacion(organizador);
+    // ¿El organizador indicado es la organización de esta cuenta?
+    // Se usa para saber qué actas le toca firmar al organizador.
+    public bool EsMiOrganizacion(string? organizador) =>
+        !string.IsNullOrWhiteSpace(organizador) &&
+        (string.Equals(organizador, Organizacion, StringComparison.OrdinalIgnoreCase) ||
+         organizador.Contains(PrimerNombre, StringComparison.OrdinalIgnoreCase));
 }

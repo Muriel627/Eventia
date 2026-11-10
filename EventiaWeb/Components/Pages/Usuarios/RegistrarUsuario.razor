@@ -1,76 +1,125 @@
 @page "/usuarios/registrar"
 @page "/usuarios/editar/{Id:int}"
+@inject NavigationManager Nav
+@inject SesionUsuario Sesion
+@inject BitacoraAuditoria Bitacora
+@inject IUsuarioService UsuarioService
 
-@if (noExiste)
+@* =====================================================================
+   REGISTRAR / EDITAR USUARIO (RF-02) — conectado a la API (/usuarios).
+   El ROL no se elige: lo deriva el backend de la categoría y de si la
+   persona administra una oficina (misma regla que ReglasRoles). El rol
+   de Administrador se asigna al registrar una oficina.
+   ===================================================================== *@
+
+@if (!Sesion.Es("Administrador"))
 {
-    <NoEncontrado Titulo="No encontramos este usuario" Mensaje="@($"No existe un usuario con el código {Id}.")" Volver="@Rutas.UsuariosListar" TextoVolver="Ir a usuarios" />
+    <AccesoRestringido Roles="@(new[] { "Administrador" })" />
+}
+else if (cargando)
+{
+    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando...</div>
+}
+else if (noExiste)
+{
+    <NoEncontrado Titulo="No encontramos este usuario" Mensaje="@($"No existe un usuario con el código {Id}.")"
+                  Volver="@Rutas.UsuariosListar" TextoVolver="Ir a usuarios" />
 }
 else
 {
-    <PageTitle>@(Id.HasValue ? "Editar usuario" : "Registrar usuario") - Eventia</PageTitle>
+    <PageTitle>@(EsEdicion ? "Editar usuario" : "Registrar usuario") - Eventia</PageTitle>
 
-    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Usuario" : "Registrar Usuario")"
-                Subtitle="La identidad se valida con la cuenta PUCP; aquí se asignan el rol y la categoría en Eventia." />
+    <PageHeader Eyebrow="Administración" Title="@(EsEdicion ? "Editar Usuario" : "Registrar Usuario")"
+                Subtitle="La identidad se valida con la cuenta PUCP; aquí se registra su categoría en Eventia." />
 
     <div class="card shadow-sm" style="max-width:900px">
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label for="codigo" class="form-label">Código PUCP</label>
-                    <input id="codigo" class="form-control" value="@(usuario?.CodigoPUCP)" />
+                    <label for="codigo" class="form-label">Código PUCP <span class="text-danger">*</span></label>
+                    <input id="codigo" class="form-control" maxlength="8" @bind="form.CodigoPUCP" />
                 </div>
                 <div class="col-md-4">
-                    <label for="dni" class="form-label">Documento de identidad</label>
-                    <input id="dni" class="form-control" placeholder="DNI o CE" />
+                    <label for="dni" class="form-label">Documento de identidad <span class="text-danger">*</span></label>
+                    <input id="dni" class="form-control" placeholder="DNI o CE" maxlength="15" @bind="form.DocumentoIdentidad" />
                 </div>
                 <div class="col-md-4">
-                    <label for="correo" class="form-label">Correo PUCP</label>
-                    <input id="correo" type="email" class="form-control" value="@(usuario?.Correo)" />
-                </div>
-                <div class="col-md-6">
-                    <label for="nombres" class="form-label">Nombres</label>
-                    <input id="nombres" class="form-control" value="@(usuario?.Nombres)" />
-                </div>
-                <div class="col-md-6">
-                    <label for="apellidos" class="form-label">Apellidos</label>
-                    <input id="apellidos" class="form-control" value="@(usuario?.Apellidos)" />
+                    <label for="correo" class="form-label">Correo PUCP <span class="text-danger">*</span></label>
+                    <input id="correo" type="email" class="form-control" @bind="form.Correo" />
                 </div>
                 <div class="col-md-4">
-                    <label for="rol" class="form-label">Rol</label>
-                    <select id="rol" class="form-select">
-                        @foreach (var r in DatosDemo.Roles)
-                        {
-                            <option selected="@(usuario?.Rol == r)">@r</option>
-                        }
-                    </select>
+                    <label for="nombres" class="form-label">Nombres <span class="text-danger">*</span></label>
+                    <input id="nombres" class="form-control" @bind="form.Nombres" />
+                </div>
+                <div class="col-md-4">
+                    <label for="paterno" class="form-label">Apellido paterno <span class="text-danger">*</span></label>
+                    <input id="paterno" class="form-control" @bind="form.ApellidoPaterno" />
+                </div>
+                <div class="col-md-4">
+                    <label for="materno" class="form-label">Apellido materno</label>
+                    <input id="materno" class="form-control" @bind="form.ApellidoMaterno" />
                 </div>
                 <div class="col-md-5">
-                    <label for="categoria" class="form-label">Categoría (prioridad)</label>
-                    <select id="categoria" class="form-select">
+                    <label for="categoria" class="form-label">Categoría (prioridad de reserva)</label>
+                    <select id="categoria" class="form-select" @bind="form.Categoria">
                         @foreach (var c in DatosDemo.Categorias)
                         {
-                            <option selected="@(usuario?.Categoria == c)">@DatosDemo.Etiqueta(c) · nivel @DatosDemo.NivelPrioridad(c)</option>
+                            <option value="@c">@DatosDemo.Etiqueta(c) · nivel @DatosDemo.NivelPrioridad(c)</option>
                         }
                     </select>
+                    <div class="form-text">
+                        @if (form.Categoria == "ESTUDIANTE")
+                        {
+                            <span>Un estudiante puede inscribirse a eventos, pero no reservar espacios.</span>
+                        }
+                        else
+                        {
+                            <span>Nivel @DatosDemo.NivelPrioridad(form.Categoria) (1 = máxima prioridad).</span>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Rol en Eventia</label>
+                    <input class="form-control" value="@RolPrevisto" readonly disabled />
+                    <div class="form-text">
+                        @if (!string.IsNullOrEmpty(form.Oficina))
+                        {
+                            <span><i class="bi bi-building me-1"></i>Administra @form.Oficina.</span>
+                        }
+                        else
+                        {
+                            <span>Se deriva de la categoría. El de Administrador se asigna en Oficinas.</span>
+                        }
+                    </div>
                 </div>
                 <div class="col-md-3">
                     <label for="estado" class="form-label">Estado</label>
-                    <select id="estado" class="form-select">
-                        <option selected="@(usuario?.Estado != "INACTIVO")">Activo</option>
-                        <option selected="@(usuario?.Estado == "INACTIVO")">Inactivo</option>
+                    <select id="estado" class="form-select" @bind="form.Estado">
+                        <option value="ACTIVO">Activo</option>
+                        <option value="INACTIVO">Inactivo</option>
                     </select>
                 </div>
             </div>
 
+            @if (!string.IsNullOrWhiteSpace(error))
+            {
+                <div class="alert alert-warning mt-3 mb-0 py-2 small"><i class="bi bi-exclamation-triangle me-1"></i>@error</div>
+            }
+
             <div class="d-flex gap-2 mt-4">
-                <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar")</button>
+                <button type="button" class="btn btn-primary" @onclick="Guardar" disabled="@guardando">
+                    @if (guardando)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1"></span>
+                    }
+                    @(EsEdicion ? "Guardar cambios" : "Registrar")
+                </button>
                 <a href="@Rutas.UsuariosListar" class="btn btn-outline-secondary">Regresar</a>
             </div>
 
-            @* Mensaje como en RegistrarCliente de clase (solo visual, no se guarda). *@
             @if (!string.IsNullOrWhiteSpace(mensaje))
             {
-                <div class="alert alert-success mt-3 mb-0" role="status">@mensaje</div>
+                <div class="alert alert-success mt-3 mb-0" role="status"><i class="bi bi-check-circle me-1"></i>@mensaje</div>
             }
         </div>
     </div>
@@ -78,17 +127,81 @@ else
 
 @code {
     [Parameter] public int? Id { get; set; }
-    private UsuarioVM? usuario;
+
+    private UsuarioVM form = new();
+    private bool cargando = true;
+    private bool guardando;
     private bool noExiste;
     private string mensaje = "";
+    private string error = "";
 
-    protected override void OnParametersSet()
+    private bool EsEdicion => Id.HasValue;
+
+    // Vista previa del rol con la misma regla que aplica el backend.
+    private string RolPrevisto =>
+        !string.IsNullOrEmpty(form.Oficina) ? "Administrador"
+        : form.Categoria is "ALTAS_AUTORIDADES" or "AUTORIDADES_UNIDAD_ACADEMICA" ? "Autoridad"
+        : form.Categoria != "ESTUDIANTE" ? "Organizador"
+        : "Asistente";
+
+    protected override async Task OnParametersSetAsync()
     {
-        usuario = Id.HasValue ? DatosDemo.Usuarios.FirstOrDefault(u => u.IdUsuario == Id) : null;
-        noExiste = Id.HasValue && usuario is null;
-        mensaje = "";
+        mensaje = error = "";
+        cargando = true;
+        try
+        {
+            if (EsEdicion)
+            {
+                var existente = await UsuarioService.Obtener(Id!.Value);
+                noExiste = existente is null;
+                if (existente is not null) form = existente;
+            }
+            else
+            {
+                noExiste = false;
+                form = new UsuarioVM { Categoria = "ESTUDIANTE", Estado = "ACTIVO" };
+            }
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
     }
 
-    private void Guardar() =>
-        mensaje = Id.HasValue ? "El usuario se actualizó correctamente." : "El usuario se registró correctamente.";
+    private async Task Guardar()
+    {
+        mensaje = error = "";
+        guardando = true;
+        try
+        {
+            // Las validaciones (8 dígitos, correo @pucp.edu.pe, duplicados) las hace el backend
+            // y su mensaje se muestra tal cual.
+            if (EsEdicion)
+            {
+                form = await UsuarioService.Actualizar(form);
+                Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "USUARIO_MODIFICADO", form.CodigoPUCP, "", form.Estado,
+                                   $"{form.Nombres} {form.Apellidos}");
+                mensaje = "El usuario se actualizó correctamente.";
+            }
+            else
+            {
+                var creado = await UsuarioService.Registrar(form);
+                Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "USUARIO_REGISTRADO", creado.CodigoPUCP, "", creado.Rol,
+                                   $"{creado.Nombres} {creado.Apellidos}");
+                Nav.NavigateTo(Rutas.UsuarioEditar(creado.IdUsuario));
+            }
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
 }

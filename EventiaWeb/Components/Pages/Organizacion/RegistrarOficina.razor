@@ -1,75 +1,126 @@
 @page "/oficinas/registrar"
 @page "/oficinas/nueva"
 @page "/oficinas/editar/{Id:int}"
+@inject NavigationManager Nav
+@inject IOficinaService OficinaService
+@inject IDireccionService DireccionService
+@inject SesionUsuario Sesion
+@inject BitacoraAuditoria Bitacora
 
-@if (noExiste)
+@* =====================================================================
+   REGISTRAR / EDITAR OFICINA (RF-02) — conectado a la API (/oficinas).
+   Regla de negocio: la dirección padre y el administrador se eligen SOLO
+   al registrar. Al editar se muestran bloqueados y, además, el backend
+   rechaza cualquier intento de cambiarlos (doble control).
+   ===================================================================== *@
+
+@if (cargando)
+{
+    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando...</div>
+}
+else if (noExiste)
 {
     <NoEncontrado Titulo="No encontramos esta oficina" Mensaje="@($"No existe una oficina con el código {Id}.")" Volver="@Rutas.OficinasListar" TextoVolver="Ir a oficinas" />
 }
 else
 {
-    <PageTitle>@(Id.HasValue ? "Editar oficina" : "Registrar oficina") - Eventia</PageTitle>
+    <PageTitle>@(EsEdicion ? "Editar oficina" : "Registrar oficina") - Eventia</PageTitle>
 
-    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Oficina" : "Registrar Oficina")" Subtitle="Datos de contacto, dirección a la que pertenece y administrador encargado." />
+    <PageHeader Eyebrow="Administración" Title="@(EsEdicion ? "Editar Oficina" : "Registrar Oficina")" Subtitle="Datos de contacto, dirección a la que pertenece y administrador encargado." />
 
     <div class="card shadow-sm" style="max-width:900px">
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-8">
-                    <label for="nombre" class="form-label">Nombre</label>
-                    <input id="nombre" class="form-control" value="@(oficina?.Nombre)" maxlength="100" placeholder="Ej. Oficina de Infraestructura FCI" />
+                    <label for="nombre" class="form-label">Nombre <span class="text-danger">*</span></label>
+                    <input id="nombre" class="form-control" @bind="form.Nombre" maxlength="100" placeholder="Ej. Oficina de Infraestructura FCI" />
                 </div>
                 <div class="col-md-4">
                     <label for="anexo" class="form-label">Anexo telefónico</label>
-                    <input id="anexo" class="form-control" value="@(oficina?.TelefonoAnexo)" maxlength="10" placeholder="Ej. 4510" />
+                    <input id="anexo" class="form-control" @bind="form.TelefonoAnexo" maxlength="10" placeholder="Ej. 4510" />
                 </div>
                 <div class="col-md-6">
                     <label for="correo" class="form-label">Correo electrónico</label>
-                    <input id="correo" type="email" class="form-control" value="@(oficina?.CorreoElectronico)" placeholder="Ej. oficina@pucp.edu.pe" />
+                    <input id="correo" type="email" class="form-control" @bind="form.CorreoElectronico" placeholder="Ej. oficina@pucp.edu.pe" />
                 </div>
                 <div class="col-md-6">
                     <label for="web" class="form-label">Sitio web <span class="text-muted small">(opcional)</span></label>
-                    <input id="web" type="url" class="form-control" value="@(oficina?.SitioWebUrl)" placeholder="https://" />
+                    <input id="web" type="url" class="form-control" @bind="form.SitioWebUrl" placeholder="https://" />
                 </div>
+
                 <div class="col-md-6">
                     <label for="direccion" class="form-label">Dirección (padre)</label>
-                    <select id="direccion" class="form-select">
-                        <option value="" selected="@(oficina is null)">Seleccione una dirección</option>
-                        @foreach (var d in DatosOrganizacion.Direcciones.Where(x => x.Estado == "ACTIVO" || x.IdDireccion == oficina?.IdDireccion))
-                        {
-                            <option value="@d.IdDireccion" selected="@(oficina?.IdDireccion == d.IdDireccion)">@d.Nombre</option>
-                        }
-                    </select>
+                    @if (EsEdicion)
+                    {
+                        <input id="direccion" class="form-control" value="@form.NombreDireccion" readonly disabled />
+                        <div class="form-text"><i class="bi bi-lock me-1"></i>No se puede cambiar una vez registrada la oficina.</div>
+                    }
+                    else
+                    {
+                        <select id="direccion" class="form-select" @bind="form.IdDireccion">
+                            <option value="0">Seleccione una dirección</option>
+                            @foreach (var d in direcciones.Where(x => x.Estado == "ACTIVO"))
+                            {
+                                <option value="@d.IdDireccion">@d.Nombre</option>
+                            }
+                        </select>
+                    }
                 </div>
                 <div class="col-md-6">
                     <label for="administrador" class="form-label">Administrador asignado</label>
-                    <select id="administrador" class="form-select">
-                        <option value="" selected="@(oficina?.IdAdministrador is null)">Sin asignar</option>
-                        @foreach (var a in DatosOrganizacion.Administradores)
-                        {
-                            <option value="@a.IdAdministrador" selected="@(oficina?.IdAdministrador == a.IdAdministrador)">@a.NombreCompleto - @a.Cargo</option>
-                        }
-                    </select>
+                    @if (EsEdicion)
+                    {
+                        <input id="administrador" class="form-control"
+                               value="@(string.IsNullOrEmpty(form.NombreAdministrador) ? "Sin asignar" : form.NombreAdministrador)" readonly disabled />
+                        <div class="form-text"><i class="bi bi-lock me-1"></i>No se puede cambiar una vez registrada la oficina.</div>
+                    }
+                    else
+                    {
+                        <select id="administrador" class="form-select" @bind="idAdministradorTexto">
+                            <option value="">Sin asignar</option>
+                            @foreach (var c in candidatos)
+                            {
+                                <option value="@c.IdUsuario">@c.Nombres @c.ApellidoPaterno · @DatosDemo.Etiqueta(c.Categoria)</option>
+                            }
+                        </select>
+                        <div class="form-text">Personas activas que aún no administran otra oficina.</div>
+                    }
                 </div>
+                @if (!EsEdicion && idAdministradorTexto != "")
+                {
+                    <div class="col-md-6">
+                        <label for="cargo" class="form-label">Cargo del administrador</label>
+                        <input id="cargo" class="form-control" maxlength="60" @bind="form.CargoAdministrador" placeholder="Ej. Jefe de Infraestructura" />
+                    </div>
+                }
                 <div class="col-md-4">
                     <label for="estado" class="form-label">Estado</label>
-                    <select id="estado" class="form-select">
+                    <select id="estado" class="form-select" @bind="form.Estado" disabled="@(!EsEdicion)">
                         @foreach (var s in DatosOrganizacion.Estados)
                         {
-                            <option value="@s" selected="@((oficina?.Estado ?? "ACTIVO") == s)">@DatosDemo.Etiqueta(s)</option>
+                            <option value="@s">@DatosDemo.Etiqueta(s)</option>
                         }
                     </select>
+                    @if (EsEdicion)
+                    {
+                        <div class="form-text">Tiene @form.CantidadEspacios espacio(s) activo(s) a su cargo.</div>
+                    }
                 </div>
             </div>
 
+            @if (!string.IsNullOrWhiteSpace(error))
+            {
+                <div class="alert alert-warning mt-3 mb-0 py-2 small"><i class="bi bi-exclamation-triangle me-1"></i>@error</div>
+            }
+
             <div class="d-flex gap-2 mt-4">
-                <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar")</button>
+                <button type="button" class="btn btn-primary" @onclick="Guardar" disabled="@guardando">@(EsEdicion ? "Guardar cambios" : "Registrar")</button>
                 <a href="@Rutas.OficinasListar" class="btn btn-outline-secondary">Regresar</a>
             </div>
 
             @if (!string.IsNullOrWhiteSpace(mensaje))
             {
-                <div class="alert alert-success mt-3 mb-0" role="status">@mensaje</div>
+                <div class="alert alert-success mt-3 mb-0" role="status"><i class="bi bi-check-circle me-1"></i>@mensaje</div>
             }
         </div>
     </div>
@@ -77,17 +128,90 @@ else
 
 @code {
     [Parameter] public int? Id { get; set; }
-    private OficinaVM? oficina;
+
+    private OficinaVM form = new();
+    private List<DireccionVM> direcciones = new();
+    private List<UsuarioVM> candidatos = new();
+    private string idAdministradorTexto = "";   // <select> con opción "Sin asignar"
+    private bool cargando = true;
+    private bool guardando;
     private bool noExiste;
     private string mensaje = "";
+    private string error = "";
 
-    protected override void OnParametersSet()
+    private bool EsEdicion => Id.HasValue;
+
+    protected override async Task OnParametersSetAsync()
     {
-        oficina = Id.HasValue ? DatosOrganizacion.BuscarOficina(Id) : null;
-        noExiste = Id.HasValue && oficina is null;
-        mensaje = "";
+        mensaje = error = "";
+        cargando = true;
+        try
+        {
+            if (EsEdicion)
+            {
+                var existente = await OficinaService.Obtener(Id!.Value);
+                noExiste = existente is null;
+                if (existente is not null) form = existente;
+            }
+            else
+            {
+                noExiste = false;
+                form = new OficinaVM { Estado = "ACTIVO" };
+                idAdministradorTexto = "";
+                direcciones = await DireccionService.Listar();
+                candidatos = await OficinaService.CandidatosAdministrador();
+            }
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
     }
 
-    private void Guardar() =>
-        mensaje = Id.HasValue ? "La oficina se actualizó correctamente." : "La oficina se registró correctamente.";
+    private async Task Guardar()
+    {
+        mensaje = error = "";
+        if (string.IsNullOrWhiteSpace(form.Nombre))
+        {
+            error = "El nombre de la oficina es obligatorio.";
+            return;
+        }
+        if (!EsEdicion && form.IdDireccion <= 0)
+        {
+            error = "Selecciona la dirección a la que pertenece la oficina.";
+            return;
+        }
+
+        guardando = true;
+        try
+        {
+            if (EsEdicion)
+            {
+                // Se envían la dirección y el administrador ACTUALES: el backend
+                // rechaza el cambio si alguien intentara modificarlos.
+                form = await OficinaService.Actualizar(form);
+                Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "OFICINA_MODIFICADA", form.IdOficina.ToString(), "", form.Estado, form.Nombre);
+                mensaje = "La oficina se actualizó correctamente.";
+            }
+            else
+            {
+                form.IdAdministrador = int.TryParse(idAdministradorTexto, out var idAdm) ? idAdm : null;
+                var creada = await OficinaService.Registrar(form);
+                Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "OFICINA_REGISTRADA", creada.IdOficina.ToString(), "", creada.Estado, creada.Nombre);
+                Nav.NavigateTo(Rutas.OficinaEditar(creada.IdOficina));
+            }
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;   // ej. "La persona elegida ya administra otra oficina."
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
 }

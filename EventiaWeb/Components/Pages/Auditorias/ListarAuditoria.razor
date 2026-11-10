@@ -1,0 +1,177 @@
+﻿@page "/auditoria/listar"
+@inject BitacoraAuditoria Bitacora
+
+<PageTitle>Auditoría - Eventia</PageTitle>
+
+<PageHeader Eyebrow="Administración" Title="Auditoría del Sistema" Subtitle="Bitácora de acciones críticas: aprobaciones, rechazos, cancelaciones y cambios de estado." />
+
+@* Resumen de la bitácora completa (no depende de los filtros). *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="metrica"><span>Registros</span><strong>@todos.Count</strong></div></div>
+    <div class="col-6 col-md-3"><div class="metrica"><span>Aprobaciones</span><strong>@todos.Count(r => r.Accion.EndsWith("_APROBADO"))</strong></div></div>
+    <div class="col-6 col-md-3"><div class="metrica"><span>Rechazos</span><strong>@todos.Count(r => r.Accion.EndsWith("_RECHAZADO"))</strong></div></div>
+    <div class="col-6 col-md-3"><div class="metrica"><span>Cancelaciones</span><strong>@todos.Count(r => r.Accion == "EVENTO_CANCELADO")</strong></div></div>
+</div>
+
+@if (integra)
+{
+    <div class="alert alert-success small d-flex align-items-center gap-2" role="status">
+        <i class="bi bi-shield-check fs-5"></i>
+        <span><strong>Bitácora íntegra.</strong> Los registros solo se agregan: no se pueden editar ni eliminar, y cada uno queda sellado con el del anterior.</span>
+    </div>
+}
+else
+{
+    <div class="alert alert-danger small d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-shield-exclamation fs-5"></i>
+        <span><strong>Se detectó una alteración en la bitácora.</strong> La cadena de sellos no coincide; informe al responsable de seguridad.</span>
+    </div>
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label for="texto" class="form-label">Ingrese usuario, evento o motivo</label>
+                <input id="texto" class="form-control" placeholder="Ej. Valentino" @bind="texto" />
+            </div>
+            <div class="col-md-4">
+                <label for="accion" class="form-label">Acción</label>
+                <select id="accion" class="form-select" @bind="accion">
+                    <option value="">Todas</option>
+                    @foreach (var a in Acciones)
+                    {
+                        <option value="@a">@DatosDemo.Etiqueta(a)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="desde" class="form-label">Desde</label>
+                <input id="desde" type="date" class="form-control" @bind="desde" />
+            </div>
+            <div class="col-md-2">
+                <label for="hasta" class="form-label">Hasta</label>
+                <input id="hasta" type="date" class="form-control" @bind="hasta" />
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+            <button type="button" class="btn btn-primary" @onclick="Buscar"><i class="bi bi-search me-1"></i>Buscar</button>
+            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtro</button>
+        </div>
+    </div>
+</div>
+
+<p role="status"><strong>Resultados: @lista.Count</strong></p>
+
+@if (lista.Count == 0)
+{
+    <div class="alert alert-info" role="status">No se encontraron registros con esos filtros.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <caption>Registros de auditoría, del más reciente al más antiguo</caption>
+            <thead>
+                <tr>
+                    <th scope="col">N.º</th>
+                    <th scope="col">Fecha y hora</th>
+                    <th scope="col">Usuario</th>
+                    <th scope="col">Acción</th>
+                    <th scope="col">Evento</th>
+                    <th scope="col">Cambio de estado</th>
+                    <th scope="col">Motivo</th>
+                    <th scope="col">Sello</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in lista)
+                {
+                    var ev = DatosDemo.BuscarEvento(r.IdEvento);
+                    <tr>
+                        <td>@r.IdRegistro</td>
+                        <td class="text-nowrap">@r.FechaHora.ToString("dd/MM/yyyy")<div class="small text-muted">@r.FechaHora.ToString("HH:mm:ss")</div></td>
+                        <td>@r.Usuario<div class="small text-muted">@r.Rol</div></td>
+                        <td><span class="estado @ClaseAccion(r.Accion)"><span class="estado-punto"></span>@DatosDemo.Etiqueta(r.Accion)</span></td>
+                        <td>
+                            <a href="@Rutas.EventoVer(r.IdEvento)" class="fw-semibold text-decoration-none">@(ev?.Nombre ?? r.IdEvento)</a>
+                            <div class="small text-muted">@r.IdEvento</div>
+                        </td>
+                        <td class="text-nowrap">
+                            @if (string.IsNullOrEmpty(r.EstadoAnterior))
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                            else
+                            {
+                                <EstadoBadge Estado="@r.EstadoAnterior" />
+                            }
+                            <i class="bi bi-arrow-right mx-1 text-muted"></i>
+                            <EstadoBadge Estado="@r.EstadoNuevo" />
+                        </td>
+                        <td class="small">@(string.IsNullOrEmpty(r.Motivo) ? "—" : r.Motivo)</td>
+                        <td><code class="small" title="@r.Hash">@r.Hash[..8]</code></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <Paginacion Total="1" />
+}
+
+@code {
+    private string texto = "";
+    private string accion = "";
+    private DateOnly? desde;
+    private DateOnly? hasta;
+
+    private IReadOnlyList<RegistroAuditoriaVM> todos = Array.Empty<RegistroAuditoriaVM>();
+    private List<RegistroAuditoriaVM> lista = new();
+    private bool integra = true;
+
+    private static readonly string[] Acciones =
+    {
+        "SOLICITUD_ENVIADA", "VISTO_BUENO_APROBADO", "VISTO_BUENO_RECHAZADO", "ESPACIO_APROBADO",
+        "ESPACIO_RECHAZADO", "EVENTO_CANCELADO", "EVENTO_REPROGRAMADO", "RESERVA_DESPLAZADA"
+    };
+
+    protected override void OnInitialized()
+    {
+        todos = Bitacora.Registros;
+        integra = Bitacora.VerificarIntegridad();
+        lista = todos.OrderByDescending(r => r.IdRegistro).ToList();
+    }
+
+    private void Buscar()
+    {
+        todos = Bitacora.Registros;
+        lista = todos
+            .Where(r => texto == "" || r.Usuario.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                                    || r.Motivo.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                                    || r.IdEvento.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                                    || (DatosDemo.BuscarEvento(r.IdEvento)?.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase) ?? false))
+            .Where(r => accion == "" || r.Accion == accion)
+            .Where(r => desde is null || DateOnly.FromDateTime(r.FechaHora) >= desde)
+            .Where(r => hasta is null || DateOnly.FromDateTime(r.FechaHora) <= hasta)
+            .OrderByDescending(r => r.IdRegistro)
+            .ToList();
+    }
+
+    private void Limpiar()
+    {
+        texto = accion = "";
+        desde = hasta = null;
+        todos = Bitacora.Registros;
+        lista = todos.OrderByDescending(r => r.IdRegistro).ToList();
+    }
+
+    // Color de la etiqueta de acción (mismas clases que EstadoBadge).
+    private static string ClaseAccion(string a) => a switch
+    {
+        "VISTO_BUENO_APROBADO" or "ESPACIO_APROBADO" => "estado-ok",
+        "VISTO_BUENO_RECHAZADO" or "ESPACIO_RECHAZADO" or "EVENTO_CANCELADO" => "estado-error",
+        "SOLICITUD_ENVIADA" => "estado-pendiente",
+        "EVENTO_REPROGRAMADO" or "RESERVA_DESPLAZADA" => "estado-info",
+        _ => "estado-neutro"
+    };
+}

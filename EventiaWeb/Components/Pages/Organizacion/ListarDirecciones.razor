@@ -1,5 +1,15 @@
 @page "/direcciones/listar"
 @page "/direcciones"
+@inject IDireccionService DireccionService
+@inject SesionUsuario Sesion
+@inject BitacoraAuditoria Bitacora
+
+@* =====================================================================
+   GESTIONAR DIRECCIONES (RF-02) — conectado a la API (/direcciones).
+   El tacho es una baja LÓGICA (DELETE → INACTIVO). El backend la rechaza
+   si la dirección todavía tiene oficinas activas y la pantalla muestra
+   ese motivo.
+   ===================================================================== *@
 
 <PageTitle>Direcciones - Eventia</PageTitle>
 
@@ -37,49 +47,65 @@
 
 @if (!string.IsNullOrWhiteSpace(mensaje))
 {
-    <div class="alert alert-success" role="status">@mensaje</div>
+    <div class="alert @(mensajeEsError ? "alert-warning" : "alert-success")" role="status">@mensaje</div>
 }
 
-<p role="status"><strong>Resultados: @lista.Count</strong></p>
-
-@if (lista.Count == 0)
+@if (cargando)
 {
-    <div class="alert alert-info" role="status">No se encontraron direcciones con esos filtros.</div>
+    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando direcciones...</div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
-            <caption>Resultados de la búsqueda</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Código</th>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Oficinas</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var d in lista)
-                {
-                    var direccion = d;
+    <p role="status"><strong>Resultados: @lista.Count</strong></p>
+
+    @if (lista.Count == 0)
+    {
+        <div class="alert alert-info" role="status">No se encontraron direcciones con esos filtros.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <caption>Resultados de la búsqueda</caption>
+                <thead>
                     <tr>
-                        <td>@d.IdDireccion</td>
-                        <td class="fw-semibold">@d.Nombre</td>
-                        <td>@DatosOrganizacion.CantidadOficinas(d.IdDireccion)</td>
-                        <td><EstadoBadge Estado="@d.Estado" /></td>
-                        <td class="text-nowrap">
-                            <AccionesFila UrlEditar="@Rutas.DireccionEditar(d.IdDireccion)" OnEliminar="() => AbrirBaja(direccion)" TextoEliminar="Dar de baja">
-                                <a href="@Rutas.OficinasDeDireccion(d.IdDireccion)" class="btn-accion accion-otra" title="Ver oficinas"><i class="bi bi-building"></i></a>
-                            </AccionesFila>
-                        </td>
+                        <th scope="col">Código</th>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Oficinas activas</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Acciones</th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-    <Paginacion Total="1" />
+                </thead>
+                <tbody>
+                    @foreach (var d in lista)
+                    {
+                        var direccion = d;
+                        <tr>
+                            <td>@d.IdDireccion</td>
+                            <td><a href="@Rutas.DireccionEditar(d.IdDireccion)" class="enlace-titulo">@d.Nombre</a></td>
+                            <td>@d.CantidadOficinas</td>
+                            <td><EstadoBadge Estado="@d.Estado" /></td>
+                            <td class="text-nowrap">
+                                @if (d.Estado == "ACTIVO")
+                                {
+                                    <AccionesFila UrlEditar="@Rutas.DireccionEditar(d.IdDireccion)" OnEliminar="() => AbrirBaja(direccion)" TextoEliminar="Dar de baja">
+                                        <a href="@Rutas.OficinasDeDireccion(d.IdDireccion)" class="btn-accion accion-otra" title="Ver oficinas"><i class="bi bi-building"></i></a>
+                                    </AccionesFila>
+                                }
+                                else
+                                {
+                                    <AccionesFila UrlEditar="@Rutas.DireccionEditar(d.IdDireccion)">
+                                        <a href="@Rutas.OficinasDeDireccion(d.IdDireccion)" class="btn-accion accion-otra" title="Ver oficinas"><i class="bi bi-building"></i></a>
+                                    </AccionesFila>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <Paginacion Total="1" />
+    }
 }
 
 <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Dar de baja" Icono="bi-exclamation-triangle text-danger"
@@ -91,23 +117,50 @@ else
     private string texto = "";
     private string estado = "";
     private string mensaje = "";
+    private bool mensajeEsError;
+    private bool cargando = true;
     private bool mostrarModal;
     private DireccionVM? seleccionada;
-    private List<DireccionVM> lista = DatosOrganizacion.Direcciones.ToList();
+    private List<DireccionVM> todas = new();
+    private List<DireccionVM> lista = new();
+
+    protected override async Task OnInitializedAsync() => await Cargar();
+
+    private async Task Cargar()
+    {
+        cargando = true;
+        try
+        {
+            todas = await DireccionService.Listar();
+            Filtrar();
+        }
+        catch (ServicioException ex)
+        {
+            Avisar(ex.Message, true);
+            todas = lista = new();
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    // El filtro es local: las direcciones son pocas y ya están cargadas.
+    private void Filtrar() => lista = todas
+        .Where(d => texto == "" || d.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase))
+        .Where(d => estado == "" || d.Estado == estado)
+        .ToList();
 
     private void Buscar()
     {
         mensaje = "";
-        lista = DatosOrganizacion.Direcciones
-            .Where(d => texto == "" || d.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase))
-            .Where(d => estado == "" || d.Estado == estado)
-            .ToList();
+        Filtrar();
     }
 
     private void Limpiar()
     {
         texto = estado = mensaje = "";
-        lista = DatosOrganizacion.Direcciones.ToList();
+        Filtrar();
     }
 
     private void AbrirBaja(DireccionVM d)
@@ -116,6 +169,28 @@ else
         mostrarModal = true;
     }
 
-    // Solo visual: no se modifica ningún dato.
-    private void ConfirmarBaja() => mensaje = $"La dirección \"{seleccionada?.Nombre}\" se dio de baja correctamente.";
+    private async Task ConfirmarBaja()
+    {
+        if (seleccionada is null) return;
+        var nombre = seleccionada.Nombre;
+        try
+        {
+            await DireccionService.DarDeBaja(seleccionada.IdDireccion);
+            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "DIRECCION_DADA_DE_BAJA", seleccionada.IdDireccion.ToString(),
+                               "ACTIVO", "INACTIVO", nombre);
+            seleccionada = null;
+            await Cargar();
+            Avisar($"La dirección \"{nombre}\" se dio de baja correctamente.", false);
+        }
+        catch (ServicioException ex)
+        {
+            Avisar(ex.Message, true);   // ej. "No se puede dar de baja ... tiene 2 oficina(s) activa(s)"
+        }
+    }
+
+    private void Avisar(string texto, bool esError)
+    {
+        mensaje = texto;
+        mensajeEsError = esError;
+    }
 }

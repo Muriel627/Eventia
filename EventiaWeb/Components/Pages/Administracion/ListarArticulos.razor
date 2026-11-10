@@ -1,0 +1,245 @@
+@page "/articulos/listar"
+@page "/articulos/registrar"
+@page "/articulos/editar/{Id:int}"
+@inject SesionUsuario Sesion
+@inject BitacoraAuditoria Bitacora
+
+@* =====================================================================
+   CU: GESTIONAR ENTIDADES MAESTRAS — CATÁLOGO DE ARTÍCULOS (RF-03)
+   La tabla ARTICULO existía en el script SQL pero no tenía pantalla.
+   Es la fuente del autocompletado del inventario de los espacios, así que
+   sin ella el equipamiento se escribe de cualquier forma y se duplica.
+   ===================================================================== *@
+
+@if (!Sesion.Es("Administrador"))
+{
+    <AccesoRestringido Roles="@(new[] { "Administrador" })" />
+}
+else
+{
+    <PageTitle>Artículos - Eventia</PageTitle>
+
+    <PageHeader Eyebrow="Administración" Title="Catálogo de Artículos"
+                Subtitle="Modelos predeterminados de equipamiento. Alimentan el autocompletado del inventario de cada espacio.">
+        <Actions>
+            <a href="@Rutas.EspaciosListar" class="btn btn-outline-secondary">
+                <i class="bi bi-building me-1"></i>Ir a espacios
+            </a>
+        </Actions>
+    </PageHeader>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header">@(EsEdicion ? "Editar artículo" : "Nuevo artículo")</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label">Nombre <span class="text-danger">*</span></label>
+                        <input id="nombre" class="form-control" maxlength="80" @bind="formulario.Nombre"
+                               placeholder="Ej. Proyector multimedia" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="categoria" class="form-label">Categoría</label>
+                        <input id="categoria" class="form-control" list="categoriasArticulo" @bind="formulario.Categoria"
+                               placeholder="Ej. Audiovisual" />
+                        <datalist id="categoriasArticulo">
+                            @foreach (var c in CategoriasExistentes)
+                            {
+                                <option value="@c"></option>
+                            }
+                        </datalist>
+                    </div>
+                    <div class="mb-3">
+                        <label for="estado" class="form-label">Estado</label>
+                        <select id="estado" class="form-select" @bind="formulario.Estado">
+                            <option value="ACTIVO">Activo</option>
+                            <option value="INACTIVO">Inactivo</option>
+                        </select>
+                        <div class="form-text">Los artículos inactivos dejan de aparecer en el autocompletado.</div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(error))
+                    {
+                        <div class="alert alert-warning py-2 small mb-3">
+                            <i class="bi bi-exclamation-triangle me-1"></i>@error
+                        </div>
+                    }
+
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-primary" @onclick="Guardar">
+                            @(EsEdicion ? "Guardar cambios" : "Añadir artículo")
+                        </button>
+                        @if (EsEdicion)
+                        {
+                            <a href="@Rutas.ArticulosListar" class="btn btn-outline-secondary">Cancelar</a>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(mensaje))
+                    {
+                        <div class="alert alert-success mt-3 mb-0 py-2 small" role="status">
+                            <i class="bi bi-check-circle me-1"></i>@mensaje
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <label for="buscar" class="form-label">Buscar artículo</label>
+                    <input id="buscar" class="form-control" placeholder="Nombre o categoría" @bind="filtro" @bind:event="oninput" />
+                </div>
+            </div>
+
+            <p role="status"><strong>Resultados: @Filtrados.Count()</strong></p>
+
+            @if (!Filtrados.Any())
+            {
+                <div class="alert alert-info" role="status">No se encontraron artículos con ese criterio.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover align-middle">
+                        <caption>Catálogo maestro de equipamiento</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Código</th>
+                                <th scope="col">Nombre</th>
+                                <th scope="col">Categoría</th>
+                                <th scope="col">En uso</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Filtrados)
+                            {
+                                <tr>
+                                    <td>@a.IdArticulo</td>
+                                    <td class="fw-semibold">@a.Nombre</td>
+                                    <td>@(string.IsNullOrWhiteSpace(a.Categoria) ? "—" : a.Categoria)</td>
+                                    <td>
+                                        @{ var usos = EspaciosQueLoUsan(a.Nombre); }
+                                        @if (usos == 0)
+                                        {
+                                            <span class="text-muted small">Sin uso</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-light text-secondary border">@usos espacio(s)</span>
+                                        }
+                                    </td>
+                                    <td><EstadoBadge Estado="@a.Estado" /></td>
+                                    <td class="text-nowrap">
+                                        <AccionesFila UrlEditar="@Rutas.ArticuloEditar(a.IdArticulo)" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private ArticuloVM formulario = new() { Estado = "ACTIVO" };
+    private string filtro = "";
+    private string mensaje = "";
+    private string error = "";
+
+    private bool EsEdicion => Id.HasValue;
+
+    private IEnumerable<string> CategoriasExistentes =>
+        DatosDemo.Articulos.Select(a => a.Categoria)
+                           .Where(c => !string.IsNullOrWhiteSpace(c))
+                           .Distinct()
+                           .OrderBy(c => c);
+
+    private IEnumerable<ArticuloVM> Filtrados =>
+        DatosDemo.Articulos
+            .Where(a => filtro == ""
+                        || a.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase)
+                        || a.Categoria.Contains(filtro, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(a => a.Categoria).ThenBy(a => a.Nombre);
+
+    private static int EspaciosQueLoUsan(string nombre) =>
+        DatosDemo.Espacios.Count(e => e.Inventario.Any(i =>
+            DatosDemo.Normalizar(i.Nombre) == DatosDemo.Normalizar(nombre)));
+
+    protected override void OnParametersSet()
+    {
+        mensaje = "";
+        error = "";
+
+        if (EsEdicion)
+        {
+            var existente = DatosDemo.Articulos.FirstOrDefault(a => a.IdArticulo == Id);
+            formulario = existente is null
+                ? new ArticuloVM { Estado = "ACTIVO" }
+                : new ArticuloVM
+                {
+                    IdArticulo = existente.IdArticulo,
+                    Nombre = existente.Nombre,
+                    Categoria = existente.Categoria,
+                    Estado = existente.Estado
+                };
+        }
+        else
+        {
+            formulario = new ArticuloVM { Estado = "ACTIVO" };
+        }
+    }
+
+    private void Guardar()
+    {
+        error = "";
+        mensaje = "";
+
+        if (string.IsNullOrWhiteSpace(formulario.Nombre))
+        {
+            error = "El nombre del artículo es obligatorio.";
+            return;
+        }
+
+        // uq_articulo_nombre: el nombre es único en la tabla ARTICULO.
+        var repetido = DatosDemo.Articulos.FirstOrDefault(a =>
+            a.IdArticulo != formulario.IdArticulo &&
+            DatosDemo.Normalizar(a.Nombre) == DatosDemo.Normalizar(formulario.Nombre));
+
+        if (repetido is not null)
+        {
+            error = $"Ya existe «{repetido.Nombre}» en el catálogo. Edítalo en lugar de duplicarlo.";
+            return;
+        }
+
+        formulario.Nombre = formulario.Nombre.Trim();
+        formulario.Categoria = (formulario.Categoria ?? "").Trim();
+
+        if (EsEdicion)
+        {
+            var indice = DatosDemo.Articulos.FindIndex(a => a.IdArticulo == formulario.IdArticulo);
+            if (indice < 0) { error = "El artículo ya no existe."; return; }
+
+            DatosDemo.Articulos[indice] = formulario;
+            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ARTICULO_MODIFICADO",
+                               formulario.IdArticulo.ToString(), "", formulario.Estado, formulario.Nombre);
+            mensaje = "El artículo se actualizó correctamente.";
+        }
+        else
+        {
+            formulario.IdArticulo = DatosDemo.SiguienteIdArticulo();
+            DatosDemo.Articulos.Add(formulario);
+            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ARTICULO_REGISTRADO",
+                               formulario.IdArticulo.ToString(), "", "ACTIVO", formulario.Nombre);
+            mensaje = $"Se añadió «{formulario.Nombre}» al catálogo.";
+            formulario = new ArticuloVM { Estado = "ACTIVO" };
+        }
+    }
+}

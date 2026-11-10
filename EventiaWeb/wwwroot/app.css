@@ -1181,3 +1181,161 @@ button:focus-visible {
         right: .75rem;
         top: .5rem;
     }
+
+/* ---------- Login general y selección de rol ---------- */
+.rol-pucp { --rol: #042354; --rol-oscuro: #021838; --rol-suave: #e6ecf6; }
+
+.cuentas-demo {
+    border-top: 1px dashed var(--app-border);
+    padding-top: 16px;
+}
+
+.cuenta-demo {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    font-size: 13px;
+    text-align: left;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 4px 8px;
+}
+
+    .cuenta-demo:hover {
+        background: var(--rol-suave);
+        border-color: var(--app-border);
+    }
+
+.cargo-pucp {
+    display: inline-block;
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-size: 13px;
+    color: var(--app-muted);
+}
+
+.login-form h1,
+.login-form h1:focus,
+.login-form h1:focus-visible {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+/* =====================================================================
+   EDITOR WYSIWYG DE LA DESCRIPCIÓN DEL EVENTO (RF-05)
+   ===================================================================== */
+.editor-wysiwyg {
+    background-color: #fff;
+}
+
+.editor-wysiwyg:focus-within {
+    border-color: #86b7fe !important;
+    box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .15);
+}
+
+.editor-contenido {
+    max-height: 420px;
+    overflow-y: auto;
+    line-height: 1.55;
+}
+
+    .editor-contenido:empty::before {
+        content: attr(data-placeholder);
+        color: #9aa4b2;
+        pointer-events: none;
+    }
+
+    .editor-contenido h5 {
+        font-size: 1.02rem;
+        font-weight: 700;
+        margin: .65rem 0 .35rem;
+    }
+
+    .editor-contenido ul,
+    .editor-contenido ol {
+        padding-left: 1.4rem;
+        margin-bottom: .5rem;
+    }
+
+    .editor-contenido a {
+        color: #0a58ca;
+        text-decoration: underline;
+    }
+
+/* Descripción con formato ya guardada, al mostrarla en la ficha del evento */
+.texto-enriquecido > *:last-child {
+    margin-bottom: 0;
+}
+
+.texto-enriquecido ul,
+.texto-enriquecido ol {
+    padding-left: 1.3rem;
+}
+
+/* =====================================================================
+   REPUTACIÓN DEL ORGANIZADOR (RF-08)
+   ===================================================================== */
+.rating-estrellas {
+    font-size: .95rem;
+    letter-spacing: .06rem;
+}
+
+.rating-caja {
+    border: 1px solid #e5e7eb;
+    border-radius: .65rem;
+    padding: .75rem .9rem;
+    background-color: #fbfcfe;
+}
+
+.rating-valor {
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* Aviso de artículo duplicado en el inventario (RF-03) */
+.aviso-duplicado {
+    border-left: 4px solid #f0ad4e;
+}
+/* =====================================================================
+   ENCABEZADOS ORDENABLES
+   ===================================================================== */
+.btn-orden {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+    .btn-orden:hover span:first-child,
+    .btn-orden:focus-visible span:first-child {
+        text-decoration: underline;
+    }
+
+    .btn-orden.activo {
+        text-decoration: none;
+    }
+
+.orden-prioridad {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .9);
+    color: #1e3a8a;
+    font-size: .62rem;
+    font-weight: 700;
+}

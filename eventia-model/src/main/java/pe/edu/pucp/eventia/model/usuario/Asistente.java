@@ -7,6 +7,7 @@ import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoInscripcion;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 
@@ -23,7 +24,7 @@ public class Asistente {
     private ArrayList<Inscripcion> listaInscripciones;
 
     public Asistente(){
-
+        this.listaInscripciones=new ArrayList<>();
     }
 
     public Asistente(int idAsistente,String documentoIdentidad, String codigoPUCP, String nombres, String apellidoPaterno,
@@ -172,11 +173,26 @@ public class Asistente {
         if (evento == null) {
             return false;
         }
+
+        // 1. REGLA DE NEGOCIO (LOCK): Límite de 24 horas
+        LocalDateTime fechaHoraEvento = LocalDateTime.of(evento.getFecha(), evento.getHoraInicio());
+        LocalDateTime limiteCancelacion = fechaHoraEvento.minusHours(24);
+
+        // Si el momento actual ya pasó el límite de cancelación
+        if (LocalDateTime.now().isAfter(limiteCancelacion)) {
+            return false; // Bloquea la cancelación
+        }
+
+        // 2. Flujo normal
         Inscripcion inscripcion = buscarInscripcionPor(evento);
         if (inscripcion == null) {
             return false;
         }
         inscripcion.setEstadoInscripcion(TipoEstadoInscripcion.CANCELADA);
         return true;
+    }
+
+    public void darDeBaja() {
+        this.setEsActivo(TipoEstado.INACTIVO);
     }
 }

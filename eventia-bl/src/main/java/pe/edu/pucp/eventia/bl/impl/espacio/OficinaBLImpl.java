@@ -5,7 +5,10 @@ import pe.edu.pucp.eventia.dao.espacio.OficinaDAO;
 import pe.edu.pucp.eventia.dao.impl.espacio.OficinaDAOImpl;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.espacio.Oficina;
-
+import pe.edu.pucp.eventia.bl.error.BLException;
+import pe.edu.pucp.eventia.bl.error.NoEncontradoException;
+import pe.edu.pucp.eventia.bl.error.ValidacionException;
+import pe.edu.pucp.eventia.model.espacio.OficinaDetalle;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -62,6 +65,17 @@ public class OficinaBLImpl implements OficinaBL {
         if (actual.getTipoEstado() == TipoEstado.INACTIVO) {
             throw new IllegalArgumentException("La oficina con ID " + idOficina + " ya esta desactivada.");
         }
+
+        // Regla de negocio: no se da de baja una oficina con espacios activos a su cargo.
+        try {
+            OficinaDetalle detalle = oficinaDAO.obtenerDetalle(idOficina);
+            if (detalle != null && detalle.cantidadEspacios() > 0) {
+                throw new IllegalArgumentException("No se puede dar de baja la oficina '" + actual.getNombre()
+                        + "': tiene " + detalle.cantidadEspacios() + " espacio(s) activo(s) a su cargo.");
+            }
+        } catch (java.sql.SQLException ex) {
+            throw new IllegalStateException("No se pudo verificar los espacios de la oficina.", ex);
+        }
         return oficinaDAO.remove(idOficina);
     }
 
@@ -87,6 +101,56 @@ public class OficinaBLImpl implements OficinaBL {
         }
         oficina.habilitar();
         return update(oficina);
+    }
+
+
+    // ------------------------------------------------------------------
+    // Usados por la API REST (RF-02)
+    // ------------------------------------------------------------------
+    @Override
+    public List<OficinaDetalle> listarDetalle() throws BLException {
+        try {
+            return oficinaDAO.listarDetalle();
+        } catch (java.sql.SQLException ex) {
+            throw new BLException("No se pudo listar las oficinas.", ex);
+        }
+    }
+
+    @Override
+    public OficinaDetalle obtenerDetalle(int idOficina) throws BLException {
+        try {
+            OficinaDetalle detalle = oficinaDAO.obtenerDetalle(idOficina);
+            if (detalle == null) {
+                throw new NoEncontradoException("No existe la oficina con ID " + idOficina + ".");
+            }
+            return detalle;
+        } catch (java.sql.SQLException ex) {
+            throw new BLException("No se pudo obtener la oficina.", ex);
+        }
+    }
+
+    @Override
+    public OficinaDetalle registrarCompleta(Oficina oficina, int idDireccion, Integer idAdministrador,
+                                            String cargoAdministrador) throws BLException {
+        try {
+            validar(oficina);
+            validarNombreUnico(oficina.getNombre(), 0);
+        } catch (IllegalArgumentException ex) {
+            throw new ValidacionException(ex.getMessage());
+        }
+        if (idDireccion <= 0) {
+            throw new ValidacionException("Seleccione la direccion a la que pertenece la oficina.");
+        }
+        try {
+            int id = oficinaDAO.registrarCompleta(oficina, idDireccion, idAdministrador, cargoAdministrador);
+            return obtenerDetalle(id);
+        } catch (java.sql.SQLException ex) {
+            // Los SIGNAL del procedimiento traen un mensaje pensado para el usuario.
+            if ("45000".equals(ex.getSQLState())) {
+                throw new ValidacionException(ex.getMessage());
+            }
+            throw new BLException("No se pudo registrar la oficina.", ex);
+        }
     }
 
     // ------------------------------------------------------------------

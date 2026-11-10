@@ -4,6 +4,7 @@ import pe.edu.pucp.eventia.bl.usuario.AsistenteBL;
 import pe.edu.pucp.eventia.bl.BusinessLogicException;
 import pe.edu.pucp.eventia.dao.usuario.AsistenteDAO;
 import pe.edu.pucp.eventia.dao.impl.usuario.AsistenteDAOImpl;
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.usuario.Asistente;
 
 import java.util.List;
@@ -40,7 +41,15 @@ public class AsistenteBLImpl implements AsistenteBL {
 
     @Override
     public void eliminar(int idAsistente) throws BusinessLogicException {
-        obtenerPorId(idAsistente);
+        // 1. Capturamos el asistente para revisar su estado
+        Asistente asistente = obtenerPorId(idAsistente);
+
+        // 2. Validamos que no esté inactivo previamente
+        if (asistente.getEsActivo() == TipoEstado.INACTIVO) {
+            throw new BusinessLogicException("El asistente ya se encuentra eliminado (inactivo).");
+        }
+
+        // 3. Ejecutamos la baja en BD
         if (!asistenteDAO.remove(idAsistente)) {
             throw new BusinessLogicException("No se pudo eliminar al asistente");
         }

@@ -47,3 +47,22 @@ build/
 **/obj/
 *.user
 *.suo
+
+# Archivos de credenciales y secretos locales
+.env
+.env.*
+*.secrets.json
+appsettings.Local.json
+
+out/
+
+# 2. Archivos compilados y empaquetados sueltos
+*.class
+*.war
+*.ear
+*.jar
+
+# 3. Logs del servidor o de la aplicación
+*.log
+server.log
+db.properties

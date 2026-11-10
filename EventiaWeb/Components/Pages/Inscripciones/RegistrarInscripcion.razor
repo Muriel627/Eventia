@@ -1,8 +1,19 @@
 @page "/inscripciones/registrar/{Id}"
+@using EventiaWeb.Services.Rest
 @inject NavigationManager Nav
 @inject SesionUsuario Sesion
+@inject ICatalogoService CatalogoService
+@inject IInscripcionService InscripcionService
 
-@if (noExiste)
+@if (cargando)
+{
+    <div class="d-flex justify-content-center align-items-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+}
+else if (noExiste || evento is null)
 {
     <NoEncontrado Titulo="Este evento no admite inscripciones" Mensaje="El evento no existe o todavía no está publicado." Volver="@Rutas.EventosListar" TextoVolver="Ir a eventos" />
 }
@@ -12,18 +23,26 @@ else
 
     <PageHeader Eyebrow="Asistente" Title="Registrar Inscripción" Subtitle="Revisa los datos antes de confirmar tu participación." />
 
+    @if (!string.IsNullOrEmpty(errorMensaje))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+            <div>@errorMensaje</div>
+        </div>
+    }
+
     <div class="row g-4">
         <div class="col-lg-7">
             <div class="card">
                 <div class="card-header">Evento seleccionado</div>
                 <div class="card-body">
                     <h2 class="h5 fw-bold">@evento.Nombre</h2>
-                    <p class="text-muted">@evento.Facultad · @DatosDemo.Etiqueta(evento.TipoEvento) · @DatosDemo.Etiqueta(evento.TipoModalidad)</p>
+                    <p class="text-muted">@evento.Facultad · @Etiqueta(evento.TipoEvento) · @Etiqueta(evento.TipoModalidad)</p>
                     <div class="row g-2">
                         <div class="col-sm-6"><i class="bi bi-calendar-event me-1"></i>@evento.Fecha.ToString("dd/MM/yyyy")</div>
                         <div class="col-sm-6"><i class="bi bi-clock me-1"></i>@evento.Horario</div>
                         <div class="col-sm-6"><i class="bi bi-geo-alt me-1"></i>@evento.Ubicacion</div>
-                        <div class="col-sm-6"><i class="bi bi-people me-1"></i>Vacantes: @(evento.Capacidad - evento.CantidadInscritos)</div>
+                        <div class="col-sm-6"><i class="bi bi-people me-1"></i>Vacantes: @(Math.Max(0, evento.Capacidad - evento.CantidadInscritos))</div>
                     </div>
                     @if (evento.Requisitos.Count > 0)
                     {
@@ -55,12 +74,22 @@ else
                         <label class="form-check-label" for="recordatorio">Deseo recibir un recordatorio 24 h antes</label>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-primary" disabled="@(!CumpleRequisitos)" @onclick="() => mostrarModal = true">Confirmar inscripción</button>
+                        <button type="button" class="btn btn-primary" disabled="@(!CumpleRequisitos || enviando)" @onclick="ConfirmarInscripcion">
+                            @if (enviando)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1"></span>
+                                <span>Inscribiendo...</span>
+                            }
+                            else
+                            {
+                                <span>Confirmar inscripción</span>
+                            }
+                        </button>
                         <a href="@Rutas.EventoVer(evento.IdEvento)" class="btn btn-outline-secondary">Cancelar</a>
                     </div>
                     @if (!CumpleRequisitos)
                     {
-                        <p class="login-error mt-2 mb-0">*Marque todos los requisitos para poder inscribirse*</p>
+                        <p class="login-error mt-2 mb-0 text-danger small">*Marque todos los requisitos para poder inscribirse*</p>
                     }
                 </div>
             </div>
@@ -69,24 +98,88 @@ else
 
     <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Inscripción registrada" Icono="bi-check-circle text-success"
                        TextoCancelar="Seguir explorando" TextoConfirmar="Ver mis inscripciones" OnConfirmar="@(() => Nav.NavigateTo(Rutas.InscripcionesListar))">
-        Inscripción registrada correctamente en <strong>@evento.Nombre</strong>. Recibirá una confirmación por correo.
+        <p>Inscripción registrada correctamente en <strong>@evento.Nombre</strong>.</p>
+        @if (!string.IsNullOrEmpty(mensajeAviso))
+        {
+            <div class="alert alert-warning d-flex align-items-center gap-2 mb-0">
+                <i class="bi bi-info-circle-fill"></i>
+                <div>@mensajeAviso</div>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted small mb-0">Recibirás una confirmación en tu correo institucional (@Sesion.Correo).</p>
+        }
     </ModalConfirmacion>
 }
 
 @code {
     [Parameter] public string Id { get; set; } = "";
-    private EventoVM evento = default!;
+    private EventoVM? evento;
+    private bool cargando = true;
     private bool noExiste;
+    private bool enviando;
     private bool mostrarModal;
+    private string? errorMensaje;
+    private string? mensajeAviso;
 
-    // Un checkbox por requisito (validación del formulario, no lógica de negocio).
     private bool[] marcados = Array.Empty<bool>();
-    private bool CumpleRequisitos => marcados.All(m => m);
+    private bool CumpleRequisitos => marcados.Length == 0 || marcados.All(m => m);
 
-    protected override void OnParametersSet()
+    private static string Etiqueta(string valor) => MapeadoresCatalogo.Etiqueta(valor);
+
+    protected override async Task OnParametersSetAsync()
     {
-        evento = DatosDemo.BuscarEvento(Id)!;
-        noExiste = evento is null || evento.Estado is not ("APROBADO" or "REPROGRAMADO");
-        marcados = new bool[evento?.Requisitos.Count ?? 0];
+        cargando = true;
+        errorMensaje = null;
+        try
+        {
+            var dto = await CatalogoService.ObtenerEventoAsync(Id);
+            if (dto is null)
+            {
+                noExiste = true;
+            }
+            else
+            {
+                evento = dto.ToVM();
+                noExiste = evento.Estado is not ("APROBADO" or "REPROGRAMADO");
+                marcados = new bool[evento?.Requisitos.Count ?? 0];
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMensaje = ex.Message;
+            noExiste = true;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task ConfirmarInscripcion()
+    {
+        if (evento is null) return;
+        enviando = true;
+        errorMensaje = null;
+        mensajeAviso = null;
+        try
+        {
+            var resp = await InscripcionService.InscribirAsync(evento.IdEvento, Sesion.Identificador);
+            mensajeAviso = resp.MensajeAviso;
+            mostrarModal = true;
+        }
+        catch (ServicioException ex)
+        {
+            errorMensaje = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            errorMensaje = $"Error al procesar la inscripción: {ex.Message}";
+        }
+        finally
+        {
+            enviando = false;
+        }
     }
 }

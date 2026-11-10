@@ -1,0 +1,33 @@
+@page "/roles"
+@layout LoginLayout
+
+<PageTitle>Seleccione su rol - Eventia</PageTitle>
+
+@* Después del login: solo aparecen los roles que corresponden al cargo de la cuenta (ReglasRoles). *@
+<div class="inicio-page">
+    <div class="text-center mb-5">
+        <span class="brand-badge mb-3" style="width:56px;height:56px;font-size:24px"><i class="bi bi-calendar2-event"></i></span>
+        <h1 class="inicio-titulo mb-1">¡Hola, @Sesion.PrimerNombre!</h1>
+        <p class="text-secondary mb-2">Seleccione el rol con el que desea ingresar</p>
+        <span class="cargo-pucp"><i class="bi bi-person-vcard me-1"></i>@Sesion.Identificador · @Sesion.Cargo</span>
+    </div>
+
+    <div class="row g-4 w-100 justify-content-center" style="max-width:1200px">
+        @foreach (var rol in Sesion.RolesDisponibles)
+        {
+            var tema = DatosDemo.Tema(rol);
+            <div class="col-sm-6 col-xl-3">
+                <div class="tipo-usuario @tema.Clase">
+                    <i class="bi @tema.Icono icono"></i>
+                    <h2>@tema.Titulo</h2>
+                    <p>@tema.Descripcion</p>
+                    <button type="button" class="btn btn-primary px-4" @onclick="() => Entrar(rol)">@tema.TextoBoton</button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <a href="@Rutas.IniciarSesion" class="small text-secondary mt-4"><i class="bi bi-arrow-left me-1"></i>No soy yo, ingresar con otra cuenta</a>
+
+    <p class="login-footer">Programación 3 · Pontificia Universidad Católica del Perú</p>
+</div>
