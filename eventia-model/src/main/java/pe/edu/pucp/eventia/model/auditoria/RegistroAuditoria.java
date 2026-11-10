@@ -15,6 +15,14 @@ public class RegistroAuditoria {
     private String motivo;
     private LocalDateTime fechaHora;
 
+    // Campos de visualizacion y hash
+    private String nombreUsuario;
+    private String rolUsuario;
+    private String idEvento;
+    private String nombreEvento;
+    private String hash;
+    private String hashPrevio;
+
     public RegistroAuditoria() {
         this.fechaHora = LocalDateTime.now();
     }
@@ -143,4 +151,22 @@ public class RegistroAuditoria {
                 estadoNuevo != null ? estadoNuevo : "N/A",
                 motivo != null ? motivo : "-");
     }
+
+    public String getNombreUsuario() { return nombreUsuario; }
+    public void setNombreUsuario(String nombreUsuario) { this.nombreUsuario = nombreUsuario; }
+
+    public String getRolUsuario() { return rolUsuario; }
+    public void setRolUsuario(String rolUsuario) { this.rolUsuario = rolUsuario; }
+
+    public String getIdEvento() { return idEvento; }
+    public void setIdEvento(String idEvento) { this.idEvento = idEvento; }
+
+    public String getNombreEvento() { return nombreEvento; }
+    public void setNombreEvento(String nombreEvento) { this.nombreEvento = nombreEvento; }
+
+    public String getHash() { return hash; }
+    public void setHash(String hash) { this.hash = hash; }
+
+    public String getHashPrevio() { return hashPrevio; }
+    public void setHashPrevio(String hashPrevio) { this.hashPrevio = hashPrevio; }
 }

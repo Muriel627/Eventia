@@ -13,4 +13,5 @@ public interface OrganizadorBL {
     void eliminar(int idAsistente) throws BusinessLogicException;
     Organizador obtenerPorId(int idAsistente) throws BusinessLogicException;
     List<Organizador> listar();
+    pe.edu.pucp.eventia.model.usuario.HistorialOrganizador obtenerHistorial(String identificador) throws pe.edu.pucp.eventia.bl.error.BLException;
 }

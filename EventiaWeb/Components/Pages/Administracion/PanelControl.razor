@@ -94,13 +94,14 @@ else
 
 @* Cancelación por el administrador: con menos de 48 h el motivo es obligatorio. *@
 <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Cancelar evento" Icono="bi-exclamation-triangle text-danger"
-                   TextoCancelar="No" TextoConfirmar="Cancelar y notificar" ClaseConfirmar="btn-danger">
+                   TextoCancelar="No" TextoConfirmar="Cancelar y notificar" ClaseConfirmar="btn-danger"
+                   OnConfirmar="ConfirmarCancelacion">
     @if (seleccionado is not null)
     {
         <p class="mb-2">¿Desea cancelar <strong>@seleccionado.Nombre</strong> (@seleccionado.Fecha.ToString("dd/MM/yyyy") · @seleccionado.Horario)?</p>
         <div class="alert alert-danger small py-2">Faltan menos de 48 horas para el evento: el motivo es obligatorio.</div>
         <label for="motivoCancelacion" class="form-label">Motivo</label>
-        <textarea id="motivoCancelacion" class="form-control mb-2" rows="3"></textarea>
+        <textarea id="motivoCancelacion" class="form-control mb-2" rows="3" @bind="motivoCancelacion"></textarea>
         @if (errorMotivo)
         {
             <p class="login-error mb-2">*Ingrese el motivo de la cancelación*</p>

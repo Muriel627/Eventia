@@ -1,4 +1,4 @@
-﻿@implements IDisposable
+@implements IDisposable
 @inject SesionUsuario Sesion
 @inject NavigationManager Nav
 
@@ -71,12 +71,17 @@
 @code {
     private bool campanaAbierta;
 
-    private int NoLeidas => DatosDemo.NoLeidas(Sesion.Rol);
-    private List<NotificacionVM> Ultimas => DatosDemo.NotificacionesDe(Sesion.Rol).Take(5).ToList();
+    private List<NotificacionVM> Mias => DatosDemo.Notificaciones
+        .Where(n => n.Destino == "Asistente" || n.Destino == Sesion.Rol)
+        .OrderByDescending(n => n.FechaEnvio)
+        .ToList();
 
-    protected override void OnInitialized() => DatosDemo.NotificacionesCambiaron += Refrescar;
+    private int NoLeidas => Mias.Count(n => n.Estado != "LEIDA");
+    private List<NotificacionVM> Ultimas => Mias.Take(5).ToList();
+
+    protected override void OnInitialized() { }
     private void Refrescar() => InvokeAsync(StateHasChanged);
-    public void Dispose() => DatosDemo.NotificacionesCambiaron -= Refrescar;
+    public void Dispose() { }
 
     private void AlternarCampana() => campanaAbierta = !campanaAbierta;
 
@@ -84,9 +89,15 @@
     private void AbrirNotificacion(NotificacionVM n)
     {
         campanaAbierta = false;
-        DatosDemo.MarcarLeida(n);
+        n.Estado = "LEIDA";
         Nav.NavigateTo(string.IsNullOrWhiteSpace(n.Enlace) ? Rutas.NotificacionesListar : n.Enlace);
     }
 
-    private void MarcarTodasDesdeCampana() => DatosDemo.MarcarTodasLeidas(Sesion.Rol);
+    private void MarcarTodasDesdeCampana()
+    {
+        foreach (var n in Mias)
+        {
+            n.Estado = "LEIDA";
+        }
+    }
 }

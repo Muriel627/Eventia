@@ -20,6 +20,7 @@ public interface AuditoriaBL {
                                       String estadoNuevo, String motivo, Connection conn) throws SQLException;
 
     List<RegistroAuditoria> listarAuditorias();
+    List<RegistroAuditoria> listarConFiltros(String texto, String accion, java.time.LocalDateTime desde, java.time.LocalDateTime hasta);
     RegistroAuditoria obtenerPorId(int idRegistro);
 }
 

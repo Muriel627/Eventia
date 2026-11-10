@@ -19,6 +19,23 @@ public class RegistroAprobacion {
     /** idAsistente de quien debe responder: la Autoridad (paso 1) o el Administrador del espacio (paso 2). */
     private int idResponsable;
 
+    // Campos enriquecidos para la vista y listados
+    private String nombreEvento;
+    private String tipoEvento;
+    private String fecha;
+    private String horaInicio;
+    private String horaFin;
+    private String espacio;
+    private String oficina;
+    private int idOrganizador;
+    private String organizador;
+    private String categoria;
+    private int nivelPrioridad;
+    private double ratingOrganizador = 5.0;
+    private boolean tieneOportunidad = true;
+    private String responsable;
+    private boolean tieneConflicto;
+
     public RegistroAprobacion() {
         this.estadoAprobacion = EstadoAprobacion.PENDIENTE;
         this.fechaEmision = LocalDateTime.now();
@@ -170,4 +187,49 @@ public class RegistroAprobacion {
         this.idResponsable = idResponsable;
         return this;
     }
+
+    public String getNombreEvento() { return nombreEvento; }
+    public void setNombreEvento(String nombreEvento) { this.nombreEvento = nombreEvento; }
+
+    public String getTipoEvento() { return tipoEvento; }
+    public void setTipoEvento(String tipoEvento) { this.tipoEvento = tipoEvento; }
+
+    public String getFecha() { return fecha; }
+    public void setFecha(String fecha) { this.fecha = fecha; }
+
+    public String getHoraInicio() { return horaInicio; }
+    public void setHoraInicio(String horaInicio) { this.horaInicio = horaInicio; }
+
+    public String getHoraFin() { return horaFin; }
+    public void setHoraFin(String horaFin) { this.horaFin = horaFin; }
+
+    public String getEspacio() { return espacio; }
+    public void setEspacio(String espacio) { this.espacio = espacio; }
+
+    public String getOficina() { return oficina; }
+    public void setOficina(String oficina) { this.oficina = oficina; }
+
+    public int getIdOrganizador() { return idOrganizador; }
+    public void setIdOrganizador(int idOrganizador) { this.idOrganizador = idOrganizador; }
+
+    public String getOrganizador() { return organizador; }
+    public void setOrganizador(String organizador) { this.organizador = organizador; }
+
+    public String getCategoria() { return categoria; }
+    public void setCategoria(String categoria) { this.categoria = categoria; }
+
+    public int getNivelPrioridad() { return nivelPrioridad; }
+    public void setNivelPrioridad(int nivelPrioridad) { this.nivelPrioridad = nivelPrioridad; }
+
+    public double getRatingOrganizador() { return ratingOrganizador; }
+    public void setRatingOrganizador(double ratingOrganizador) { this.ratingOrganizador = ratingOrganizador; }
+
+    public boolean isTieneOportunidad() { return tieneOportunidad; }
+    public void setTieneOportunidad(boolean tieneOportunidad) { this.tieneOportunidad = tieneOportunidad; }
+
+    public String getResponsable() { return responsable; }
+    public void setResponsable(String responsable) { this.responsable = responsable; }
+
+    public boolean isTieneConflicto() { return tieneConflicto; }
+    public void setTieneConflicto(boolean tieneConflicto) { this.tieneConflicto = tieneConflicto; }
 }

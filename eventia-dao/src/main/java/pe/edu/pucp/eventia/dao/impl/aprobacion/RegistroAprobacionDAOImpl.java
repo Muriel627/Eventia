@@ -101,6 +101,65 @@ public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
         }
     }
 
+    @Override
+    public List<RegistroAprobacion> listarAprobaciones(String tipo, String estado) {
+        List<RegistroAprobacion> lista = new ArrayList<>();
+        try (Connection conn = conectar();
+             CallableStatement cs = conn.prepareCall("{call sp_listar_aprobaciones(?, ?)}")) {
+            cs.setString(1, (tipo != null && !tipo.isBlank()) ? tipo : null);
+            cs.setString(2, (estado != null && !estado.isBlank()) ? estado : null);
+            try (ResultSet rs = cs.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearDetalle(rs));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al listar aprobaciones con sp_listar_aprobaciones: " + e.getMessage());
+            List<RegistroAprobacion> fallback = listAll();
+            for (RegistroAprobacion ap : fallback) {
+                if ((tipo == null || tipo.isBlank() || (ap.getTipoAprobacion() != null && ap.getTipoAprobacion().name().equalsIgnoreCase(tipo))) &&
+                    (estado == null || estado.isBlank() || (ap.getEstadoAprobacion() != null && ap.getEstadoAprobacion().name().equalsIgnoreCase(estado)))) {
+                    lista.add(ap);
+                }
+            }
+        }
+        return lista;
+    }
+
+    @Override
+    public RegistroAprobacion obtenerDetalle(int idAprobacion) {
+        try (Connection conn = conectar();
+             CallableStatement cs = conn.prepareCall("{call sp_obtener_aprobacion(?)}")) {
+            cs.setInt(1, idAprobacion);
+            try (ResultSet rs = cs.executeQuery()) {
+                if (rs.next()) {
+                    return mapearDetalle(rs);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al obtener aprobacion por sp_obtener_aprobacion: " + e.getMessage());
+        }
+        return load(idAprobacion);
+    }
+
+    @Override
+    public void registrarDecision(int idAprobacion, String decision, String motivo, Integer idResponsable) {
+        try (Connection conn = conectar();
+             CallableStatement cs = conn.prepareCall("{call sp_registrar_decision(?, ?, ?, ?)}")) {
+            cs.setInt(1, idAprobacion);
+            cs.setString(2, decision);
+            cs.setString(3, (motivo != null && !motivo.isBlank()) ? motivo : null);
+            if (idResponsable != null && idResponsable > 0) {
+                cs.setInt(4, idResponsable);
+            } else {
+                cs.setNull(4, Types.INTEGER);
+            }
+            cs.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
     // ------------------------------------------------------------------
     // Lecturas
     // ------------------------------------------------------------------
@@ -180,6 +239,35 @@ public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
         if (respuesta != null) ap.setFechaRespuesta(respuesta.toLocalDateTime());
         ap.setMotivoRechazo(rs.getString("motivoRechazo"));
         ap.setIdResponsable(rs.getInt("idResponsable"));
+        return ap;
+    }
+
+    private RegistroAprobacion mapearDetalle(ResultSet rs) throws SQLException {
+        RegistroAprobacion ap = mapear(rs);
+        try { ap.setNombreEvento(rs.getString("nombreEvento")); } catch (SQLException ignored) {}
+        try { ap.setTipoEvento(rs.getString("tipoEvento")); } catch (SQLException ignored) {}
+        try {
+            java.sql.Date d = rs.getDate("fecha");
+            if (d != null) ap.setFecha(d.toString());
+        } catch (SQLException ignored) {}
+        try {
+            java.sql.Time hi = rs.getTime("horaInicio");
+            if (hi != null) ap.setHoraInicio(hi.toString());
+        } catch (SQLException ignored) {}
+        try {
+            java.sql.Time hf = rs.getTime("horaFin");
+            if (hf != null) ap.setHoraFin(hf.toString());
+        } catch (SQLException ignored) {}
+        try { ap.setEspacio(rs.getString("espacio")); } catch (SQLException ignored) {}
+        try { ap.setOficina(rs.getString("oficina")); } catch (SQLException ignored) {}
+        try { ap.setIdOrganizador(rs.getInt("idOrganizador")); } catch (SQLException ignored) {}
+        try { ap.setOrganizador(rs.getString("organizador")); } catch (SQLException ignored) {}
+        try { ap.setCategoria(rs.getString("categoria")); } catch (SQLException ignored) {}
+        try { ap.setNivelPrioridad(rs.getInt("nivelPrioridad")); } catch (SQLException ignored) {}
+        try { ap.setRatingOrganizador(rs.getDouble("ratingOrganizador")); } catch (SQLException ignored) {}
+        try { ap.setTieneOportunidad(rs.getBoolean("tieneOportunidad")); } catch (SQLException ignored) {}
+        try { ap.setResponsable(rs.getString("responsable")); } catch (SQLException ignored) {}
+        try { ap.setTieneConflicto(rs.getBoolean("tieneConflicto")); } catch (SQLException ignored) {}
         return ap;
     }
 

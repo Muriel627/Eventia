@@ -1,4 +1,4 @@
-﻿@page "/auditoria/listar"
+@page "/auditoria/listar"
 @inject BitacoraAuditoria Bitacora
 
 <PageTitle>Auditoría - Eventia</PageTitle>
@@ -135,33 +135,44 @@ else
         "ESPACIO_RECHAZADO", "EVENTO_CANCELADO", "EVENTO_REPROGRAMADO", "RESERVA_DESPLAZADA"
     };
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        todos = Bitacora.Registros;
+        var api = await Bitacora.CargarDesdeApiAsync();
+        todos = api.Count > 0 ? api : Bitacora.Registros;
         integra = Bitacora.VerificarIntegridad();
         lista = todos.OrderByDescending(r => r.IdRegistro).ToList();
     }
 
-    private void Buscar()
+    private async Task Buscar()
     {
-        todos = Bitacora.Registros;
-        lista = todos
-            .Where(r => texto == "" || r.Usuario.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                                    || r.Motivo.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                                    || r.IdEvento.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                                    || (DatosDemo.BuscarEvento(r.IdEvento)?.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase) ?? false))
-            .Where(r => accion == "" || r.Accion == accion)
-            .Where(r => desde is null || DateOnly.FromDateTime(r.FechaHora) >= desde)
-            .Where(r => hasta is null || DateOnly.FromDateTime(r.FechaHora) <= hasta)
-            .OrderByDescending(r => r.IdRegistro)
-            .ToList();
+        var api = await Bitacora.CargarDesdeApiAsync(texto, accion, desde, hasta);
+        if (api.Count > 0)
+        {
+            todos = api;
+            lista = todos.OrderByDescending(r => r.IdRegistro).ToList();
+        }
+        else
+        {
+            todos = Bitacora.Registros;
+            lista = todos
+                .Where(r => texto == "" || r.Usuario.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                                        || r.Motivo.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                                        || r.IdEvento.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                                        || (DatosDemo.BuscarEvento(r.IdEvento)?.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase) ?? false))
+                .Where(r => accion == "" || r.Accion == accion)
+                .Where(r => desde is null || DateOnly.FromDateTime(r.FechaHora) >= desde)
+                .Where(r => hasta is null || DateOnly.FromDateTime(r.FechaHora) <= hasta)
+                .OrderByDescending(r => r.IdRegistro)
+                .ToList();
+        }
     }
 
-    private void Limpiar()
+    private async Task Limpiar()
     {
         texto = accion = "";
         desde = hasta = null;
-        todos = Bitacora.Registros;
+        var api = await Bitacora.CargarDesdeApiAsync();
+        todos = api.Count > 0 ? api : Bitacora.Registros;
         lista = todos.OrderByDescending(r => r.IdRegistro).ToList();
     }
 

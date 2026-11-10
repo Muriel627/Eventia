@@ -1,4 +1,5 @@
 @page "/aprobaciones/administrador/listar"
+@inject EventiaWeb.Services.Rest.IAprobacionService AprobacionService
 
 <PageTitle>Aprobaciones - Eventia</PageTitle>
 
@@ -98,22 +99,61 @@ else
     private string texto = "";
     private string estado = "";
 
-    // Orden de atención: nivel de prioridad y luego fecha de envío.
-    private static IEnumerable<SolicitudVM> Todas => DatosDemo.Solicitudes
-        .Where(s => s.TipoAprobacion == "ADMINISTRADOR_ESPACIO")
-        .OrderBy(s => s.NivelPrioridad).ThenBy(s => s.FechaEmision);
+    private List<SolicitudVM> todas = new();
+    private List<SolicitudVM> lista = new();
 
-    private List<SolicitudVM> lista = Todas.ToList();
-    
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarAprobaciones();
+    }
+
+    private async Task CargarAprobaciones()
+    {
+        try
+        {
+            var dtos = await AprobacionService.Listar("ADMINISTRADOR_ESPACIO", estado);
+            if (dtos is not null && dtos.Count > 0)
+            {
+                todas = dtos.Select(d => new SolicitudVM
+                {
+                    IdAprobacion = d.IdAprobacion,
+                    IdEvento = d.IdEvento,
+                    Organizador = d.Organizador,
+                    Categoria = d.Categoria,
+                    NivelPrioridad = d.NivelPrioridad,
+                    FechaEmision = DateTime.TryParse(d.FechaEmision, out var dt) ? dt : DateTime.Now,
+                    Estado = d.Estado,
+                    TipoAprobacion = d.TipoAprobacion,
+                    TieneConflicto = d.TieneConflicto,
+                    PosicionListaEspera = d.PosicionListaEspera,
+                    FechaRespuesta = !string.IsNullOrEmpty(d.FechaRespuesta) && DateTime.TryParse(d.FechaRespuesta, out var fr) ? fr : null,
+                    Responsable = d.Responsable,
+                    MotivoRechazo = d.MotivoRechazo,
+                    Observacion = d.Observacion
+                }).OrderBy(s => s.NivelPrioridad).ThenBy(s => s.FechaEmision).ToList();
+                lista = todas.ToList();
+                return;
+            }
+        }
+        catch
+        {
+            // Fallback a DatosDemo
+        }
+        todas = DatosDemo.Solicitudes
+            .Where(s => s.TipoAprobacion == "ADMINISTRADOR_ESPACIO")
+            .OrderBy(s => s.NivelPrioridad).ThenBy(s => s.FechaEmision).ToList();
+        lista = todas.ToList();
+    }
+
     // Orden multicriterio sobre el resultado filtrado. Sin criterios, se
     // mantiene el orden de atención por defecto (prioridad y fecha de envío).
     private readonly Ordenador<SolicitudVM> orden = new(new()
     {
         ["prioridad"] = s => s.NivelPrioridad,
-        ["evento"] = s => DatosDemo.ObtenerEvento(s.IdEvento).Nombre,
+        ["evento"] = s => DatosDemo.BuscarEvento(s.IdEvento)?.Nombre ?? s.IdEvento,
         ["organizador"] = s => s.Organizador,
         ["puntaje"] = s => DatosDemo.BuscarOrganizador(s.Organizador)?.Rating ?? 0,
-        ["fechaEvento"] = s => DatosDemo.ObtenerEvento(s.IdEvento).Fecha.ToDateTime(DatosDemo.ObtenerEvento(s.IdEvento).HoraInicio),
+        ["fechaEvento"] = s => (DatosDemo.BuscarEvento(s.IdEvento)?.Fecha ?? DateOnly.MinValue).ToDateTime(DatosDemo.BuscarEvento(s.IdEvento)?.HoraInicio ?? TimeOnly.MinValue),
         ["enviada"] = s => s.FechaEmision,
         ["espera"] = s => s.PosicionListaEspera ?? int.MaxValue,
         ["estado"] = s => Ordenador<SolicitudVM>.PesoEstado(s.Estado)
@@ -124,20 +164,20 @@ else
         ["prioridad"] = "Prioridad", ["evento"] = "Evento", ["organizador"] = "Organizador", ["puntaje"] = "Puntaje",
         ["fechaEvento"] = "Fecha del evento", ["enviada"] = "Enviada", ["espera"] = "Lista de espera", ["estado"] = "Estado"
     };
-    private void Buscar() => lista = Todas
+    private void Buscar() => lista = todas
         .Where(s =>
         {
-            var ev = DatosDemo.ObtenerEvento(s.IdEvento);
+            var ev = DatosDemo.BuscarEvento(s.IdEvento);
             return texto == "" || s.Organizador.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                               || ev.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                               || ev.Espacio.Contains(texto, StringComparison.OrdinalIgnoreCase);
+                               || (ev != null && ev.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase))
+                               || (ev != null && ev.Espacio.Contains(texto, StringComparison.OrdinalIgnoreCase));
         })
         .Where(s => estado == "" || s.Estado == estado)
         .ToList();
 
-    private void Limpiar()
+    private async Task Limpiar()
     {
         texto = estado = "";
-        lista = Todas.ToList();
+        await CargarAprobaciones();
     }
 }

@@ -132,4 +132,55 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
     public List<RegistroAprobacion> listarTodas() {
         return aprobacionDAO.listAll();
     }
+
+    @Override
+    public List<RegistroAprobacion> listarAprobaciones(String tipo, String estado) {
+        return aprobacionDAO.listarAprobaciones(tipo, estado);
+    }
+
+    @Override
+    public RegistroAprobacion obtenerDetalle(int idAprobacion) throws pe.edu.pucp.eventia.bl.error.BLException {
+        RegistroAprobacion ap = aprobacionDAO.obtenerDetalle(idAprobacion);
+        if (ap == null) {
+            throw new pe.edu.pucp.eventia.bl.error.NoEncontradoException("No existe la aprobacion con id " + idAprobacion);
+        }
+        return ap;
+    }
+
+    @Override
+    public RegistroAprobacion registrarDecision(int idAprobacion, String decision, String motivo, Integer idResponsable) throws pe.edu.pucp.eventia.bl.error.BLException {
+        if (idAprobacion <= 0) {
+            throw new pe.edu.pucp.eventia.bl.error.ValidacionException("ID de aprobacion invalido.");
+        }
+        if (decision == null || (!decision.equalsIgnoreCase("APROBADO") && !decision.equalsIgnoreCase("RECHAZADO"))) {
+            throw new pe.edu.pucp.eventia.bl.error.ValidacionException("La decision debe ser APROBADO o RECHAZADO.");
+        }
+        if (decision.equalsIgnoreCase("RECHAZADO") && (motivo == null || motivo.trim().isEmpty())) {
+            throw new pe.edu.pucp.eventia.bl.error.ValidacionException("El motivo de rechazo es obligatorio.");
+        }
+
+        RegistroAprobacion actual = aprobacionDAO.load(idAprobacion);
+        if (actual == null) {
+            throw new pe.edu.pucp.eventia.bl.error.NoEncontradoException("No existe la aprobacion con id " + idAprobacion);
+        }
+
+        aprobacionDAO.registrarDecision(idAprobacion, decision.toUpperCase(), motivo, idResponsable);
+
+        if (auditoriaBL != null) {
+            String accion = (actual.getTipoAprobacion() != null && actual.getTipoAprobacion().name().equals("AUTORIDAD")
+                    ? "VISTO_BUENO_" : "ESPACIO_") + decision.toUpperCase();
+            String idEv = actual.getEventoRelacionado() != null ? actual.getEventoRelacionado().getIdEvento() : String.valueOf(idAprobacion);
+            auditoriaBL.registrarAccion(
+                    idResponsable != null ? idResponsable : 1,
+                    accion,
+                    "EVENTO",
+                    idAprobacion,
+                    "PENDIENTE",
+                    decision.toUpperCase(),
+                    motivo != null ? motivo.trim() : "Decision registrada por " + (idResponsable != null ? idResponsable : "usuario")
+            );
+        }
+
+        return aprobacionDAO.obtenerDetalle(idAprobacion);
+    }
 }

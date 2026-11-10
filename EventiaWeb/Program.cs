@@ -12,6 +12,9 @@ builder.Services.AddScoped<EventiaWeb.Services.SesionUsuario>();
 // Bitácora de auditoría: una sola para toda la aplicación (solo se le pueden agregar registros).
 builder.Services.AddSingleton<EventiaWeb.Services.BitacoraAuditoria>();
 
+// Servicios de Persona 4 (Aprobaciones, Organizadores, Reportes, Auditoría)
+builder.Services.AddServiciosAprobaciones();
+
 // Cliente HTTP para servicios en la nube
 builder.Services.AddHttpClient();
 
