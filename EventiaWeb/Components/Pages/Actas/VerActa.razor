@@ -1,6 +1,7 @@
 @page "/actas/ver/{IdActa}"
 @inject NavigationManager Nav
 @inject SesionUsuario Sesion
+@inject BitacoraAuditoria Bitacora
 
 @if (actaRecepcion is null && actaSalida is null)
 {
@@ -19,10 +20,13 @@ else
     var responsableEntrega = esRecepcion ? actaRecepcion!.ResponsableEntrega : actaSalida!.ResponsableEntrega;
     var responsableRecepcion = esRecepcion ? actaRecepcion!.ResponsableRecepcion : actaSalida!.ResponsableRecepcion;
     var inventario = esRecepcion ? actaRecepcion!.Inventario : actaSalida!.Inventario;
-
-    @if (!Sesion.Es("Administrador") && (!Sesion.Es("Organizador") || organizador != Sesion.Organizacion))
+    var firmaAdmin = esRecepcion ? actaRecepcion!.FirmaAdministrador : actaSalida!.FirmaAdministrador;
+    var firmaOrg = esRecepcion ? actaRecepcion!.FirmaOrganizador : actaSalida!.FirmaOrganizador;
+    var puedeFirmar = Sesion.ActuaComoOrganizador(organizador)
+                      && firmaAdmin is not null && firmaOrg is null;
+    @if (!Sesion.Es("Administrador", "Autoridad") && (!Sesion.Es("Organizador") || !Sesion.EsMiOrganizacion(organizador)))
     {
-        <AccesoRestringido Roles="@(new[] { "Administrador", "Organizador" })" />
+        <AccesoRestringido Roles="@(new[] { "Administrador", "Autoridad", "Organizador" })" />
     }
     else
     {
@@ -44,7 +48,16 @@ else
             </a>
         </div>
     </div>
-
+        @if (puedeFirmar)
+        {
+            <div class="alert alert-warning d-print-none mx-auto d-flex align-items-center gap-3" style="max-width: 900px;">
+                <i class="bi bi-pen-fill fs-4"></i>
+                <div class="small">
+                    <strong>Esta acta espera tu firma.</strong> Revisa el estado del espacio y el conteo del inventario.
+                    Al final del documento encontrarás el recuadro para firmarla digitalmente.
+                </div>
+            </div>
+        }
     @* Documento Oficial en formato Constancia PUCP *@
     <div class="card border shadow-sm p-4 p-md-5 bg-white mx-auto" style="max-width: 900px;">
         @* Encabezado Institucional *@
@@ -146,7 +159,18 @@ else
                         <div class="card p-3 text-center border-0 bg-light">
                             <small class="text-muted d-block">Calificación Organizador</small>
                             <span class="fw-bold fs-6 text-warning">
-                                @actaSalida!.Puntaje / 5 Estrellas
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    if (i <= actaSalida!.Puntaje)
+                                    {
+                                        <i class="bi bi-star-fill text-warning"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-star text-muted"></i>
+                                    }
+                                }
+                                <span class="ms-1 text-dark">@actaSalida!.Puntaje / 5</span>
                             </span>
                         </div>
                     </div>
@@ -234,29 +258,97 @@ else
             }
         </div>
 
-        @* Cláusula y Firmas Digitales *@
-        <div class="mt-5 pt-4 border-top">
-            <p class="small text-muted text-center mb-5">
-                Las partes firman en señal de conformidad respecto a la inspección física efectuada en las instalaciones de la Pontificia Universidad Católica del Perú, comprometiéndose a velar por el buen uso y conservación de la infraestructura institucional.
-            </p>
-            <div class="row text-center">
-                <div class="col-6">
-                    <div class="border-top border-dark mx-auto pt-2" style="max-width: 280px;">
-                        <div class="fw-bold small">@responsableEntrega</div>
-                        <div class="text-muted small">Dirección de Infraestructura PUCP</div>
-                        <div class="badge bg-light text-muted border font-monospace mt-1">Firma Digital Verificada</div>
+            @* Cláusula y Firmas Digitales (RF-10 y RF-11) *@
+            <div class="mt-5 pt-4 border-top">
+                <p class="small text-muted text-center mb-4">
+                    Las partes firman en señal de conformidad respecto a la inspección física efectuada en las instalaciones
+                    de la Pontificia Universidad Católica del Perú, comprometiéndose a velar por el buen uso y conservación
+                    de la infraestructura institucional.
+                </p>
+                <div class="row text-center g-4">
+                    <div class="col-md-6">
+                        @FirmaRecuadro(firmaAdmin, responsableAdministrador(esRecepcion), "Administrador del espacio")
+                    </div>
+                    <div class="col-md-6">
+                        @FirmaRecuadro(firmaOrg, organizador, "Organizador responsable")
+                        @if (firmaOrg is not null && !string.IsNullOrWhiteSpace(firmaOrg.Observacion))
+                        {
+                            <div class="small text-start mt-2 p-2 border rounded bg-light mx-auto" style="max-width: 300px;">
+                                <strong>Observación del organizador:</strong> @firmaOrg.Observacion
+                            </div>
+                        }
                     </div>
                 </div>
-                <div class="col-6">
-                    <div class="border-top border-dark mx-auto pt-2" style="max-width: 280px;">
-                        <div class="fw-bold small">@responsableRecepcion</div>
-                        <div class="text-muted small">Organizador Responsable</div>
-                        <div class="badge bg-light text-muted border font-monospace mt-1">Firma Digital Verificada</div>
+
+                @if (firmaAdmin is not null && firmaOrg is not null)
+                {
+                    <div class="text-center mt-4">
+                        <span class="badge bg-success px-3 py-2"><i class="bi bi-patch-check-fill me-1"></i>Acta cerrada: firmada por ambas partes</span>
                     </div>
-                </div>
+                }
             </div>
         </div>
-    </div>
+
+        @* ====================================================================== *@
+        @* FIRMA DEL ORGANIZADOR                                                  *@
+        @* ====================================================================== *@
+        @if (puedeFirmar)
+        {
+            <div class="card border-warning shadow-sm mx-auto mt-4 d-print-none" style="max-width: 900px;">
+                <div class="card-header bg-warning-subtle fw-semibold">
+                    <i class="bi bi-pen me-1"></i>Firmar digitalmente como @(Sesion.Es("Autoridad") ? $"autoridad responsable de {organizador}" : "organizador")
+                </div>
+                <div class="card-body">
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="conforme" @bind="declaraConformidad" />
+                        <label class="form-check-label" for="conforme">
+                            @if (esRecepcion)
+                            {
+                                <span>Declaro que recibí el espacio <strong>@espacio</strong> en el estado y con el inventario descritos en esta acta, y asumo su custodia hasta la devolución.</span>
+                            }
+                            else
+                            {
+                                <span>Declaro que revisé el conteo del inventario devuelto de <strong>@espacio</strong> y el estado consignado por el administrador.</span>
+                            }
+                        </label>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="observacion" class="form-label small fw-semibold">
+                        @(esRecepcion ? "Observaciones de la entrega (opcional)" : "Observaciones de la devolución (opcional)")
+                        </label>
+                        <textarea id="observacion" class="form-control" rows="3" maxlength="500" @bind="observacionFirma"
+                              placeholder="@(esRecepcion
+                                  ? "Ej. El proyector tiene una mancha en el lente; faltan dos sillas respecto al inventario."
+                                  : "Si no estás de acuerdo con el conteo o el estado consignado, déjalo constancia aquí.")"></textarea>
+                        <div class="form-text">Quedará impresa en el acta junto a tu firma y la verá el administrador del espacio.</div>
+                    </div>
+
+                    <div class="mb-3" style="max-width: 360px;">
+                        <label for="confirmacion" class="form-label small fw-semibold">
+                            Para firmar, escribe tu código PUCP (@Sesion.Codigo)
+                        </label>
+                        <input id="confirmacion" class="form-control font-monospace" autocomplete="off" @bind="codigoConfirmacion" />
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(errorFirma))
+                    {
+                        <div class="alert alert-danger py-2 small"><i class="bi bi-x-octagon me-1"></i>@errorFirma</div>
+                    }
+
+                    <button type="button" class="btn btn-warning" @onclick="() => FirmarComoOrganizador(esRecepcion)">
+                        <i class="bi bi-pen-fill me-1"></i>Firmar acta
+                    </button>
+                </div>
+            </div>
+        }
+
+        @if (mensajeFirma != "")
+        {
+            <div class="alert alert-success mx-auto mt-4 d-print-none" style="max-width: 900px;" role="status">
+                <i class="bi bi-check-circle-fill me-1"></i>@mensajeFirma
+            </div>
+        }
     }
 }
 
@@ -265,6 +357,90 @@ else
 
     private ActaRecepcionVM? actaRecepcion;
     private ActaSalidaVM? actaSalida;
+
+    private bool declaraConformidad;
+    private string observacionFirma = "";
+    private string codigoConfirmacion = "";
+    private string errorFirma = "";
+    private string mensajeFirma = "";
+
+    // En la entrada el administrador "entrega"; en la salida "recibe".
+    private string responsableAdministrador(bool esRecepcion) =>
+        esRecepcion ? actaRecepcion!.ResponsableEntrega : actaSalida!.ResponsableRecepcion;
+
+    private void FirmarComoOrganizador(bool esRecepcion)
+    {
+        errorFirma = "";
+
+        if (!declaraConformidad)
+        {
+            errorFirma = "Debes marcar la declaración de conformidad para firmar.";
+            return;
+        }
+
+        if (!string.Equals(codigoConfirmacion.Trim(), Sesion.Codigo, StringComparison.OrdinalIgnoreCase))
+        {
+            errorFirma = "El código PUCP no coincide con el de tu cuenta.";
+            return;
+        }
+
+                // Una Autoridad firma como responsable de su unidad organizadora.
+        var cargo = Sesion.Es("Autoridad") ? $"Autoridad responsable ({Sesion.Organizacion})" : "Organizador responsable";
+        var firma = FirmaDigitalVM.Generar(IdActa, Sesion.Nombre, cargo,
+                                           DateTime.Now, observacionFirma.Trim());
+        string idEvento;
+
+        if (esRecepcion && actaRecepcion is not null)
+        {
+            actaRecepcion.FirmaOrganizador = firma;
+            actaRecepcion.ResponsableRecepcion = $"{Sesion.Nombre} ({actaRecepcion.Organizador})";
+            DatosDemo.GuardarActaRecepcion(actaRecepcion);
+            idEvento = actaRecepcion.IdEvento;
+        }
+        else if (actaSalida is not null)
+        {
+            actaSalida.FirmaOrganizador = firma;
+            actaSalida.ResponsableEntrega = $"{Sesion.Nombre} ({actaSalida.Organizador})";
+            DatosDemo.GuardarActaSalida(actaSalida);
+            idEvento = actaSalida.IdEvento;
+        }
+        else
+        {
+            return;
+        }
+
+        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ACTA_FIRMADA_ORGANIZADOR", idEvento,
+                           "PENDIENTE_FIRMA_ORGANIZADOR", "FIRMADA",
+                           string.IsNullOrWhiteSpace(firma.Observacion)
+                               ? $"Firma conforme del acta {IdActa}"
+                               : $"Firma del acta {IdActa} con observación: {firma.Observacion}");
+
+        mensajeFirma = $"Firmaste el acta {IdActa}. Código de verificación: {firma.CodigoVerificacion}. " +
+                       "El acta quedó cerrada con la firma de ambas partes.";
+    }
+
+    // Recuadro de firma: verificado si existe, pendiente si no.
+    private static RenderFragment FirmaRecuadro(FirmaDigitalVM? firma, string nombrePorDefecto, string cargo) => __builder =>
+    {
+        <div class="border-top border-dark mx-auto pt-2" style="max-width: 300px;">
+            <div class="fw-bold small">@(firma?.Firmante ?? nombrePorDefecto)</div>
+                        <div class="text-muted small">@(string.IsNullOrEmpty(firma?.Cargo) ? cargo : firma.Cargo)</div>
+            @if (firma is not null)
+            {
+                <div class="badge bg-success-subtle text-success border border-success-subtle mt-1">
+                    <i class="bi bi-patch-check-fill me-1"></i>Firmado digitalmente
+                </div>
+                <div class="small text-muted mt-1">@firma.FechaHora.ToString("dd/MM/yyyy HH:mm")</div>
+                <div class="small font-monospace text-muted">Cód. @firma.CodigoVerificacion</div>
+            }
+            else
+            {
+                <div class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle mt-1">
+                    <i class="bi bi-hourglass-split me-1"></i>Pendiente de firma
+                </div>
+            }
+        </div>
+    };
 
     protected override void OnParametersSet()
     {

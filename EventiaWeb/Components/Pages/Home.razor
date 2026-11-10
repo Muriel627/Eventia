@@ -81,6 +81,7 @@ else
         "Autoridad" => new()
         {
             new(Rutas.AprobacionesAutoridad, "bi-patch-check", "Visto bueno", "Evalúa las solicitudes de eventos de tu unidad."),
+            new(Rutas.ActasListar, "bi-clipboard2-check", "Actas e inspección con IA", "Inspecciona la devolución física de espacios y asigna calificaciones con IA."),
             new(Rutas.EventosListar, "bi-grid", "Explorar eventos", "Consulta el catálogo de eventos de la comunidad."),
             new(Rutas.InscripcionesListar, "bi-ticket-perforated", "Mis inscripciones", "Eventos a los que asistirás."),
         },
@@ -90,10 +91,12 @@ else
             new(Rutas.Panel, "bi-speedometer2", "Panel de control", "Eventos por estado, cancelaciones y ponentes."),
             new(Rutas.ActasListar, "bi-clipboard2-check", "Actas de espacios", "Constatación física de entrega (recepción) y salida (devolución)."),
             new(Rutas.EspaciosListar, "bi-building", "Gestionar espacios", "Registra y edita aulas, laboratorios y auditorios."),
+            new(Rutas.AuditoriaListar, "bi-journal-text", "Auditoría", "Bitácora de aprobaciones, rechazos y cancelaciones."),
+            new(Rutas.ReportesVer, "bi-bar-chart-line", "Reportes", "Asistencia, aforos y uso de espacios por oficina."),
         },
         _ => new()
         {
-            new(Rutas.EventosListar, "bi-grid", "Explorar eventos", "Busca eventos por tipo, modalidad o facultad."),
+            new(Rutas.EventosListar, "bi-stars", "Explorar eventos con IA", "Busca eventos por temática con recomendaciones inteligentes."),
             new(Rutas.InscripcionesListar, "bi-ticket-perforated", "Mis inscripciones", "Revisa los eventos a los que te inscribiste."),
             new(Rutas.NotificacionesListar, "bi-bell", "Notificaciones", "Recordatorios y avisos de tus eventos."),
         }

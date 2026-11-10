@@ -28,7 +28,8 @@
     </div>
 </div>
 
-<p role="status"><strong>Resultados: @lista.Count</strong></p>
+<p role="status" class="mb-1"><strong>Resultados: @lista.Count</strong></p>
+<ResumenOrden Ordenador="orden" Etiquetas="etiquetasOrden" OnCambio="() => { }" />
 
 @if (lista.Count == 0)
 {
@@ -41,17 +42,19 @@ else
             <caption>Resultados de la búsqueda</caption>
             <thead>
                 <tr>
-                    <th scope="col">Prioridad</th>
-                    <th scope="col">Evento</th>
-                    <th scope="col">Organizador</th>
-                    <th scope="col">Espacio y horario</th>
-                    <th scope="col">Lista de espera</th>
-                    <th scope="col">Estado</th>
+                                        <EncabezadoOrdenable Texto="Prioridad" Columna="prioridad" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Evento" Columna="evento" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Organizador" Columna="organizador" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Puntaje" Columna="puntaje" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Fecha del evento" Columna="fechaEvento" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Enviada" Columna="enviada" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Lista de espera" Columna="espera" Ordenador="orden" OnCambio="() => { }" />
+                    <EncabezadoOrdenable Texto="Estado" Columna="estado" Ordenador="orden" OnCambio="() => { }" />
                     <th scope="col">Acciones</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var s in lista)
+                @foreach (var s in orden.Aplicar(lista))
                 {
                     var ev = DatosDemo.ObtenerEvento(s.IdEvento);
                     <tr>
@@ -63,8 +66,14 @@ else
                                 <span class="estado estado-error ms-1">Conflicto</span>
                             }
                         </td>
-                        <td>@s.Organizador<div class="small text-muted">@DatosDemo.Etiqueta(s.Categoria)</div></td>
-                        <td>@ev.Espacio<div class="small text-muted">@ev.Fecha.ToString("dd/MM/yyyy") · @ev.Horario</div></td>
+                        <td>
+                            <a href="@Rutas.OrganizadorPerfil(s.Organizador)" target="_blank" rel="noopener"
+                               class="text-decoration-none">@s.Organizador <i class="bi bi-box-arrow-up-right small"></i></a>
+                            <div class="small text-muted">@DatosDemo.Etiqueta(s.Categoria)</div>
+                        </td>
+                        <td><RatingOrganizador Organizador="DatosDemo.BuscarOrganizador(s.Organizador)" Compacto="true" /></td>
+                                                <td>@ev.Fecha.ToString("dd/MM/yyyy") · @ev.Horario<div class="small text-muted">@ev.Espacio</div></td>
+                        <td>@s.FechaEmision.ToString("dd/MM HH:mm")</td>
                         <td>@(s.PosicionListaEspera.HasValue ? $"Posición {s.PosicionListaEspera}" : "—")</td>
                         <td><EstadoBadge Estado="@s.Estado" /></td>
                         <td class="text-nowrap">
@@ -95,7 +104,26 @@ else
         .OrderBy(s => s.NivelPrioridad).ThenBy(s => s.FechaEmision);
 
     private List<SolicitudVM> lista = Todas.ToList();
+    
+    // Orden multicriterio sobre el resultado filtrado. Sin criterios, se
+    // mantiene el orden de atención por defecto (prioridad y fecha de envío).
+    private readonly Ordenador<SolicitudVM> orden = new(new()
+    {
+        ["prioridad"] = s => s.NivelPrioridad,
+        ["evento"] = s => DatosDemo.ObtenerEvento(s.IdEvento).Nombre,
+        ["organizador"] = s => s.Organizador,
+        ["puntaje"] = s => DatosDemo.BuscarOrganizador(s.Organizador)?.Rating ?? 0,
+        ["fechaEvento"] = s => DatosDemo.ObtenerEvento(s.IdEvento).Fecha.ToDateTime(DatosDemo.ObtenerEvento(s.IdEvento).HoraInicio),
+        ["enviada"] = s => s.FechaEmision,
+        ["espera"] = s => s.PosicionListaEspera ?? int.MaxValue,
+        ["estado"] = s => Ordenador<SolicitudVM>.PesoEstado(s.Estado)
+    }, "puntaje", "enviada");
 
+    private readonly Dictionary<string, string> etiquetasOrden = new()
+    {
+        ["prioridad"] = "Prioridad", ["evento"] = "Evento", ["organizador"] = "Organizador", ["puntaje"] = "Puntaje",
+        ["fechaEvento"] = "Fecha del evento", ["enviada"] = "Enviada", ["espera"] = "Lista de espera", ["estado"] = "Estado"
+    };
     private void Buscar() => lista = Todas
         .Where(s =>
         {

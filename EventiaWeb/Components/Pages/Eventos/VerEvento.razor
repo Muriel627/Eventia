@@ -21,14 +21,23 @@ else
         <span class="badge bg-dark bg-opacity-50 me-1">@DatosDemo.Etiqueta(evento.TipoModalidad)</span>
         <EstadoBadge Estado="@evento.Estado" />
         <h1 class="h3 fw-bold mt-2 mb-1">@evento.Nombre</h1>
-        <div class="opacity-75">@evento.Facultad · Organiza: @evento.Organizador</div>
+        <div class="opacity-75">
+                        <a href="@Rutas.EventosDeFacultad(evento.Facultad)" class="text-white"
+               title="Ver todos los eventos de @evento.Facultad">@evento.Facultad</a> · Organiza:
+            <a href="@Rutas.EventosDeOrganizador(evento.Organizador)" class="text-white fw-semibold"
+               title="Ver todos los eventos de @evento.Organizador">@evento.Organizador</a>
+            <a href="@Rutas.OrganizadorPerfil(evento.Organizador)" target="_blank" rel="noopener"
+               class="text-white ms-1" title="Abrir el perfil del organizador en una ventana nueva">
+                <i class="bi bi-box-arrow-up-right small"></i>
+            </a>
+        </div>
     </div>
 
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="card mb-4">
                 <div class="card-header">Descripción</div>
-                <div class="card-body"><p class="mb-0">@evento.Descripcion</p></div>
+                <div class="card-body"><div class="texto-enriquecido">@((MarkupString)evento.Descripcion)</div></div>
             </div>
             <div class="card">
                 <div class="card-header">Requisitos para asistir</div>
@@ -56,7 +65,9 @@ else
                     <ul class="list-unstyled mb-3">
                         <li class="mb-2"><i class="bi bi-calendar-event me-2"></i><strong>Fecha:</strong> @evento.Fecha.ToString("dd/MM/yyyy")</li>
                         <li class="mb-2"><i class="bi bi-clock me-2"></i><strong>Horario:</strong> @evento.Horario</li>
-                        <li class="mb-2"><i class="bi bi-geo-alt me-2"></i><strong>Ubicación:</strong> @evento.Ubicacion</li>
+                                                <li class="mb-2"><i class="bi bi-geo-alt me-2"></i><strong>Ubicación:</strong>
+                            <a href="@Rutas.EventosEnLugar(evento.Ubicacion)" title="Ver todos los eventos en @evento.Ubicacion">@evento.Ubicacion</a>
+                        </li>
                         <li class="mb-2"><i class="bi bi-door-open me-2"></i><strong>Espacio:</strong> @evento.Espacio</li>
                         @if (!string.IsNullOrEmpty(evento.Url))
                         {
@@ -75,8 +86,57 @@ else
                     }
                     <a href="@Rutas.EventosListar" class="btn btn-outline-secondary w-100 mb-3">Volver al catálogo</a>
 
+                    @* ======================================================= *@
+                    @* RF-09 / RF-11: REPROGRAMACIÓN Y CANCELACIÓN              *@
+                    @* El flujo apunta al evento en sí, desde su propia ficha.  *@
+                    @* ======================================================= *@
+                    @if (PuedeGestionar)
+                    {
+                        <div class="border-top pt-3 mb-3">
+                            <h6 class="fw-bold small text-muted text-uppercase mb-2">
+                                <i class="bi bi-calendar2-x me-1 text-primary"></i>Gestión del evento
+                            </h6>
+
+                            @if (DatosDemo.PuedeReprogramar(evento))
+                            {
+                                <a href="@Rutas.EventoReprogramar(evento.IdEvento)" class="btn btn-sm btn-outline-primary w-100 text-start mb-2">
+                                    <i class="bi bi-calendar2-week me-1"></i>Reprogramar evento
+                                </a>
+                            }
+
+                            @if (Sesion.Es("Administrador"))
+                            {
+                                @if (DatosDemo.PuedeCancelarAdministrador(evento))
+                                {
+                                    <a href="@Rutas.EventoCancelar(evento.IdEvento)" class="btn btn-sm btn-outline-danger w-100 text-start">
+                                        <i class="bi bi-x-octagon me-1"></i>Cancelar evento
+                                    </a>
+                                }
+                                else if (evento.Estado is "APROBADO" or "REPROGRAMADO")
+                                {
+                                    <button type="button" class="btn btn-sm btn-light w-100 text-start" disabled
+                                            title="La regla de las 48 horas impide la cancelación">
+                                        <i class="bi bi-lock me-1"></i>Cancelación bloqueada (menos de 48 h)
+                                    </button>
+                                }
+                            }
+                        </div>
+                    }
+
+                    @* RF-08: la autoridad y el administrador ven el puntaje aquí también. *@
+                    @if (Sesion.Es("Autoridad", "Administrador") && organizador is not null)
+                    {
+                        <div class="border-top pt-3 mb-3">
+                            <RatingOrganizador Organizador="organizador" Compacto="true" />
+                            <a href="@Rutas.OrganizadorPerfil(evento.Organizador)" target="_blank" rel="noopener"
+                               class="small d-block mt-1 text-decoration-none">
+                                Ver historial del organizador <i class="bi bi-box-arrow-up-right"></i>
+                            </a>
+                        </div>
+                    }
+
                     @* Actas de Espacio (solo visible para Administrador y el Organizador del evento) *@
-                    @if (evento.Estado is "APROBADO" or "REPROGRAMADO" && (Sesion.Es("Administrador") || (Sesion.Es("Organizador") && evento.Organizador == Sesion.Organizacion)))
+                    @if ((evento.Estado is "APROBADO" or "REPROGRAMADO") && PuedeGestionar)
                     {
                         var rec = DatosDemo.BuscarActaRecepcionPorEvento(evento.IdEvento);
                         var sal = DatosDemo.BuscarActaSalidaPorEvento(evento.IdEvento);
@@ -113,11 +173,51 @@ else
             </div>
         </div>
     </div>
+
+    @* Eventos recomendados con IA *@
+    @if (relacionados.Count > 0)
+    {
+        <div class="mt-5 pt-3 border-top">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="badge rounded-pill px-3 py-2 text-white shadow-xs" style="background: linear-gradient(135deg, #0284c7 0%, #7c3aed 100%); font-size: 0.78rem;">
+                    <i class="bi bi-stars me-1"></i>Recomendado con IA
+                </span>
+                <h2 class="h5 fw-bold mb-0">Otros eventos que te podrían interesar</h2>
+            </div>
+            <div class="row g-3">
+                @foreach (var rel in relacionados)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <EventoCard Evento="rel" />
+                    </div>
+                }
+            </div>
+        </div>
+    }
 }
 
 @code {
     [Parameter] public string Id { get; set; } = "";
     private EventoVM? evento;
+    private List<EventoVM> relacionados = new();
+    private OrganizadorVM? organizador;
 
-    protected override void OnParametersSet() => evento = DatosDemo.BuscarEvento(Id);
+    // Gestiona el evento el administrador o el organizador que lo creó.
+    private bool PuedeGestionar =>
+        evento is not null &&
+        (Sesion.Es("Administrador") || (Sesion.Es("Organizador") && evento.Organizador == Sesion.Organizacion));
+
+    protected override void OnParametersSet()
+    {
+        evento = DatosDemo.BuscarEvento(Id);
+        if (evento is not null)
+        {
+            organizador = DatosDemo.BuscarOrganizador(evento.Organizador);
+            relacionados = DatosDemo.Eventos
+                .Where(e => e.IdEvento != evento.IdEvento && (e.Estado is "APROBADO" or "REPROGRAMADO"))
+                .Where(e => e.Facultad == evento.Facultad || e.Organizador == evento.Organizador || e.TipoEvento == evento.TipoEvento)
+                .Take(3)
+                .ToList();
+        }
+    }
 }

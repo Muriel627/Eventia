@@ -1,5 +1,5 @@
 using EventiaWeb.Components;
-
+using EventiaWeb.Services.Registro;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -8,6 +8,21 @@ builder.Services.AddRazorComponents()
 
 // Sesión de demostración (una por usuario conectado). Solo para la vista.
 builder.Services.AddScoped<EventiaWeb.Services.SesionUsuario>();
+
+// Bitácora de auditoría: una sola para toda la aplicación (solo se le pueden agregar registros).
+builder.Services.AddSingleton<EventiaWeb.Services.BitacoraAuditoria>();
+
+// Cliente HTTP para servicios en la nube
+builder.Services.AddHttpClient();
+
+// Servicio del LLM Google Gemini (seguro, sin claves en el código)
+builder.Services.AddSingleton<EventiaWeb.Services.GeminiEventosService>();
+
+// Asistente IA de Búsqueda Semántica y Recomendación de Eventos (RF-13)
+builder.Services.AddSingleton<EventiaWeb.Services.BuscadorInteligenteEventos>();
+
+// Asistente IA de apoyo para las Actas de Recepción y Salida (RF-11)
+builder.Services.AddSingleton<EventiaWeb.Services.AsistenteIaActasService>();
 
 var app = builder.Build();
 

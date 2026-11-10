@@ -8,14 +8,13 @@
     <NavMenu />
 
     <div class="app-main">
-        <!-- Barra superior: saludo y usuario (como PazCitas) -->
+        <!-- Barra superior: saludo y usuario -->
         <header class="app-topbar">
             <h2>@Sesion.Saludo</h2>
 
             <div class="d-flex align-items-center gap-3">
-                <a href="@Rutas.NotificacionesListar" class="topbar-icono" title="Notificaciones">
-                    <i class="bi bi-bell"></i><span class="punto-notif"></span>
-                </a>
+                @* RF-10: campana de notificaciones (componente del Integrante 5) *@
+                <CampanaNotificaciones />
 
                 <div class="position-relative">
                     <button class="btn usuario-chip d-flex align-items-center gap-2" @onclick="() => menuUsuario = !menuUsuario">
@@ -81,7 +80,6 @@
     private string ClaveSesion => $"{Sesion.Identificador}-{Sesion.Rol}";
 
     // Qué roles pueden abrir cada grupo de pantallas (gana la primera regla que coincide).
-    // Es solo para la navegación de la demo; en la integración también lo validará el backend.
     private static readonly (string Prefijo, string[] Roles)[] Reglas =
     {
         ("aprobaciones/autoridad", new[] { "Autoridad" }),
@@ -97,10 +95,12 @@
         ("solicitudes/", new[] { "Organizador", "Administrador" }),
         ("ponentes/", new[] { "Organizador", "Administrador" }),
         ("eventos/reprogramar", new[] { "Organizador" }),
-        ("actas/recepcion/registrar", new[] { "Administrador" }),
-        ("actas/salida/registrar", new[] { "Administrador" }),
-        ("actas", new[] { "Administrador", "Organizador" }),
+        ("actas/recepcion/registrar", new[] { "Administrador", "Organizador" }),
+        ("actas/salida/registrar", new[] { "Administrador", "Autoridad" }),
+        ("actas", new[] { "Administrador", "Organizador", "Autoridad" }),
         ("organizador/mis-actas", new[] { "Organizador" }),
+        ("auditoria/", new[] { "Administrador" }),
+        ("reportes/", new[] { "Administrador" }),
     };
 
     private string[]? RolesPermitidos

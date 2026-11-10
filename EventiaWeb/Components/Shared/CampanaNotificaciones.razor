@@ -1,0 +1,92 @@
+﻿@implements IDisposable
+@inject SesionUsuario Sesion
+@inject NavigationManager Nav
+
+@* =====================================================================
+   CAMPANA DE NOTIFICACIONES (RF-10) — extraída del MainLayout para que
+   tenga un dueño propio (Integrante 5) y nadie más toque el layout.
+   Muestra el número de no leídas y un desplegable con las últimas 5.
+   ===================================================================== *@
+
+<div class="position-relative">
+    <button type="button" class="campana-btn" title="Notificaciones"
+            aria-label="@($"Notificaciones, {NoLeidas} sin leer")"
+            @onclick="AlternarCampana">
+        <i class="bi @(NoLeidas > 0 ? "bi-bell-fill" : "bi-bell")"></i>
+        @if (NoLeidas > 0)
+        {
+            <span class="contador-notif">@(NoLeidas > 9 ? "9+" : NoLeidas.ToString())</span>
+        }
+    </button>
+
+    @if (campanaAbierta)
+    {
+        <div class="capa-cierre" @onclick="() => campanaAbierta = false"></div>
+        <div class="dropdown-menu dropdown-menu-end show menu-notificaciones shadow">
+            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                <span class="fw-semibold small">Notificaciones</span>
+                @if (NoLeidas > 0)
+                {
+                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @onclick="MarcarTodasDesdeCampana">
+                        Marcar todas como leídas
+                    </button>
+                }
+            </div>
+
+            @if (Ultimas.Count == 0)
+            {
+                <div class="px-3 py-4 text-center text-muted small">
+                    <i class="bi bi-bell-slash d-block fs-4 mb-1"></i>No tienes notificaciones.
+                </div>
+            }
+            else
+            {
+                @foreach (var n in Ultimas)
+                {
+                    var notif = n;
+                    <button type="button" class="dropdown-item notif-item @(notif.Estado == "LEIDA" ? "" : "notif-nueva")"
+                            @onclick="() => AbrirNotificacion(notif)">
+                        <span class="notif-icono-mini"><i class="bi @notif.Icono"></i></span>
+                        <span class="flex-grow-1 text-wrap">
+                            <span class="d-block small fw-semibold">@notif.Asunto</span>
+                            <span class="d-block notif-resumen">@notif.Mensaje</span>
+                            <span class="d-block text-muted" style="font-size:.7rem">@notif.FechaEnvio.ToString("dd/MM/yyyy HH:mm")</span>
+                        </span>
+                        @if (notif.Estado != "LEIDA")
+                        {
+                            <span class="punto-no-leida" title="Sin leer"></span>
+                        }
+                    </button>
+                }
+            }
+
+            <a href="@Rutas.NotificacionesListar" class="dropdown-item text-center small fw-semibold border-top py-2"
+               @onclick="() => campanaAbierta = false">
+                Ver todas
+            </a>
+        </div>
+    }
+</div>
+
+@code {
+    private bool campanaAbierta;
+
+    private int NoLeidas => DatosDemo.NoLeidas(Sesion.Rol);
+    private List<NotificacionVM> Ultimas => DatosDemo.NotificacionesDe(Sesion.Rol).Take(5).ToList();
+
+    protected override void OnInitialized() => DatosDemo.NotificacionesCambiaron += Refrescar;
+    private void Refrescar() => InvokeAsync(StateHasChanged);
+    public void Dispose() => DatosDemo.NotificacionesCambiaron -= Refrescar;
+
+    private void AlternarCampana() => campanaAbierta = !campanaAbierta;
+
+    // Al abrir una notificación se marca como leída y se va a su detalle.
+    private void AbrirNotificacion(NotificacionVM n)
+    {
+        campanaAbierta = false;
+        DatosDemo.MarcarLeida(n);
+        Nav.NavigateTo(string.IsNullOrWhiteSpace(n.Enlace) ? Rutas.NotificacionesListar : n.Enlace);
+    }
+
+    private void MarcarTodasDesdeCampana() => DatosDemo.MarcarTodasLeidas(Sesion.Rol);
+}

@@ -10,7 +10,6 @@ import pe.edu.pucp.eventia.DBManager.DBManager;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-
 public class EspacioDAOImpl implements EspacioDAO {
 
     @Override

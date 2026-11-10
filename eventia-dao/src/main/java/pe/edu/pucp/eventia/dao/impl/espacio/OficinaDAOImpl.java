@@ -4,7 +4,7 @@ import pe.edu.pucp.eventia.DBManager.DBManager;
 import pe.edu.pucp.eventia.dao.espacio.OficinaDAO;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.espacio.Oficina;
-
+import pe.edu.pucp.eventia.model.espacio.OficinaDetalle;
 import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.ResultSet;
@@ -101,6 +101,77 @@ public class OficinaDAOImpl implements OficinaDAO {
         return lista;
     }
 
+    // ------------------------------------------------------------------
+    // Detalle (direccion padre + administrador + espacios) para la API REST
+    // ------------------------------------------------------------------
+
+    @Override
+    public List<OficinaDetalle> listarDetalle() throws SQLException {
+        List<OficinaDetalle> lista = new ArrayList<>();
+        try (Connection con = conectar();
+             CallableStatement cs = con.prepareCall("{call sp_listar_oficinas_detalle()}");
+             ResultSet rs = cs.executeQuery()) {
+            while (rs.next()) {
+                lista.add(mapDetalle(rs));
+            }
+        }
+        return lista;
+    }
+
+    @Override
+    public OficinaDetalle obtenerDetalle(int idOficina) throws SQLException {
+        try (Connection con = conectar();
+             CallableStatement cs = con.prepareCall("{call sp_obtener_oficina_detalle(?)}")) {
+            cs.setInt(1, idOficina);
+            try (ResultSet rs = cs.executeQuery()) {
+                return rs.next() ? mapDetalle(rs) : null;
+            }
+        }
+    }
+
+    @Override
+    public int registrarCompleta(Oficina oficina, int idDireccion, Integer idAdministrador, String cargoAdministrador)
+            throws SQLException {
+        try (Connection con = conectar();
+             CallableStatement cs = con.prepareCall("{call sp_registrar_oficina_completa(?, ?, ?, ?, ?, ?, ?, ?)}")) {
+            cs.registerOutParameter(1, Types.INTEGER);
+            cs.setString(2, oficina.getNombre());
+            setStringONull(cs, 3, oficina.getTelefonoAnexo());
+            setStringONull(cs, 4, oficina.getSitioWebUrl());
+            setStringONull(cs, 5, oficina.getCorreoElectronico());
+            cs.setInt(6, idDireccion);
+            if (idAdministrador == null) {
+                cs.setNull(7, Types.INTEGER);
+            } else {
+                cs.setInt(7, idAdministrador);
+            }
+            setStringONull(cs, 8, cargoAdministrador);
+            cs.execute();
+            int id = cs.getInt(1);
+            oficina.setIdOficina(id);
+            oficina.setTipoEstado(TipoEstado.ACTIVO);
+            return id;
+        }
+    }
+
+    private static OficinaDetalle mapDetalle(ResultSet rs) throws SQLException {
+        int idDireccion = rs.getInt("idDireccion");
+        Integer direccion = rs.wasNull() ? null : idDireccion;
+        int idAdministrador = rs.getInt("idAdministrador");
+        Integer administrador = rs.wasNull() ? null : idAdministrador;
+        return new OficinaDetalle(
+                rs.getInt("idOficina"),
+                rs.getString("nombre"),
+                rs.getString("telefonoAnexo"),
+                rs.getString("sitioWebUrl"),
+                rs.getString("correoElectronico"),
+                rs.getString("tipoEstado"),
+                direccion,
+                rs.getString("direccion"),
+                administrador,
+                rs.getString("administrador"),
+                rs.getInt("cantidadEspacios"));
+    }
     /** Convierte una fila de OFICINA en objeto. Tambien lo usa DireccionDAOImpl. */
     static Oficina mapRow(ResultSet rs) throws SQLException {
         Oficina oficina = new Oficina();

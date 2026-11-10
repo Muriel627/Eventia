@@ -1,3 +1,5 @@
+using EventiaWeb.Data;
+
 namespace EventiaWeb.Models;
 
 // =====================================================================
@@ -29,6 +31,10 @@ public class EventoVM
     public List<string> Requisitos { get; set; } = new();
     public string ColorBanner { get; set; } = "#042354";
 
+    // Campos para el Asistente IA de Búsqueda Semántica
+    public int? MatchIa { get; set; }
+    public string? MotivoIa { get; set; }
+
     public int PorcentajeOcupacion => Capacidad == 0 ? 0 : CantidadInscritos * 100 / Capacidad;
     public string Horario => $"{HoraInicio:HH\\:mm} - {HoraFin:HH\\:mm}";
 }
@@ -43,7 +49,6 @@ public class EspacioVM
     public string Oficina { get; set; } = "";
     public string Estado { get; set; } = "";           // TipoEstadoRecurso
     public List<ItemInventarioVM> Inventario { get; set; } = new();
-
     // Datos del bloqueo cuando Estado == "EN_MANTENIMIENTO"
     public DateOnly? FechaInicioMant { get; set; }
     public DateOnly? FechaFinMant { get; set; }
@@ -84,6 +89,7 @@ public class SolicitudVM
     public DateTime? FechaRespuesta { get; set; }       // cuándo se aprobó o rechazó
     public string Responsable { get; set; } = "";      // quién decidió
     public string MotivoRechazo { get; set; } = "";
+    public string Observacion { get; set; } = "";      // comentario opcional al aprobar
 }
 
 public class NotificacionVM
@@ -125,6 +131,47 @@ public class PonenteVM
     public string Biografia { get; set; } = "";
 }
 
+// Artículo del catálogo maestro de equipamiento (tabla ARTICULO del script SQL).
+// Alimenta el autocompletado del inventario de los espacios (RF-03).
+public class ArticuloVM
+{
+    public int IdArticulo { get; set; }
+    public string Nombre { get; set; } = "";
+    public string Categoria { get; set; } = "";   // Audiovisual, Mobiliario, Cómputo, Climatización...
+    public string Estado { get; set; } = "ACTIVO"; // TipoEstado
+}
+
+// Reputación del organizador (Organizador.rating y Organizador.tieneOportunidad del backend Java).
+// La autoridad y el administrador la consultan antes de aprobar una solicitud (RF-08).
+public class OrganizadorVM
+{
+    public int IdOrganizador { get; set; }
+    public string Nombre { get; set; } = "";
+    public string Categoria { get; set; } = "";       // CategoriaUsuario
+    public string Cargo { get; set; } = "";
+    public string Correo { get; set; } = "";
+    public string Descripcion { get; set; } = "";
+    public double Rating { get; set; } = 5.0;         // promedio 0 a 5 de las actas de salida
+    public int ActasEvaluadas { get; set; }
+    public bool TieneOportunidad { get; set; } = true; // visto bueno para volver a reservar
+    public int EventosOrganizados { get; set; }
+    public int IncidentesRegistrados { get; set; }
+
+    public int NivelPrioridad => DatosDemo.NivelPrioridad(Categoria);
+
+    // Semáforo de reputación para que la decisión sea visual.
+    public string ClaseRating => Rating >= 4.0 ? "text-success" : Rating >= 3.0 ? "text-warning" : "text-danger";
+
+    public string TextoRating => ActasEvaluadas == 0
+        ? "Sin historial de actas"
+        : $"{Rating:0.0} / 5.0 ({ActasEvaluadas} acta{(ActasEvaluadas == 1 ? "" : "s")})";
+
+    // Estrellas llenas, media y vacías para pintarlas en la interfaz.
+    public int EstrellasLlenas => (int)Math.Floor(Rating);
+    public bool TieneMediaEstrella => Rating - Math.Floor(Rating) >= 0.5;
+    public int EstrellasVacias => 5 - EstrellasLlenas - (TieneMediaEstrella ? 1 : 0);
+}
+
 // Cuenta institucional PUCP tal como la devolvería la API de autenticación (simulada en el Lab 9).
 // TipoCuenta: "PERSONA" o "ORGANIZACION_ESTUDIANTIL" (las agrupaciones tienen su propio correo @pucp.edu.pe).
 // Cargo: texto que devuelve la API ("Alumna de pregrado", "Rector"...). Categoria: su equivalente en Eventia.
@@ -141,6 +188,29 @@ public record CuentaPucp(string Codigo, string Correo, string Nombre, string Nom
 public record TemaRol(string Rol, string Clase, string Icono, string Titulo, string Descripcion,
                       string TextoBoton, string Saludo, string SubSaludo);
 
+
+public sealed record RegistroAuditoriaVM(
+    int IdRegistro, DateTime FechaHora, string Usuario, string Rol, string Accion,
+    string IdEvento, string EstadoAnterior, string EstadoNuevo, string Motivo,
+    string HashPrevio, string Hash);
+
+// Evento ya realizado, con la asistencia real. Alimenta los reportes estadísticos
+// (tasa de asistencia y ocupación de espacios). El aforo se calcula contra la
+// capacidad máxima del espacio donde se realizó.
+public class EventoRealizadoVM
+{
+    public string IdEvento { get; set; } = "";
+    public string Nombre { get; set; } = "";
+    public string TipoEvento { get; set; } = "";       // TipoEvento
+    public string Facultad { get; set; } = "";
+    public string Espacio { get; set; } = "";
+    public DateOnly Fecha { get; set; }
+    public int Inscritos { get; set; }
+    public int Asistentes { get; set; }
+
+    public int TasaAsistencia => Inscritos == 0 ? 0 : (int)Math.Round(Asistentes * 100.0 / Inscritos);
+}
+
 // =====================================================================
 // MODELOS PARA ACTAS DE ESPACIOS (Recepción / Entrada y Devolución / Salida)
 // Reflejan pe.edu.pucp.eventia.model.acta (Acta, ActaDeRecepcion, ActaDeSalida)
@@ -155,7 +225,36 @@ public class ItemActaInventarioVM
     public string Estado { get; set; } = "DISPONIBLE"; // DISPONIBLE, DANIADO, EN_MANTENIMIENTO
     public string Observacion { get; set; } = "";
 }
+// =====================================================================
+// FIRMA DIGITAL DE UNA ACTA (RF-10 y RF-11)
+// Cada acta lleva dos firmas: la del Administrador del espacio, que la
+// genera y llena, y la del Organizador, que la revisa y firma en señal de
+// conformidad. El código de verificación es un resumen SHA-256 del acta,
+// el firmante y la fecha: si cambia cualquiera de ellos, cambia el código.
+// =====================================================================
+public class FirmaDigitalVM
+{
+    public string Firmante { get; set; } = "";
+    public string Cargo { get; set; } = "";
+    public DateTime FechaHora { get; set; }
+    public string CodigoVerificacion { get; set; } = "";
+    public string Observacion { get; set; } = ""; // descargo opcional del organizador
 
+    public static FirmaDigitalVM Generar(string idActa, string firmante, string cargo,
+                                         DateTime fechaHora, string observacion = "")
+    {
+        var texto = $"{idActa}|{firmante}|{cargo}|{fechaHora:O}";
+        var bytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(texto));
+        return new FirmaDigitalVM
+        {
+            Firmante = firmante,
+            Cargo = cargo,
+            FechaHora = fechaHora,
+            CodigoVerificacion = Convert.ToHexString(bytes)[..12],
+            Observacion = observacion
+        };
+    }
+}
 public class ActaRecepcionVM
 {
     public string IdActa { get; set; } = ""; // e.g. REC-EV-001
@@ -172,6 +271,17 @@ public class ActaRecepcionVM
     public string ObservacionesEntrega { get; set; } = "";
     public List<ItemActaInventarioVM> Inventario { get; set; } = new();
 
+    // Firmas digitales: primero el Administrador, después el Organizador.
+    public FirmaDigitalVM? FirmaAdministrador { get; set; }
+    public FirmaDigitalVM? FirmaOrganizador { get; set; }
+
+    public bool FirmadaPorAdministrador => FirmaAdministrador is not null;
+    public bool FirmadaPorOrganizador => FirmaOrganizador is not null;
+    public bool PendienteFirmaOrganizador => FirmadaPorAdministrador && !FirmadaPorOrganizador;
+
+    public string EstadoFirma => !FirmadaPorAdministrador ? "BORRADOR"
+                               : !FirmadaPorOrganizador ? "PENDIENTE_FIRMA_ORGANIZADOR"
+                               : "FIRMADA";
     public string TipoActa => "RECEPCION";
 }
 
@@ -194,7 +304,17 @@ public class ActaSalidaVM
     public int Puntaje { get; set; } = 5; // Calificación 0 a 5 al Organizador
     public bool Vistado { get; set; } = true; // Visto bueno para futuras reservas
     public List<ItemActaInventarioVM> Inventario { get; set; } = new();
+    // Firmas digitales: primero el Administrador, después el Organizador.
+    public FirmaDigitalVM? FirmaAdministrador { get; set; }
+    public FirmaDigitalVM? FirmaOrganizador { get; set; }
 
+    public bool FirmadaPorAdministrador => FirmaAdministrador is not null;
+    public bool FirmadaPorOrganizador => FirmaOrganizador is not null;
+    public bool PendienteFirmaOrganizador => FirmadaPorAdministrador && !FirmadaPorOrganizador;
+
+    public string EstadoFirma => !FirmadaPorAdministrador ? "BORRADOR"
+                               : !FirmadaPorOrganizador ? "PENDIENTE_FIRMA_ORGANIZADOR"
+                               : "FIRMADA";
     public string TipoActa => "SALIDA";
     public bool Conforme => !HuboDanios && Vistado;
 }

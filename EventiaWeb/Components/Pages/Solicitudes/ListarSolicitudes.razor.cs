@@ -15,6 +15,24 @@ public partial class ListarSolicitudes
     private EventoVM? seleccionado;
     private List<EventoVM> lista = new();
 
+    // Orden multicriterio sobre el resultado filtrado (ver Services/Ordenador.cs).
+    private readonly Ordenador<EventoVM> orden = new(new()
+    {
+        ["codigo"] = e => e.IdEvento,
+        ["evento"] = e => e.Nombre,
+        ["fecha"] = e => e.Fecha.ToDateTime(e.HoraInicio),
+        ["espacio"] = e => e.Espacio,
+        ["estado"] = e => Ordenador<EventoVM>.PesoEstado(e.Estado)
+    });
+
+    private readonly Dictionary<string, string> etiquetasOrden = new()
+    {
+        ["codigo"] = "Código",
+        ["evento"] = "Evento",
+        ["fecha"] = "Fecha",
+        ["espacio"] = "Espacio",
+        ["estado"] = "Estado"
+    };
     // Solo los eventos de la organización del usuario conectado.
     private IEnumerable<EventoVM> EventosDeMiOrganizacion =>
         DatosDemo.Eventos.Where(e => e.Organizador == Sesion.Organizacion);

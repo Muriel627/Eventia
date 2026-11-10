@@ -64,4 +64,16 @@ public class SesionUsuario
     public bool Tiene(string rol) => RolesDisponibles.Contains(rol);
 
     public bool Es(params string[] roles) => roles.Contains(Rol);
+    // ¿Esta cuenta responde como ORGANIZADOR de ese evento?
+    // Además del rol Organizador, una Autoridad también organiza eventos de
+    // su unidad (ej. la Facultad de Derecho) y debe poder firmar sus actas:
+    // antes solo podía firmar quien tuviera activo el rol "Organizador".
+    public bool ActuaComoOrganizador(string? organizador) =>
+        Es("Organizador", "Autoridad") && EsMiOrganizacion(organizador);
+    // ¿El organizador indicado es la organización de esta cuenta?
+    // Se usa para saber qué actas le toca firmar al organizador.
+    public bool EsMiOrganizacion(string? organizador) =>
+        !string.IsNullOrWhiteSpace(organizador) &&
+        (string.Equals(organizador, Organizacion, StringComparison.OrdinalIgnoreCase) ||
+         organizador.Contains(PrimerNombre, StringComparison.OrdinalIgnoreCase));
 }

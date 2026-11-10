@@ -37,7 +37,7 @@
 
 @if (!string.IsNullOrWhiteSpace(mensaje))
 {
-    <div class="alert alert-success" role="status">@mensaje</div>
+     <div class="alert @(mensaje.StartsWith("No se puede") ? "alert-warning" : "alert-success")" role="status">@mensaje</div>
 }
 
 <p role="status"><strong>Resultados: @lista.Count</strong></p>
@@ -116,6 +116,28 @@ else
         mostrarModal = true;
     }
 
-    // Solo visual: no se modifica ningún dato.
-    private void ConfirmarBaja() => mensaje = $"La dirección \"{seleccionada?.Nombre}\" se dio de baja correctamente.";
+    [Inject] private SesionUsuario Sesion { get; set; } = default!;
+    [Inject] private BitacoraAuditoria Bitacora { get; set; } = default!;
+
+    // Baja lógica: antes solo mostraba el mensaje y la dirección seguía ACTIVA.
+    private void ConfirmarBaja()
+    {
+        if (seleccionada is null) return;
+
+        var activas = DatosOrganizacion.Oficinas.Count(o => o.IdDireccion == seleccionada.IdDireccion && o.Estado == "ACTIVO");
+        if (activas > 0)
+        {
+            mensaje = $"No se puede dar de baja \"{seleccionada.Nombre}\": tiene {activas} oficina(s) activa(s). Da de baja sus oficinas primero.";
+            return;
+        }
+
+        var anterior = seleccionada.Estado;
+        seleccionada.Estado = "INACTIVO";
+        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "DIRECCION_DADA_DE_BAJA", seleccionada.IdDireccion.ToString(),
+                           anterior, "INACTIVO", seleccionada.Nombre);
+        var nombre = seleccionada.Nombre;
+        seleccionada = null;
+        Buscar();
+        mensaje = $"La dirección \"{nombre}\" se dio de baja correctamente.";
+    }
 }
