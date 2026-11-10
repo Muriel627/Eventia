@@ -194,6 +194,7 @@ public partial class ListarEventos
         Nav.NavigateTo(elegido == "" ? Rutas.EventosListar : Rutas.EventosDeOrganizador(elegido));
     }
 
+    private void QuitarFiltroOrganizador() => Nav.NavigateTo(Rutas.EventosListar);
 
     // Filtros por facultad o lugar que llegaron desde un hipervínculo.
     private bool HayFiltroPorEnlace => !string.IsNullOrWhiteSpace(FacultadQ) || !string.IsNullOrWhiteSpace(LugarQ);
@@ -210,7 +211,6 @@ public partial class ListarEventos
         resultadosPrincipales.Clear();
         otrosEventosSugeridos.Clear();
 
-        // Quitar también el filtro de la URL.
         // Quitar también los filtros de la URL.
         if (organizador != "" || HayFiltroPorEnlace)
         {
