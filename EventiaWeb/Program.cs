@@ -24,6 +24,9 @@ builder.Services.AddSingleton<EventiaWeb.Services.BuscadorInteligenteEventos>();
 // Asistente IA de apoyo para las Actas de Recepción y Salida (RF-11)
 builder.Services.AddSingleton<EventiaWeb.Services.AsistenteIaActasService>();
 
+// I6 - Catálogo, inscripciones, encuestas e IA (RF-06, RF-07, RF-13)
+builder.Services.AddServiciosCatalogo();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

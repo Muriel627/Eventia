@@ -1,61 +1,218 @@
 @page "/encuestas/registrar/{Id}"
+@using EventiaWeb.Services.Rest
 @inject NavigationManager Nav
+@inject SesionUsuario Sesion
+@inject IEncuestaService EncuestaService
+@inject IInscripcionService InscripcionService
+@inject ICatalogoService CatalogoService
 
-@if (evento is null)
+@if (cargando)
 {
-    <NoEncontrado Titulo="No encontramos este evento" Volver="@Rutas.InscripcionesListar" TextoVolver="Ir a mis inscripciones" />
+    <div class="d-flex justify-content-center align-items-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando encuesta...</span>
+        </div>
+    </div>
+}
+else if (idInscripcion == 0)
+{
+    <NoEncontrado Titulo="No encontramos este evento o inscripción" Volver="@Rutas.InscripcionesListar" TextoVolver="Ir a mis inscripciones" />
 }
 else
 {
     <PageTitle>Encuesta de satisfacción - Eventia</PageTitle>
 
-    <PageHeader Eyebrow="Asistente" Title="Encuesta de Satisfacción" Subtitle="@evento.Nombre" />
+    <PageHeader Eyebrow="Asistente" Title="Encuesta de Satisfacción" Subtitle="@nombreEvento" />
 
-    <div class="card" style="max-width:680px">
-        <div class="card-body">
-            @foreach (var pregunta in preguntas)
-            {
-                var clave = pregunta;
-                <div class="mb-4">
-                    <label class="form-label">@clave</label>
-                    <div class="rating-stars fs-4">
-                        @for (int s = 1; s <= 5; s++)
-                        {
-                            var valor = s;
-                            <i class="bi @(Puntaje(clave) >= valor ? "bi-star-fill" : "bi-star") me-1" role="button"
-                               @onclick="() => puntajes[clave] = valor"></i>
-                        }
-                    </div>
-                </div>
-            }
-            <div class="mb-4">
-                <label for="comentarios" class="form-label">Comentarios (opcional)</label>
-                <textarea id="comentarios" class="form-control" rows="3" placeholder="¿Qué mejorarías?"></textarea>
-            </div>
-            <div class="d-flex gap-2">
-                <button type="button" class="btn btn-primary" @onclick="() => enviada = true">Enviar encuesta</button>
-                <a href="@Rutas.InscripcionesListar" class="btn btn-outline-secondary">Volver</a>
-            </div>
-
-            @* Mensaje como en RegistrarCliente de clase *@
-            @if (enviada)
-            {
-                <div class="alert alert-success mt-3 mb-0" role="status">La encuesta se registró correctamente. ¡Gracias por tu opinión!</div>
-            }
+    @if (!string.IsNullOrEmpty(errorMensaje))
+    {
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+            <div>@errorMensaje</div>
         </div>
-    </div>
+    }
+
+    @if (enviada)
+    {
+        <div class="card shadow-sm border-success" style="max-width:680px">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-check-circle-fill text-success fs-1 mb-3 d-block"></i>
+                <h3 class="h5 fw-bold text-success mb-2">¡Encuesta enviada con éxito!</h3>
+                <p class="text-muted mb-4">Agradecemos tu retroalimentación en <strong>@nombreEvento</strong>. Tus calificaciones ayudan a los organizadores y a la universidad a seguir mejorando.</p>
+                <a href="@Rutas.InscripcionesListar" class="btn btn-primary">Volver a mis inscripciones</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm" style="max-width:680px">
+            <div class="card-body">
+                <p class="text-muted small mb-4">
+                    Por favor, califica cada uno de los siguientes aspectos del evento del 1 al 5 estrellas.
+                </p>
+
+                @foreach (var pregunta in preguntas)
+                {
+                    var clave = pregunta;
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">@clave <span class="text-danger">*</span></label>
+                        <div class="rating-stars fs-3 text-warning">
+                            @for (int s = 1; s <= 5; s++)
+                            {
+                                var valor = s;
+                                <i class="bi @(Puntaje(clave) >= valor ? "bi-star-fill" : "bi-star") me-1" role="button"
+                                   @onclick="() => AsignarPuntaje(clave, valor)"></i>
+                            }
+                            <span class="fs-6 text-muted ms-2">
+                                @(Puntaje(clave) > 0 ? $"{Puntaje(clave)} / 5" : "(sin calificar)")
+                            </span>
+                        </div>
+                    </div>
+                }
+
+                <div class="mb-4">
+                    <label for="comentarios" class="form-label fw-semibold">Comentarios u observaciones adicionales (opcional)</label>
+                    <textarea id="comentarios" class="form-control" rows="3" placeholder="¿Qué fue lo que más te gustó? ¿Qué oportunidades de mejora encontraste?" @bind="comentario"></textarea>
+                </div>
+
+                @if (!TodosCalificados && intentoEnviar)
+                {
+                    <div class="alert alert-warning py-2 small mb-3">
+                        <i class="bi bi-exclamation-circle me-1"></i>Debes asignar al menos 1 estrella a cada uno de los 4 aspectos.
+                    </div>
+                }
+
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-primary" disabled="@enviando" @onclick="EnviarEncuestaAsync">
+                        @if (enviando)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1"></span>
+                            <span>Enviando encuesta...</span>
+                        }
+                        else
+                        {
+                            <span>Enviar encuesta</span>
+                        }
+                    </button>
+                    <a href="@Rutas.InscripcionesListar" class="btn btn-outline-secondary">Volver</a>
+                </div>
+            </div>
+        </div>
+    }
 }
 
 @code {
     [Parameter] public string Id { get; set; } = "";
-    private EventoVM? evento;
+    private int idInscripcion;
+    private string nombreEvento = "";
+    private string? comentario;
+    private bool cargando = true;
+    private bool enviando;
     private bool enviada;
+    private bool intentoEnviar;
+    private string? errorMensaje;
 
     private readonly string[] preguntas = { "Contenido del evento", "Ponentes", "Organización", "Espacio" };
-
-    // Estrellas seleccionadas (solo visual, no se guarda).
     private readonly Dictionary<string, int> puntajes = new();
-    private int Puntaje(string p) => puntajes.TryGetValue(p, out var v) ? v : 0;
 
-    protected override void OnParametersSet() => evento = DatosDemo.BuscarEvento(Id);
+    private int Puntaje(string p) => puntajes.TryGetValue(p, out var v) ? v : 0;
+    private void AsignarPuntaje(string p, int v) => puntajes[p] = v;
+
+    private bool TodosCalificados => preguntas.All(p => Puntaje(p) >= 1);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        cargando = true;
+        errorMensaje = null;
+        try
+        {
+            var asistidas = await InscripcionService.ListarEventosAsistidosAsync(Sesion.Identificador);
+
+            if (int.TryParse(Id, out int idIns))
+            {
+                var encontrada = asistidas.FirstOrDefault(a => a.IdInscripcion == idIns);
+                if (encontrada != null)
+                {
+                    idInscripcion = encontrada.IdInscripcion;
+                    nombreEvento = encontrada.NombreEvento;
+                }
+                else
+                {
+                    var mis = await InscripcionService.ListarMisInscripcionesAsync(Sesion.Identificador);
+                    var deMis = mis.FirstOrDefault(m => m.IdInscripcion == idIns);
+                    if (deMis != null)
+                    {
+                        idInscripcion = deMis.IdInscripcion;
+                        nombreEvento = deMis.NombreEvento;
+                    }
+                }
+            }
+            else
+            {
+                var encontrada = asistidas.FirstOrDefault(a => a.IdEvento.Equals(Id, StringComparison.OrdinalIgnoreCase));
+                if (encontrada != null)
+                {
+                    idInscripcion = encontrada.IdInscripcion;
+                    nombreEvento = encontrada.NombreEvento;
+                }
+                else
+                {
+                    var ev = await CatalogoService.ObtenerEventoAsync(Id);
+                    if (ev != null)
+                    {
+                        nombreEvento = ev.Nombre;
+                        var mis = await InscripcionService.ListarMisInscripcionesAsync(Sesion.Identificador);
+                        var deMis = mis.FirstOrDefault(m => m.IdEvento.Equals(Id, StringComparison.OrdinalIgnoreCase));
+                        if (deMis != null) idInscripcion = deMis.IdInscripcion;
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMensaje = $"No se pudo cargar la información: {ex.Message}";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task EnviarEncuestaAsync()
+    {
+        intentoEnviar = true;
+        if (!TodosCalificados) return;
+
+        enviando = true;
+        errorMensaje = null;
+
+        var encuestaDto = new EncuestaDTO
+        {
+            IdInscripcion = idInscripcion,
+            Usuario = Sesion.Identificador,
+            PuntajeContenido = Puntaje("Contenido del evento"),
+            PuntajePonentes = Puntaje("Ponentes"),
+            PuntajeOrganizacion = Puntaje("Organización"),
+            PuntajeEspacio = Puntaje("Espacio"),
+            Comentario = comentario?.Trim()
+        };
+
+        try
+        {
+            await EncuestaService.RegistrarEncuestaAsync(encuestaDto);
+            enviada = true;
+        }
+        catch (ServicioException ex)
+        {
+            errorMensaje = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            errorMensaje = $"Error al registrar la encuesta: {ex.Message}";
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
 }
