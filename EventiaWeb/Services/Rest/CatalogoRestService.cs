@@ -36,3 +36,4 @@ public class CatalogoRestService : ICatalogoService
         return await HttpUtils.DoGet<CatalogoEventoDTO>(url);
     }
 }
+

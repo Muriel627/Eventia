@@ -27,3 +27,4 @@ public class InscripcionRegistroDTO {
         this.usuario = usuario;
     }
 }
+

@@ -166,3 +166,4 @@ public class InscripcionDTO {
         this.fechaEncuesta = fechaEncuesta;
     }
 }
+

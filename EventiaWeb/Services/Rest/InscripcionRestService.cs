@@ -40,3 +40,4 @@ public class InscripcionRestService : IInscripcionService
         return await HttpUtils.DoGet<List<InscripcionDTO>>(url);
     }
 }
+

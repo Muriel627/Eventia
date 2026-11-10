@@ -27,3 +27,4 @@ public class BusquedaIaRequestDTO {
         this.usuario = usuario;
     }
 }
+

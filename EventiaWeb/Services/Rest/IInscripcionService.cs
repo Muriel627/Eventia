@@ -10,3 +10,4 @@ public interface IInscripcionService
 
     Task<List<InscripcionDTO>> ListarEventosAsistidosAsync(string usuario);
 }
+

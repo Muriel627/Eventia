@@ -8,3 +8,4 @@ public interface ICatalogoService
 
     Task<CatalogoEventoDTO?> ObtenerEventoAsync(string idEvento);
 }
+

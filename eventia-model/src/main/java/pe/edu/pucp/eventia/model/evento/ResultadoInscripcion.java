@@ -37,3 +37,4 @@ public class ResultadoInscripcion {
         this.mensajeAviso = mensajeAviso;
     }
 }
+

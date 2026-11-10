@@ -47,3 +47,4 @@ public class RespuestaInscripcionDTO {
         this.estado = estado;
     }
 }
+

@@ -4,3 +4,4 @@ public interface IEncuestaService
 {
     Task RegistrarEncuestaAsync(EncuestaDTO encuesta);
 }
+

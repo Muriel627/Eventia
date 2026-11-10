@@ -89,3 +89,4 @@ public class Encuesta {
         this.fechaRegistro = fechaRegistro;
     }
 }
+

@@ -170,3 +170,4 @@ public class CatalogoEventoDTO {
         this.vacantesDisponibles = vacantesDisponibles;
     }
 }
+

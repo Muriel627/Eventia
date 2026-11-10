@@ -535,3 +535,4 @@ UPDATE EVENTO SET capacidad = 300 WHERE idEvento = 'EV-003' AND (capacidad IS NU
 UPDATE EVENTO SET capacidad = 60 WHERE idEvento = 'EV-004' AND (capacidad IS NULL OR capacidad = 0);
 UPDATE EVENTO SET capacidad = 80 WHERE idEvento = 'EV-005' AND (capacidad IS NULL OR capacidad = 0);
 UPDATE EVENTO SET capacidad = 50 WHERE capacidad IS NULL OR capacidad = 0;
+

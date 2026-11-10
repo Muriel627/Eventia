@@ -169,3 +169,4 @@ public class CatalogoEvento {
         this.vacantesDisponibles = vacantesDisponibles;
     }
 }
+

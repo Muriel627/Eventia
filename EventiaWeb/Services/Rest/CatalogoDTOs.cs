@@ -99,3 +99,4 @@ public class ItemRankeadoIaDTO
     public int Afinidad { get; set; }
     public string Motivo { get; set; } = "";
 }
+

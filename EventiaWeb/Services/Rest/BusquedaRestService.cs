@@ -22,3 +22,4 @@ public class BusquedaRestService : IBusquedaService
         return await HttpUtils.DoPost<BusquedaIaRequestDTO, BusquedaIaResponseDTO>(url, cuerpo);
     }
 }
+

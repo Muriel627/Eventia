@@ -17,3 +17,4 @@ public class EncuestaRestService : IEncuestaService
         await HttpUtils.DoPost<EncuestaDTO, object>(url, encuesta);
     }
 }
+

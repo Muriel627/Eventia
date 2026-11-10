@@ -1,4 +1,4 @@
-﻿using EventiaWeb.Services.Rest;
+using EventiaWeb.Services.Rest;
 
 namespace EventiaWeb.Services.Registro;
 
