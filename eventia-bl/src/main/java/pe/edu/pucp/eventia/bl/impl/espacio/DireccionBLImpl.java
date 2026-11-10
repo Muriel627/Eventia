@@ -59,6 +59,15 @@ public class DireccionBLImpl implements DireccionBL {
         if (actual.getTipoEstado() == TipoEstado.INACTIVO) {
             throw new IllegalArgumentException("La direccion con ID " + idDireccion + " ya esta desactivada.");
         }
+
+        // Regla de negocio: no se da de baja una direccion con oficinas activas.
+        long activas = direccionDAO.listarOficinasPorDireccion(idDireccion).stream()
+                .filter(Oficina::estaActiva)
+                .count();
+        if (activas > 0) {
+            throw new IllegalArgumentException("No se puede dar de baja la direccion '" + actual.getNombre()
+                    + "': tiene " + activas + " oficina(s) activa(s). Dé de baja sus oficinas primero.");
+        }
         return direccionDAO.remove(idDireccion);
     }
 
