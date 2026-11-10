@@ -1,0 +1,44 @@
+@implements IDisposable
+@inject SesionUsuario Sesion
+@inject NavigationManager Nav
+@inject INotificacionService Notificaciones
+
+@* Contador rojo de no leídas del menú lateral (RF-10) — Integrante 5.
+   Muestra el mismo número que la campana. *@
+
+@if (cantidad > 0)
+{
+    <span class="contador-menu">@(cantidad > 99 ? "99+" : cantidad.ToString())</span>
+}
+
+@code {
+    private int cantidad;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Notificaciones.Cambiaron += AlCambiar;
+        Nav.LocationChanged += AlNavegar;
+        await Cargar();
+    }
+
+    private async Task Cargar()
+    {
+        try
+        {
+            cantidad = await Notificaciones.ContarNoLeidas(Sesion.Identificador);
+        }
+        catch (ServicioException)
+        {
+            cantidad = 0;
+        }
+    }
+
+    private void AlCambiar() => InvokeAsync(async () => { await Cargar(); StateHasChanged(); });
+    private void AlNavegar(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => AlCambiar();
+
+    public void Dispose()
+    {
+        Notificaciones.Cambiaron -= AlCambiar;
+        Nav.LocationChanged -= AlNavegar;
+    }
+}
