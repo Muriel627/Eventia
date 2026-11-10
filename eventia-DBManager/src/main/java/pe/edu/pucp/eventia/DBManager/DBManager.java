@@ -32,19 +32,23 @@ public class DBManager {
     }
 
     public Connection getConnection() {
-        // Tiempos pensados para una BD remota (AWS RDS): 10 s para conectar, 60 s por consulta.
-        // allowPublicKeyRetrieval evita el error "Public Key Retrieval is not allowed" de MySQL 8.
+        // Se añade sslMode=DISABLED para que GlassFish no bloquee la conexión con su keystore
         String url = "jdbc:mysql://" + host + ":" + port + "/" + esquema
                 + "?connectTimeout=10000&socketTimeout=60000"
-                + "&useSSL=false&allowPublicKeyRetrieval=true"
+                + "&useSSL=false&sslMode=DISABLED&allowPublicKeyRetrieval=true"
                 + "&serverTimezone=America/Lima&characterEncoding=UTF-8";
         try {
+            // LÍNEA OBLIGATORIA EN GLASSFISH: Carga el driver en memoria
+            Class.forName("com.mysql.cj.jdbc.Driver");
+
             return DriverManager.getConnection(url, usuario, password);
+        } catch (ClassNotFoundException e) {
+            System.err.println("[DBManager] Error: No se encontró el driver de MySQL -> " + e.getMessage());
+            throw new RuntimeException(e);
         } catch (SQLException e) {
-            // Se muestra el motivo REAL (clave incorrecta, esquema inexistente, timeout, etc.)
             System.err.println("[DBManager] No se pudo conectar a " + host + ":" + port + "/" + esquema
                     + " -> " + e.getMessage());
-            return null;
+            throw new RuntimeException(e);
         }
     }
 }

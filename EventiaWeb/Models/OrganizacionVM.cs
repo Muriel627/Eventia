@@ -11,6 +11,7 @@ public class DireccionVM
     public int IdDireccion { get; set; }
     public string Nombre { get; set; } = "";
     public string Estado { get; set; } = "ACTIVO";     // TipoEstado
+    public int CantidadOficinas { get; set; }          // oficinas activas (lo calcula el backend)
 }
 
 public class OficinaVM
@@ -23,6 +24,12 @@ public class OficinaVM
     public int IdDireccion { get; set; }               // Dirección a la que pertenece (DIRECCION_OFICINA)
     public int? IdAdministrador { get; set; }          // Administrador encargado (ADMINISTRADOR.idOficina)
     public string Estado { get; set; } = "ACTIVO";     // TipoEstado
+
+    // Datos que llegan resueltos desde la API (vw_oficina_detalle)
+    public string NombreDireccion { get; set; } = "";
+    public string NombreAdministrador { get; set; } = "";
+    public string CargoAdministrador { get; set; } = "";  // solo al registrar
+    public int CantidadEspacios { get; set; }
 }
 
 public class AdministradorVM
