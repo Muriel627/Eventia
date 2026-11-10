@@ -12,11 +12,11 @@ USE eventia;
 SET NAMES utf8mb4;
 
 -- ---------------------------------------------------------------------
--- 1. Tablas nuevas (ejecutar una sola vez)
+-- 1. Tablas nuevas (se pueden ejecutar varias veces)
 -- ---------------------------------------------------------------------
 
 -- Conteo del inventario de cada acta: lo que se esperaba y lo que se verifico.
-CREATE TABLE ACTA_ITEM (
+CREATE TABLE IF NOT EXISTS ACTA_ITEM (
     idActaItem         INT UNSIGNED      NOT NULL AUTO_INCREMENT,
     idActa             VARCHAR(30)       NOT NULL,
     idArticulo         INT UNSIGNED      NULL,
@@ -35,7 +35,7 @@ CREATE TABLE ACTA_ITEM (
 
 -- Firma digital: una por rol y por acta. La observacion del organizador
 -- (su descargo sobre la entrega o la devolucion) viaja con su firma.
-CREATE TABLE FIRMA_ACTA (
+CREATE TABLE IF NOT EXISTS FIRMA_ACTA (
     idFirma            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
     idActa             VARCHAR(30)   NOT NULL,
     rolFirmante        ENUM('ADMINISTRADOR','ORGANIZADOR') NOT NULL,

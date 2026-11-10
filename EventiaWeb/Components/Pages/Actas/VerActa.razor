@@ -421,7 +421,8 @@ else
         firmando = true;
         try
         {
-            await ActaService.FirmarComoOrganizador(IdActa, Sesion.Identificador, observacionFirma);
+            await ActaService.FirmarComoOrganizador(IdActa, Sesion.Identificador, observacionFirma,
+                Sesion.EsOrganizacion ? null : codigoConfirmacion);
             await Cargar();   // trae la firma con su código de verificación
 
             var idEvento = esRecepcion ? actaRecepcion?.IdEvento : actaSalida?.IdEvento;

@@ -12,13 +12,34 @@ USE eventia;
 SET NAMES utf8mb4;
 
 -- ---------------------------------------------------------------------
--- 1. Columnas nuevas (ejecutar una sola vez)
+-- 1. Columnas nuevas (se pueden ejecutar varias veces)
 --    fechaLectura: cuando se leyo.  enlace / icono: para la campana.
+--    "Leida" ya existe como estadoNotificacion = 'LEIDA'.
 -- ---------------------------------------------------------------------
-ALTER TABLE NOTIFICACION
-    ADD COLUMN fechaLectura DATETIME     NULL,
-    ADD COLUMN enlace       VARCHAR(200) NULL,
-    ADD COLUMN icono        VARCHAR(40)  NULL;
+DROP PROCEDURE IF EXISTS sp_tmp_agregar_columna;
+DELIMITER $$
+CREATE PROCEDURE sp_tmp_agregar_columna(
+    IN p_tabla      VARCHAR(64),
+    IN p_columna    VARCHAR(64),
+    IN p_definicion VARCHAR(200)
+)
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS
+                    WHERE TABLE_SCHEMA = DATABASE()
+                      AND TABLE_NAME   = p_tabla
+                      AND COLUMN_NAME  = p_columna) THEN
+        SET @sql_alter = CONCAT('ALTER TABLE ', p_tabla, ' ADD COLUMN ', p_columna, ' ', p_definicion);
+        PREPARE stmt_alter FROM @sql_alter;
+        EXECUTE stmt_alter;
+        DEALLOCATE PREPARE stmt_alter;
+    END IF;
+END$$
+DELIMITER ;
+
+CALL sp_tmp_agregar_columna('NOTIFICACION', 'fechaLectura', 'DATETIME NULL');
+CALL sp_tmp_agregar_columna('NOTIFICACION', 'enlace',       'VARCHAR(200) NULL');
+CALL sp_tmp_agregar_columna('NOTIFICACION', 'icono',        'VARCHAR(40) NULL');
+DROP PROCEDURE IF EXISTS sp_tmp_agregar_columna;
 
 -- ---------------------------------------------------------------------
 -- 2. Procedimientos
@@ -135,11 +156,27 @@ DELIMITER ;
 -- ---------------------------------------------------------------------
 -- 3. Notificaciones de prueba para las actas pendientes de firma
 -- ---------------------------------------------------------------------
-CALL sp_notificar(11, 'Acta de salida pendiente de tu firma',
-     'El administrador registró la devolución del Laboratorio V-201 (Taller de Inteligencia Artificial Generativa). Revísala y fírmala digitalmente.',
-     'EV-501', 'actas/ver/SAL-EV-501', 'bi-pen');
-CALL sp_notificar(12, 'Acta de entrada pendiente de tu firma',
-     'El administrador generó el acta de entrada del Auditorio de Ingeniería para el Congreso de Derecho Constitucional 2026.',
-     'EV-503', 'actas/ver/REC-EV-503', 'bi-pen');
-CALL sp_notificar(2, 'Bienvenido a la bandeja de notificaciones',
-     'Desde aquí verás los avisos de actas firmadas y de nuevas solicitudes.', NULL, NULL, 'bi-bell');
+-- Cada aviso se inserta solo si aun no existe, para poder repetir el script.
+INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono)
+SELECT 'Acta de salida pendiente de tu firma',
+       'El administrador registró la devolución del Laboratorio V-201 (Taller de Inteligencia Artificial Generativa). Revísala y fírmala digitalmente.',
+       NOW(), 'ENVIADA', 11, 'EV-501', 'actas/ver/SAL-EV-501', 'bi-pen'
+  FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM NOTIFICACION
+                    WHERE idDestinatario = 11 AND asunto = 'Acta de salida pendiente de tu firma' AND idEvento = 'EV-501');
+
+INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono)
+SELECT 'Acta de entrada pendiente de tu firma',
+       'El administrador generó el acta de entrada del Auditorio de Ingeniería para el Congreso de Derecho Constitucional 2026.',
+       NOW(), 'ENVIADA', 12, 'EV-503', 'actas/ver/REC-EV-503', 'bi-pen'
+  FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM NOTIFICACION
+                    WHERE idDestinatario = 12 AND asunto = 'Acta de entrada pendiente de tu firma' AND idEvento = 'EV-503');
+
+INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono)
+SELECT 'Bienvenido a la bandeja de notificaciones',
+       'Desde aquí verás los avisos de actas firmadas y de nuevas solicitudes.',
+       NOW(), 'ENVIADA', 2, NULL, NULL, 'bi-bell'
+  FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM NOTIFICACION
+                    WHERE idDestinatario = 2 AND asunto = 'Bienvenido a la bandeja de notificaciones');

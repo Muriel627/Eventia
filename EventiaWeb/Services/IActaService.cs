@@ -17,5 +17,5 @@ public interface IActaService
 
     Task<ActaRecepcionVM> RegistrarRecepcion(ActaRecepcionVM acta, string usuario);
     Task<ActaSalidaVM> RegistrarSalida(ActaSalidaVM acta, string usuario);
-    Task FirmarComoOrganizador(string idActa, string usuario, string? observacion);
+    Task FirmarComoOrganizador(string idActa, string usuario, string? observacion, string? codigoConfirmacion = null);
 }

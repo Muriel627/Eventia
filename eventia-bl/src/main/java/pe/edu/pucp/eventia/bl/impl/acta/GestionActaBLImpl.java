@@ -97,6 +97,26 @@ public class GestionActaBLImpl implements GestionActaBL {
         }
     }
 
+    @Override
+    public List<ActaResumen> listarPorEvento(String idEvento) throws BLException {
+        if (idEvento == null || idEvento.isBlank()) {
+            throw new ValidacionException("Indique el evento.");
+        }
+        obtenerEventoParaActa(idEvento);   // 404 si el evento no existe
+        return listar().stream()
+                .filter(a -> idEvento.equals(a.idEvento()))
+                .toList();
+    }
+
+    @Override
+    public List<ActaResumen> pendientesDeFirma(String identificadorOrganizador) throws BLException {
+        CuentaEventia cuenta = cuenta(identificadorOrganizador);
+        return listar().stream()
+                .filter(a -> a.idOrganizador() == cuenta.idAsistente())
+                .filter(a -> a.firmaAdministrador() != null && !a.firmadaPorOrganizador())
+                .toList();
+    }
+
     // ------------------------------------------------------------------
     // Registro (lo hace el administrador del espacio)
     // ------------------------------------------------------------------
@@ -166,13 +186,19 @@ public class GestionActaBLImpl implements GestionActaBL {
     // Firma del organizador (o de la Autoridad que organiza el evento)
     // ------------------------------------------------------------------
     @Override
-    public ActaResumen firmarComoOrganizador(String idActa, String identificadorOrganizador, String observacion)
-            throws BLException {
+    public ActaResumen firmarComoOrganizador(String idActa, String identificadorOrganizador, String observacion,
+                                             String codigoConfirmacion) throws BLException {
         ActaResumen acta = obtener(idActa);
         CuentaEventia cuenta = cuenta(identificadorOrganizador);
 
         if (cuenta.idAsistente() != acta.idOrganizador()) {
             throw new ValidacionException("Solo " + acta.organizador() + " puede firmar esta acta como organizador.");
+        }
+        // Con codigo PUCP, quien firma debe escribir su propio codigo (no solo marcar una casilla).
+        if (!cuenta.esOrganizacion()
+                && (codigoConfirmacion == null
+                    || !codigoConfirmacion.trim().equalsIgnoreCase(String.valueOf(cuenta.codigoPUCP())))) {
+            throw new ValidacionException("El código PUCP no coincide con el de tu cuenta.");
         }
         if (acta.firmaAdministrador() == null) {
             throw new ValidacionException("El administrador del espacio debe firmar primero.");

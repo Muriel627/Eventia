@@ -4,6 +4,8 @@ package pe.edu.pucp.eventia.rest.dto;
 public class FirmaSolicitudDTO {
     private String usuario;
     private String observacion;
+    /** Codigo PUCP que escribe quien firma (las cuentas de asociacion no lo necesitan). */
+    private String codigoConfirmacion;
 
     public FirmaSolicitudDTO() {
     }
@@ -22,5 +24,13 @@ public class FirmaSolicitudDTO {
 
     public void setObservacion(String observacion) {
         this.observacion = observacion;
+    }
+
+    public String getCodigoConfirmacion() {
+        return codigoConfirmacion;
+    }
+
+    public void setCodigoConfirmacion(String codigoConfirmacion) {
+        this.codigoConfirmacion = codigoConfirmacion;
     }
 }

@@ -90,6 +90,7 @@ public class FirmaSolicitudDTO
 {
     public string Usuario { get; set; } = "";
     public string? Observacion { get; set; }
+    public string? CodigoConfirmacion { get; set; }
 }
 
 public class NotificacionDTO

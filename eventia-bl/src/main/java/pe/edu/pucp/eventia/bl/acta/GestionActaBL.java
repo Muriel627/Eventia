@@ -30,10 +30,25 @@ public interface GestionActaBL {
 
     ActaResumen obtener(String idActa) throws BLException;
 
+    /** Actas de un evento (entrada y salida). */
+    List<ActaResumen> listarPorEvento(String idEvento) throws BLException;
+
+    /** Actas con la firma del administrador que aun no firma este organizador. */
+    List<ActaResumen> pendientesDeFirma(String identificadorOrganizador) throws BLException;
+
     ActaResumen registrarRecepcion(NuevaActa datos, String identificadorAdministrador) throws BLException;
 
     ActaResumen registrarSalida(NuevaActa datos, String identificadorAdministrador) throws BLException;
 
-    ActaResumen firmarComoOrganizador(String idActa, String identificadorOrganizador, String observacion)
-            throws BLException;
+    /**
+     * Firma como organizador. Las cuentas con codigo PUCP deben enviar ese codigo
+     * en codigoConfirmacion; las cuentas de asociacion estudiantil no.
+     */
+    ActaResumen firmarComoOrganizador(String idActa, String identificadorOrganizador, String observacion,
+                                      String codigoConfirmacion) throws BLException;
+
+    default ActaResumen firmarComoOrganizador(String idActa, String identificadorOrganizador, String observacion)
+            throws BLException {
+        return firmarComoOrganizador(idActa, identificadorOrganizador, observacion, null);
+    }
 }

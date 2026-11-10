@@ -85,12 +85,13 @@ public class ActaService : IActaService
         return ToSalida(await HttpUtils.DoPost<NuevaActaDTO, ActaDTO>($"{urlBase}/salida", dto));
     }
 
-    public async Task FirmarComoOrganizador(string idActa, string usuario, string? observacion)
+    public async Task FirmarComoOrganizador(string idActa, string usuario, string? observacion, string? codigoConfirmacion = null)
     {
         var dto = new FirmaSolicitudDTO
         {
             Usuario = usuario,
-            Observacion = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim()
+            Observacion = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim(),
+            CodigoConfirmacion = string.IsNullOrWhiteSpace(codigoConfirmacion) ? null : codigoConfirmacion.Trim()
         };
         await HttpUtils.DoPost<FirmaSolicitudDTO, ActaDTO>($"{urlBase}/{Uri.EscapeDataString(idActa)}/firmas", dto);
     }

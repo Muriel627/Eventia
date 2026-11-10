@@ -6,6 +6,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
@@ -38,9 +39,20 @@ public class ActasResource {
         actaBL = new GestionActaBLImpl();
     }
 
+    /** Todas las actas, o solo las de un evento con GET /actas?evento=EV-001. */
     @GET
-    public Response listar() throws BLException {
+    public Response listar(@QueryParam("evento") String evento) throws BLException {
+        if (evento != null && !evento.isBlank()) {
+            return Response.ok(ActaMapper.toDTOs(actaBL.listarPorEvento(evento))).build();
+        }
         return Response.ok(ActaMapper.toDTOs(actaBL.listar())).build();
+    }
+
+    /** Actas que el administrador ya firmo y esperan la firma de este organizador. */
+    @GET
+    @Path("/pendientes-firma")
+    public Response pendientesFirma(@QueryParam("organizador") String organizador) throws BLException {
+        return Response.ok(ActaMapper.toDTOs(actaBL.pendientesDeFirma(organizador))).build();
     }
 
     @GET
@@ -87,7 +99,8 @@ public class ActasResource {
     @POST
     @Path("/{idActa}/firmas")
     public Response firmar(@PathParam("idActa") String idActa, FirmaSolicitudDTO firma) throws BLException {
-        ActaResumen acta = actaBL.firmarComoOrganizador(idActa, firma.getUsuario(), firma.getObservacion());
+        ActaResumen acta = actaBL.firmarComoOrganizador(idActa, firma.getUsuario(), firma.getObservacion(),
+                firma.getCodigoConfirmacion());
         return Response.ok(ActaMapper.toDTO(acta)).build();
     }
 
