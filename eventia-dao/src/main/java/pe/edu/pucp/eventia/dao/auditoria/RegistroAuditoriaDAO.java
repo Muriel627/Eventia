@@ -9,6 +9,7 @@ import java.util.List;
 
 public interface RegistroAuditoriaDAO extends BaseDAO<RegistroAuditoria, Integer> {
     List<RegistroAuditoria> listarAuditorias();
+    List<RegistroAuditoria> listarConFiltros(String texto, String accion, java.time.LocalDateTime desde, java.time.LocalDateTime hasta);
 
     /** Version transaccional: se guarda junto con la operacion auditada (mismo commit/rollback). */
     RegistroAuditoria save(RegistroAuditoria auditoria, Connection conn) throws SQLException;

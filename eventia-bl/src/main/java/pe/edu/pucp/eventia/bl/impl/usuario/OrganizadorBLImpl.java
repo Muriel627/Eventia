@@ -68,6 +68,18 @@ public class OrganizadorBLImpl implements OrganizadorBL {
         return organizadorDAO.listAll();
     }
 
+    @Override
+    public pe.edu.pucp.eventia.model.usuario.HistorialOrganizador obtenerHistorial(String identificador) throws pe.edu.pucp.eventia.bl.error.BLException {
+        if (identificador == null || identificador.isBlank()) {
+            throw new pe.edu.pucp.eventia.bl.error.ValidacionException("Identificador de organizador no proporcionado.");
+        }
+        pe.edu.pucp.eventia.model.usuario.HistorialOrganizador h = organizadorDAO.obtenerHistorialPorIdentificador(identificador);
+        if (h == null) {
+            throw new pe.edu.pucp.eventia.bl.error.NoEncontradoException("No existe una ficha de organizador para «" + identificador + "».");
+        }
+        return h;
+    }
+
     private void validarRol(Organizador o) throws BusinessLogicException {
         asistenteService.validar(o);
         if (AsistenteBLImpl.vacio(o.getCargo())) {

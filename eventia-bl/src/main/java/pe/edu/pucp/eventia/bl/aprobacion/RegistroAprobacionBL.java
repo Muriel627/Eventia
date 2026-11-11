@@ -11,4 +11,7 @@ public interface RegistroAprobacionBL {
     RegistroAprobacion obtenerPorId(int idAprobacion);
     List<RegistroAprobacion> listarPorEvento(String idEvento);
     List<RegistroAprobacion> listarTodas();
+    List<RegistroAprobacion> listarAprobaciones(String tipo, String estado);
+    RegistroAprobacion obtenerDetalle(int idAprobacion) throws pe.edu.pucp.eventia.bl.error.BLException;
+    RegistroAprobacion registrarDecision(int idAprobacion, String decision, String motivo, Integer idResponsable) throws pe.edu.pucp.eventia.bl.error.BLException;
 }

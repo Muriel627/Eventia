@@ -207,6 +207,10 @@ public static class DatosDemo
                            new() { IdItem = 12, Nombre = "Laptops de apoyo", Cantidad = 5, Estado = "DISPONIBLE" } } },
         new() { IdEspacio = 5, Nombre = "Aula Magna", TipoEspacio = "AUDITORIO", Ubicacion = "Edificio Mac Gregor",
             CapacidadMaxima = 180, Oficina = "Secretaría General", Estado = "EN_MANTENIMIENTO",
+            FechaInicioMant = new DateOnly(2026, 11, 19),
+            FechaFinMant = new DateOnly(2026, 11, 21),
+            HoraInicioMant = new TimeOnly(8, 0),
+            HoraFinMant = new TimeOnly(18, 0),
             Inventario = { new() { IdItem = 10, Nombre = "Sistema de sonido", Cantidad = 1, Estado = "EN_MANTENIMIENTO" } } },
         new() { IdEspacio = 6, Nombre = "Jardín de Letras", TipoEspacio = "AREA_VERDE", Ubicacion = "Frente a la Facultad de Letras",
             CapacidadMaxima = 500, Oficina = "Intendencia", Estado = "DISPONIBLE" },
@@ -861,7 +865,6 @@ public static class DatosDemo
         string.IsNullOrEmpty(valorEnum) ? "" :
         textos.TryGetValue(valorEnum, out var texto) ? texto :
         char.ToUpper(valorEnum[0]) + valorEnum[1..].ToLower().Replace('_', ' ');
-
     public static List<EventoRealizadoVM> EventosRealizados { get; } = new()
     {
         new() { IdEvento = "EV-101", Nombre = "Taller de Git y GitHub", TipoEvento = "TALLER", Facultad = "Ciencias e Ingeniería", Espacio = "Laboratorio de Cómputo V-203", Fecha = new DateOnly(2026, 9, 8), Inscritos = 38, Asistentes = 31 },

@@ -1,5 +1,6 @@
 @page "/organizadores/ver/{Nombre}"
 @inject SesionUsuario Sesion
+@inject EventiaWeb.Services.Rest.IOrganizadorService OrganizadorService
 
 @* =====================================================================
    FICHA E HISTORIAL DEL ORGANIZADOR (RF-06 y RF-08)
@@ -257,8 +258,78 @@ else
         ["evento"] = "Evento", ["fecha"] = "Fecha", ["estado"] = "Estado", ["puntaje"] = "Puntaje"
     };
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
+        try
+        {
+            var dto = await OrganizadorService.ObtenerHistorial(NombreDecodificado);
+            if (dto is not null && dto.IdOrganizador > 0)
+            {
+                organizador = new OrganizadorVM
+                {
+                    IdOrganizador = dto.IdOrganizador,
+                    Nombre = dto.Nombre,
+                    Correo = dto.Correo,
+                    Cargo = dto.Cargo,
+                    Categoria = dto.Categoria,
+                    Rating = dto.RatingTotal,
+                    TieneOportunidad = dto.TieneOportunidad,
+                    EventosOrganizados = dto.EventosOrganizados,
+                    ActasEvaluadas = dto.ActasEvaluadas,
+                    IncidentesRegistrados = dto.IncidentesRegistrados,
+                    Descripcion = dto.Descripcion
+                };
+
+                if (dto.Eventos != null && dto.Eventos.Count > 0)
+                {
+                    historial = dto.Eventos.Select(h =>
+                    {
+                        var ev = DatosDemo.BuscarEvento(h.IdEvento) ?? new EventoVM
+                        {
+                            IdEvento = h.IdEvento,
+                            Nombre = h.NombreEvento,
+                            Espacio = h.Espacio,
+                            Fecha = DateOnly.TryParse(h.Fecha, out var fh) ? fh : DateOnly.FromDateTime(DateTime.Today),
+                            HoraInicio = TimeOnly.TryParse(h.HoraInicio, out var hi) ? hi : new TimeOnly(9, 0),
+                            HoraFin = TimeOnly.TryParse(h.HoraFin, out var hf) ? hf : new TimeOnly(11, 0),
+                            Estado = h.Estado
+                        };
+
+                        ActaSalidaVM? acta = null;
+                        if (!string.IsNullOrEmpty(h.IdActa))
+                        {
+                            acta = new ActaSalidaVM
+                            {
+                                IdActa = h.IdActa,
+                                IdEvento = h.IdEvento,
+                                Puntaje = h.Puntaje,
+                                HuboDanios = h.HuboDanios,
+                                DetalleDanios = h.DetalleDanios ?? "",
+                                EstadoEquipamientoFinal = h.EstadoEquipamientoFinal ?? h.Comentarios ?? ""
+                            };
+                        }
+                        else
+                        {
+                            acta = DatosDemo.ActasSalida.FirstOrDefault(a => a.IdEvento == h.IdEvento);
+                        }
+
+                        return new HistorialEvento(ev, acta);
+                    }).ToList();
+
+                    publicados = historial
+                        .Where(h => h.Evento.Estado is "APROBADO" or "REPROGRAMADO" or "FINALIZADO")
+                        .Select(h => h.Evento)
+                        .ToList();
+                    return;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[PerfilOrganizador] Error cargando via API: {ex.Message}");
+        }
+
+        // Fallback DatosDemo
         organizador = DatosDemo.BuscarOrganizador(NombreDecodificado);
         if (organizador is null) return;
 

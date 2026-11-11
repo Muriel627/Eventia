@@ -1,4 +1,5 @@
-﻿@page "/reportes/ver"
+@page "/reportes/ver"
+@inject EventiaWeb.Services.Rest.IReporteService ReporteService
 
 <PageTitle>Reportes - Eventia</PageTitle>
 
@@ -266,19 +267,46 @@ else
 
     private static IEnumerable<string> Oficinas => DatosDemo.Espacios.Select(e => e.Oficina).Distinct().OrderBy(o => o);
 
-    protected override void OnInitialized() => Aplicar();
+    protected override async Task OnInitializedAsync() => await Aplicar();
 
-    private void Aplicar() => filtrados = DatosDemo.EventosRealizados
-        .Where(e => desde is null || e.Fecha >= desde)
-        .Where(e => hasta is null || e.Fecha <= hasta)
-        .Where(e => oficina == "" || EspacioDe(e)?.Oficina == oficina)
-        .ToList();
+    private async Task Aplicar()
+    {
+        try
+        {
+            var asistenciaDto = await ReporteService.ObtenerAsistencia(desde, hasta, oficina);
+            if (asistenciaDto?.Detalle != null && asistenciaDto.Detalle.Count > 0)
+            {
+                filtrados = asistenciaDto.Detalle.Select(d => new EventoRealizadoVM
+                {
+                    IdEvento = d.IdEvento.ToString(),
+                    Nombre = d.NombreEvento,
+                    TipoEvento = d.TipoEvento,
+                    Facultad = "General",
+                    Espacio = d.Espacio,
+                    Fecha = DateOnly.TryParse(d.Fecha, out var df) ? df : DateOnly.FromDateTime(DateTime.Today),
+                    Inscritos = d.Inscritos,
+                    Asistentes = d.Asistentes
+                }).ToList();
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[ReporteService] Fallback a DatosDemo: {ex.Message}");
+        }
 
-    private void Limpiar()
+        filtrados = DatosDemo.EventosRealizados
+            .Where(e => desde is null || e.Fecha >= desde)
+            .Where(e => hasta is null || e.Fecha <= hasta)
+            .Where(e => oficina == "" || EspacioDe(e)?.Oficina == oficina)
+            .ToList();
+    }
+
+    private async Task Limpiar()
     {
         desde = hasta = null;
         oficina = "";
-        Aplicar();
+        await Aplicar();
     }
 
     private static EspacioVM? EspacioDe(EventoRealizadoVM e) => DatosDemo.Espacios.FirstOrDefault(x => x.Nombre == e.Espacio);

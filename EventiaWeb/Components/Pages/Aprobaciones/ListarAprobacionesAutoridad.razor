@@ -1,4 +1,5 @@
 @page "/aprobaciones/autoridad/listar"
+@inject EventiaWeb.Services.Rest.IAprobacionService AprobacionService
 
 <PageTitle>Visto bueno - Eventia</PageTitle>
 
@@ -111,18 +112,59 @@ else
         ["enviada"] = "Enviada",
         ["estado"] = "Estado"
     };
-    private static IEnumerable<SolicitudVM> Todas => DatosDemo.Solicitudes.Where(s => s.TipoAprobacion == "AUTORIDAD");
-    private List<SolicitudVM> lista = Todas.ToList();
+    private List<SolicitudVM> todas = new();
+    private List<SolicitudVM> lista = new();
 
-    private void Buscar() => lista = Todas
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarAprobaciones();
+    }
+
+    private async Task CargarAprobaciones()
+    {
+        try
+        {
+            var dtos = await AprobacionService.Listar("AUTORIDAD", estado);
+            if (dtos is not null && dtos.Count > 0)
+            {
+                todas = dtos.Select(d => new SolicitudVM
+                {
+                    IdAprobacion = d.IdAprobacion,
+                    IdEvento = d.IdEvento,
+                    Organizador = d.Organizador,
+                    Categoria = d.Categoria,
+                    NivelPrioridad = d.NivelPrioridad,
+                    FechaEmision = DateTime.TryParse(d.FechaEmision, out var dt) ? dt : DateTime.Now,
+                    Estado = d.Estado,
+                    TipoAprobacion = d.TipoAprobacion,
+                    TieneConflicto = d.TieneConflicto,
+                    PosicionListaEspera = d.PosicionListaEspera,
+                    FechaRespuesta = !string.IsNullOrEmpty(d.FechaRespuesta) && DateTime.TryParse(d.FechaRespuesta, out var fr) ? fr : null,
+                    Responsable = d.Responsable,
+                    MotivoRechazo = d.MotivoRechazo,
+                    Observacion = d.Observacion
+                }).ToList();
+                lista = todas.ToList();
+                return;
+            }
+        }
+        catch
+        {
+            // Fallback a DatosDemo
+        }
+        todas = DatosDemo.Solicitudes.Where(s => s.TipoAprobacion == "AUTORIDAD").ToList();
+        lista = todas.ToList();
+    }
+
+    private void Buscar() => lista = todas
         .Where(s => texto == "" || s.Organizador.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                                || DatosDemo.ObtenerEvento(s.IdEvento).Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase))
+                                || (DatosDemo.BuscarEvento(s.IdEvento)?.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase) ?? false))
         .Where(s => estado == "" || s.Estado == estado)
         .ToList();
 
-    private void Limpiar()
+    private async Task Limpiar()
     {
         texto = estado = "";
-        lista = Todas.ToList();
+        await CargarAprobaciones();
     }
 }

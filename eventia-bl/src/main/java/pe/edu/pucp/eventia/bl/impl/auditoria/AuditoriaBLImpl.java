@@ -59,6 +59,11 @@ public class AuditoriaBLImpl implements AuditoriaBL {
     }
 
     @Override
+    public List<RegistroAuditoria> listarConFiltros(String texto, String accion, LocalDateTime desde, LocalDateTime hasta) {
+        return auditoriaDAO.listarConFiltros(texto, accion, desde, hasta);
+    }
+
+    @Override
     public RegistroAuditoria obtenerPorId(int idRegistro) {
         return auditoriaDAO.load(idRegistro);
     }

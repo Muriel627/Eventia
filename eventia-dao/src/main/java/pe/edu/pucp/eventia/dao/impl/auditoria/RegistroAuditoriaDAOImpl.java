@@ -93,15 +93,67 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
 
     @Override
     public List<RegistroAuditoria> listarAuditorias() {
+        return listarConFiltros(null, null, null, null);
+    }
+
+    @Override
+    public List<RegistroAuditoria> listarConFiltros(String texto, String accion, LocalDateTime desde, LocalDateTime hasta) {
         List<RegistroAuditoria> lista = new ArrayList<>();
+        String sql = "{call sp_listar_auditorias_filtro(?, ?, ?, ?)}";
         try (Connection conn = conectar();
-             CallableStatement cs = conn.prepareCall("{call sp_listar_auditorias()}");
-             ResultSet rs = cs.executeQuery()) {
-            while (rs.next()) {
-                lista.add(mapearResultSet(rs));
+             CallableStatement cs = conn.prepareCall(sql)) {
+            if (texto != null && !texto.isBlank()) cs.setString(1, texto.trim()); else cs.setNull(1, Types.VARCHAR);
+            if (accion != null && !accion.isBlank()) cs.setString(2, accion.trim()); else cs.setNull(2, Types.VARCHAR);
+            if (desde != null) cs.setTimestamp(3, Timestamp.valueOf(desde)); else cs.setNull(3, Types.TIMESTAMP);
+            if (hasta != null) cs.setTimestamp(4, Timestamp.valueOf(hasta)); else cs.setNull(4, Types.TIMESTAMP);
+
+            try (ResultSet rs = cs.executeQuery()) {
+                while (rs.next()) {
+                    RegistroAuditoria aud = new RegistroAuditoria();
+                    aud.setIdRegistro(rs.getInt("idRegistro"));
+                    int idUser = rs.getInt("idUsuario");
+                    if (!rs.wasNull() && idUser > 0) {
+                        Usuario u = new Usuario();
+                        u.setIdUsuario(idUser);
+                        aud.setUsuario(u);
+                    }
+                    try { aud.setNombreUsuario(rs.getString("usuario")); } catch (SQLException ignored) {}
+                    try { aud.setRolUsuario(rs.getString("rol")); } catch (SQLException ignored) {}
+                    aud.setAccionRealizada(rs.getString("accion"));
+                    aud.setEntidadAfectada(rs.getString("entidadAfectada"));
+                    aud.setIdEntidadAfectada(rs.getInt("idEntidadAfectada"));
+                    try { aud.setIdEvento(rs.getString("idEvento")); } catch (SQLException ignored) {}
+                    try { aud.setNombreEvento(rs.getString("nombreEvento")); } catch (SQLException ignored) {}
+                    aud.setEstadoAnterior(rs.getString("estadoAnterior"));
+                    aud.setEstadoNuevo(rs.getString("estadoNuevo"));
+                    aud.setMotivo(rs.getString("motivo"));
+                    Timestamp ts = rs.getTimestamp("fechaHora");
+                    if (ts != null) aud.setFechaHora(ts.toLocalDateTime());
+                    lista.add(aud);
+                }
             }
         } catch (SQLException e) {
-            System.err.println("Error al listar auditorias: " + e.getMessage());
+            System.err.println("Error en sp_listar_auditorias_filtro: " + e.getMessage());
+            // Fallback: listar con SP simple si sp_listar_auditorias_filtro aun no corre
+            try (Connection conn = conectar();
+                 CallableStatement cs = conn.prepareCall("{call sp_listar_auditorias()}");
+                 ResultSet rs = cs.executeQuery()) {
+                while (rs.next()) {
+                    RegistroAuditoria a = mapearResultSet(rs);
+                    if (accion != null && !accion.isBlank() && !accion.equalsIgnoreCase(a.getAccionRealizada())) continue;
+                    if (desde != null && a.getFechaHora() != null && a.getFechaHora().isBefore(desde)) continue;
+                    if (hasta != null && a.getFechaHora() != null && a.getFechaHora().isAfter(hasta)) continue;
+                    if (texto != null && !texto.isBlank()) {
+                        String t = texto.toLowerCase();
+                        boolean match = (a.getMotivo() != null && a.getMotivo().toLowerCase().contains(t))
+                                || (a.getAccionRealizada() != null && a.getAccionRealizada().toLowerCase().contains(t));
+                        if (!match) continue;
+                    }
+                    lista.add(a);
+                }
+            } catch (SQLException ex) {
+                System.err.println("Error en fallback sp_listar_auditorias: " + ex.getMessage());
+            }
         }
         return lista;
     }
