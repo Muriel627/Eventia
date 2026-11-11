@@ -2,6 +2,7 @@ package pe.edu.pucp.eventia.dao.impl.espacio;
 
 import pe.edu.pucp.eventia.DBManager.DBManager;
 import pe.edu.pucp.eventia.dao.espacio.ArticuloDAO;
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.espacio.Articulo;
 
 import java.sql.CallableStatement;
@@ -17,17 +18,22 @@ public class ArticuloDAOImpl implements ArticuloDAO {
         Articulo articulo = new Articulo();
         articulo.setIdArticulo(rs.getInt("idArticulo"));
         articulo.setNombre(rs.getString("nombre"));
+        articulo.setCategoria(rs.getString("categoria"));
+        articulo.setEstado(TipoEstado.valueOf(rs.getString("estado")));
+        articulo.setEspaciosQueLoUsan(rs.getInt("espaciosQueLoUsan"));
         return articulo;
     }
 
     @Override
     public Articulo save(Articulo articulo) {
-        String sql = "{CALL sp_insertar_articulo(?, ?)}";
+        String sql = "{CALL sp_insertar_articulo(?, ?, ?, ?)}";
         try (Connection conn = DBManager.getInstance().getConnection();
              CallableStatement cs = conn.prepareCall(sql)) {
 
             cs.registerOutParameter(1, java.sql.Types.INTEGER);
             cs.setString(2, articulo.getNombre());
+            cs.setString(3, articulo.getCategoria());
+            cs.setString(4, articulo.getEstado() != null ? articulo.getEstado().name() : "ACTIVO");
             cs.executeUpdate();
 
             articulo.setIdArticulo(cs.getInt(1));
@@ -39,12 +45,14 @@ public class ArticuloDAOImpl implements ArticuloDAO {
 
     @Override
     public Articulo update(Articulo articulo) {
-        String sql = "{CALL sp_modificar_articulo(?, ?)}";
+        String sql = "{CALL sp_modificar_articulo(?, ?, ?, ?)}";
         try (Connection conn = DBManager.getInstance().getConnection();
              CallableStatement cs = conn.prepareCall(sql)) {
 
             cs.setInt(1, articulo.getIdArticulo());
             cs.setString(2, articulo.getNombre());
+            cs.setString(3, articulo.getCategoria());
+            cs.setString(4, articulo.getEstado() != null ? articulo.getEstado().name() : "ACTIVO");
             cs.executeUpdate();
 
         } catch (SQLException ex) {

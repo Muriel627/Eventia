@@ -5,6 +5,7 @@ import pe.edu.pucp.eventia.bl.error.ValidacionException;
 import pe.edu.pucp.eventia.bl.espacio.ArticuloBL;
 import pe.edu.pucp.eventia.dao.espacio.ArticuloDAO;
 import pe.edu.pucp.eventia.dao.impl.espacio.ArticuloDAOImpl;
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.espacio.Articulo;
 
 import java.util.List;
@@ -20,14 +21,16 @@ public class ArticuloBLImpl implements ArticuloBL {
     @Override
     public Articulo save(Articulo articulo) {
         validar(articulo);
-        return TraducirErrores.ejecutar(() -> articuloDAO.save(articulo));
+        Articulo creado = TraducirErrores.ejecutar(() -> articuloDAO.save(articulo));
+        return load(creado.getIdArticulo());
     }
 
     @Override
     public Articulo update(Articulo articulo) {
         validar(articulo);
         load(articulo.getIdArticulo());
-        return TraducirErrores.ejecutar(() -> articuloDAO.update(articulo));
+        TraducirErrores.ejecutarVoid(() -> articuloDAO.update(articulo));
+        return load(articulo.getIdArticulo());
     }
 
     /** El SQL lo rechaza si el articulo esta en el inventario de algun espacio. */
@@ -61,5 +64,13 @@ public class ArticuloBLImpl implements ArticuloBL {
             throw new ValidacionException("El nombre del articulo es obligatorio");
         }
         a.setNombre(a.getNombre().trim());
+        String categoria = a.getCategoria() == null ? "" : a.getCategoria().trim();
+        if (categoria.length() > 50) {
+            throw new ValidacionException("La categoria no puede superar 50 caracteres");
+        }
+        a.setCategoria(categoria);
+        if (a.getEstado() == null) {
+            a.setEstado(TipoEstado.ACTIVO);
+        }
     }
 }

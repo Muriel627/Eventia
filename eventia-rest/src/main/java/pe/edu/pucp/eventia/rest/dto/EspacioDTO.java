@@ -1,6 +1,5 @@
 package pe.edu.pucp.eventia.rest.dto;
 
-/** Respuesta de GET /espacios y GET /espacios/{id}. */
 public class EspacioDTO {
     private int idEspacio;
     private String nombre;

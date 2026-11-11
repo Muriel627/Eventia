@@ -1,9 +1,12 @@
 package pe.edu.pucp.eventia.model.espacio;
 
+import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
+
 public class ItemInventario {
     private int idItem;
     private Articulo articulo;
     private int cantidad;
+    private TipoEstadoRecurso estado = TipoEstadoRecurso.DISPONIBLE;
 
     public ItemInventario() {
     }
@@ -54,6 +57,15 @@ public class ItemInventario {
         return this;
     }
 
+    public TipoEstadoRecurso getEstado() {
+        return estado;
+    }
+
+    public ItemInventario setEstado(TipoEstadoRecurso estado) {
+        this.estado = estado;
+        return this;
+    }
+
     /** Suma unidades (misma regla que sp_insertar_item_inventario cuando el articulo ya existe). */
     public void sumarCantidad(int unidades) {
         if (unidades <= 0) {
@@ -64,6 +76,7 @@ public class ItemInventario {
 
     @Override
     public String toString() {
-        return "ItemInventario{id=" + idItem + ", articulo=" + getNombre() + ", cantidad=" + cantidad + "}";
+        return "ItemInventario{id=" + idItem + ", articulo=" + getNombre()
+                + ", cantidad=" + cantidad + ", estado=" + estado + "}";
     }
 }

@@ -2,6 +2,7 @@ package pe.edu.pucp.eventia.dao.impl.espacio;
 
 import pe.edu.pucp.eventia.DBManager.DBManager;
 import pe.edu.pucp.eventia.dao.espacio.ItemInventarioDAO;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
 import pe.edu.pucp.eventia.model.espacio.Articulo;
 import pe.edu.pucp.eventia.model.espacio.ItemInventario;
 
@@ -19,6 +20,7 @@ public class ItemInventarioDAOImpl implements ItemInventarioDAO {
         item.setIdItem(rs.getInt("idItem"));
         item.setArticulo(new Articulo(rs.getInt("idArticulo"), rs.getString("nombre")));
         item.setCantidad(rs.getInt("cantidad"));
+        item.setEstado(TipoEstadoRecurso.valueOf(rs.getString("estado")));
         return item;
     }
 
@@ -30,7 +32,7 @@ public class ItemInventarioDAOImpl implements ItemInventarioDAO {
 
     @Override
     public ItemInventario saveEnEspacio(int idEspacio, ItemInventario item) {
-        String sql = "{CALL sp_insertar_item_inventario(?, ?, ?, ?)}";
+        String sql = "{CALL sp_insertar_item_inventario(?, ?, ?, ?, ?)}";
         int idItem;
         try (Connection conn = DBManager.getInstance().getConnection();
              CallableStatement cs = conn.prepareCall(sql)) {
@@ -39,6 +41,7 @@ public class ItemInventarioDAOImpl implements ItemInventarioDAO {
             cs.setInt(2, idEspacio);
             cs.setString(3, item.getNombre());
             cs.setInt(4, item.getCantidad());
+            cs.setString(5, item.getEstado().name());
             cs.executeUpdate();
 
             idItem = cs.getInt(1);
@@ -51,13 +54,14 @@ public class ItemInventarioDAOImpl implements ItemInventarioDAO {
 
     @Override
     public ItemInventario update(ItemInventario item) {
-        String sql = "{CALL sp_modificar_item_inventario(?, ?, ?)}";
+        String sql = "{CALL sp_modificar_item_inventario(?, ?, ?, ?)}";
         try (Connection conn = DBManager.getInstance().getConnection();
              CallableStatement cs = conn.prepareCall(sql)) {
 
             cs.setInt(1, item.getIdItem());
             cs.setString(2, item.getNombre());
             cs.setInt(3, item.getCantidad());
+            cs.setString(4, item.getEstado().name());
             cs.executeUpdate();
 
         } catch (SQLException ex) {

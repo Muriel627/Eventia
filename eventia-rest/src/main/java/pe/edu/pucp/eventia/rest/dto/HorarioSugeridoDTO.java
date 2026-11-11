@@ -1,6 +1,5 @@
 package pe.edu.pucp.eventia.rest.dto;
 
-/** Contrato C1: respuesta de /horario-sugerido. */
 public class HorarioSugeridoDTO {
     private String horaInicio;
 
