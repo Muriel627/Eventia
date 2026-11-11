@@ -5,7 +5,7 @@ package pe.edu.pucp.eventia.bl.error;
  * NoEncontradoException y ValidacionException). La capa REST la traduce
  * a un codigo HTTP en ManejadorErrores.
  */
-public class BLException extends Exception {
+public class BLException extends RuntimeException  {
 
     public BLException(String mensaje) {
         super(mensaje);

@@ -1,6 +1,7 @@
 package pe.edu.pucp.eventia.model.espacio;
 import pe.edu.pucp.eventia.model.acta.Acta;
 import pe.edu.pucp.eventia.model.enums.TipoEspacio;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
 import pe.edu.pucp.eventia.model.evento.Evento;
 
@@ -132,20 +133,23 @@ public class Espacio {
     }
 
     public boolean estaDisponible(LocalDate fecha, LocalTime horaInicio, LocalTime horaFin) {
-        if (this.estado == TipoEstadoRecurso.DE_BAJA) return false;
-
+        if (this.estado != TipoEstadoRecurso.DISPONIBLE) return false;
         if (buscarEventoQueChoca(fecha, horaInicio, horaFin) != null) return false;
 
         LocalDateTime inicioLDT = LocalDateTime.of(fecha, horaInicio);
         LocalDateTime finLDT = LocalDateTime.of(fecha, horaFin);
 
-        if (estaEnMantenimiento(inicioLDT, finLDT)) return false;
-
-        return true;
+        return !estaEnMantenimiento(inicioLDT, finLDT);
     }
 
     private boolean seSuperponen(LocalTime inicio1, LocalTime fin1, LocalTime inicio2, LocalTime fin2) {
         return inicio1.isBefore(fin2) && fin1.isAfter(inicio2);
+    }
+
+    /** Un evento RECHAZADO o CANCELADO no ocupa el espacio (igual que en los procedimientos SQL). */
+    private boolean ocupaElEspacio(Evento e) {
+        return e.getTipoEstadoEvento() != TipoEstadoEvento.RECHAZADO
+                && e.getTipoEstadoEvento() != TipoEstadoEvento.CANCELADO;
     }
 
     public void agendarEvento(Evento evento) {
@@ -154,11 +158,10 @@ public class Espacio {
 
     public Evento buscarEventoQueChoca(LocalDate fecha, LocalTime horaInicio, LocalTime horaFin) {
         for (Evento e : eventosAgendados) {
-            if (e.getFecha().equals(fecha)) {
-
-                if (seSuperponen(horaInicio, horaFin, e.getHoraInicio(), e.getHoraFin())) {
-                    return e;
-                }
+            if (!ocupaElEspacio(e)) continue;
+            if (e.getFecha().equals(fecha)
+                    && seSuperponen(horaInicio, horaFin, e.getHoraInicio(), e.getHoraFin())) {
+                return e;
             }
         }
         return null;
@@ -167,33 +170,41 @@ public class Espacio {
     public ArrayList<Evento> getEventosAgendados() {
         return eventosAgendados;
     }
-    public void programarMantenimiento(LocalDateTime inicio, LocalDateTime fin, String motivo){
-        BloqueoMantenimiento nuevoMantenimiento = new BloqueoMantenimiento(motivo, inicio, fin);
+
+    public void programarMantenimiento(LocalDateTime inicio, LocalDateTime fin, String motivo) {
+        if (inicio == null || fin == null || !fin.isAfter(inicio)) {
+            throw new IllegalArgumentException("La fecha fin debe ser posterior a la fecha inicio");
+        }
+        if (motivo == null || motivo.trim().isEmpty()) {
+            throw new IllegalArgumentException("El motivo del mantenimiento es obligatorio");
+        }
+        BloqueoMantenimiento nuevoMantenimiento = new BloqueoMantenimiento(motivo.trim(), inicio, fin);
         this.listaMantenimientos.add(nuevoMantenimiento);
     }
 
-    public void agregarCaracteristica(ItemInventario caracteristica){
+    public void agregarCaracteristica(ItemInventario caracteristica) {
         this.listaInventario.add(caracteristica);
     }
-    public void removerCaracteristica(int idCaracteristica){
+
+    public void removerCaracteristica(int idCaracteristica) {
         this.listaInventario.removeIf(c -> c.getIdItem() == idCaracteristica);
     }
+
     public boolean estaEnMantenimiento(LocalDateTime inicio, LocalDateTime fin) {
         for (BloqueoMantenimiento mant : this.listaMantenimientos) {
-            if (inicio.isBefore(mant.getFechaHoraFin()) && fin.isAfter(mant.getFechaHoraInicio())) {
+            if (mant.seCruzaCon(inicio, fin)) {   // ignora los bloqueos INACTIVO
                 return true;
             }
         }
         return false;
     }
+
     public boolean estaTotalmenteLibre(LocalDateTime inicio, LocalDateTime fin) {
-        if (this.estado == TipoEstadoRecurso.DE_BAJA) {
-            return false;
-        }
-        if (estaEnMantenimiento(inicio, fin)) {
-            return false;
-        }
+        if (this.estado != TipoEstadoRecurso.DISPONIBLE) return false;
+        if (estaEnMantenimiento(inicio, fin)) return false;
+
         for (Evento evento : this.eventosAgendados) {
+            if (!ocupaElEspacio(evento)) continue;
             LocalDateTime inicioEvento = LocalDateTime.of(evento.getFecha(), evento.getHoraInicio());
             LocalDateTime finEvento = LocalDateTime.of(evento.getFecha(), evento.getHoraFin());
 
@@ -203,11 +214,39 @@ public class Espacio {
         }
         return true;
     }
+
+    /** Hay eventos futuros PENDIENTE, APROBADO o REPROGRAMADO (regla de la baja en el SQL). */
+    public boolean tieneEventosFuturosActivos() {
+        LocalDate hoy = LocalDate.now();
+        for (Evento e : eventosAgendados) {
+            if (e.getFecha().isBefore(hoy)) continue;
+            if (e.getTipoEstadoEvento() == TipoEstadoEvento.PENDIENTE
+                    || e.getTipoEstadoEvento() == TipoEstadoEvento.APROBADO
+                    || e.getTipoEstadoEvento() == TipoEstadoEvento.REPROGRAMADO) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void habilitar() {
         this.estado = TipoEstadoRecurso.DISPONIBLE;
     }
+
     public void darDeBaja() {
+        if (tieneEventosFuturosActivos()) {
+            throw new IllegalStateException(
+                    "No se puede dar de baja: el espacio tiene eventos futuros pendientes o aprobados");
+        }
         this.estado = TipoEstadoRecurso.DE_BAJA;
+    }
+
+    public void marcarDaniado() {
+        this.estado = TipoEstadoRecurso.DANIADO;
+    }
+
+    public void marcarEnMantenimiento() {
+        this.estado = TipoEstadoRecurso.EN_MANTENIMIENTO;
     }
 }
 
