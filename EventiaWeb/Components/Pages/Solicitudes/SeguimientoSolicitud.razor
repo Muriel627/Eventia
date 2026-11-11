@@ -98,7 +98,7 @@ else
                     }
                     @if (evento.Estado is "APROBADO" or "REPROGRAMADO")
                     {
-                        <a href="@Rutas.EventoVer(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-eye me-2"></i>Ver la publicación</a>
+                        <a href="@Rutas.EventoVer(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-megaphone me-2"></i>Ver la publicación</a>
                         <a href="@Rutas.EventoReprogramar(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-calendar2-week me-2"></i>Reprogramar</a>
                     }
                     <a href="@Rutas.SolicitudComprobante(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-envelope me-2"></i>Ver correo de confirmación</a>

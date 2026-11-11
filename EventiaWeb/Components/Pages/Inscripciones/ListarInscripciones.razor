@@ -103,15 +103,12 @@ else if (pestañaActiva == "vigentes")
                     {
                         <tr>
                             <td>@ins.IdInscripcion</td>
-                            <td class="fw-semibold">@ins.NombreEvento</td>
+                            <td class="fw-semibold"><a href="@Rutas.EventoVer(ins.IdEvento)" class="text-decoration-none" title="Ver el evento">@ins.NombreEvento</a></td>
                             <td>@ins.FechaDate.ToString("dd/MM/yyyy") · @ins.HoraInicioTime.ToString("HH:mm") - @ins.HoraFinTime.ToString("HH:mm")</td>
                             <td>@ins.Ubicacion</td>
                             <td>@(DateTime.TryParse(ins.FechaInscripcion, out var fi) ? fi.ToString("dd/MM/yyyy HH:mm") : ins.FechaInscripcion)</td>
                             <td><EstadoBadge Estado="@ins.Estado" /></td>
                             <td class="text-nowrap">
-                                <a href="@Rutas.EventoVer(ins.IdEvento)" class="btn btn-sm btn-outline-secondary me-1" title="Ver evento">
-                                    <i class="bi bi-eye"></i>
-                                </a>
                                 @if (ins.Estado != "CANCELADA")
                                 {
                                     <button type="button" class="btn btn-sm btn-outline-danger" title="Anular inscripción" @onclick="() => PrepararAnulacion(ins)">
@@ -155,7 +152,7 @@ else
                     @foreach (var asis in eventosAsistidos)
                     {
                         <tr>
-                            <td class="fw-semibold">@asis.NombreEvento</td>
+                            <td class="fw-semibold"><a href="@Rutas.EventoVer(asis.IdEvento)" class="text-decoration-none" title="Ver el evento">@asis.NombreEvento</a></td>
                             <td>@asis.FechaDate.ToString("dd/MM/yyyy") <span class="text-muted small d-block">@asis.HoraInicioTime.ToString("HH:mm") - @asis.HoraFinTime.ToString("HH:mm")</span></td>
                             <td>@asis.Espacio <span class="text-muted small d-block">@asis.Ubicacion</span></td>
                             <td><span class="badge bg-light text-secondary border">@asis.Organizador</span></td>
@@ -180,9 +177,6 @@ else
                                 }
                             </td>
                             <td class="text-nowrap">
-                                <a href="@Rutas.EventoVer(asis.IdEvento)" class="btn btn-sm btn-outline-secondary me-1" title="Ver evento">
-                                    <i class="bi bi-eye"></i>
-                                </a>
                                 @if (asis.EstadoEncuesta == "PENDIENTE")
                                 {
                                     <a href="@Rutas.EncuestaRegistrar(asis.IdInscripcion.ToString())" class="btn btn-sm btn-primary">

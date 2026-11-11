@@ -26,7 +26,7 @@ else
                     <i class="bi bi-plus-lg me-1"></i> Nueva Acta de Entrada
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li><h6 class="dropdown-header">Seleccione evento para recepción</h6></li>
+                    <li><h6 class="dropdown-header">Eventos aprobados sin acta de entrada</h6></li>
                     @foreach (var ev in EventosAprobadosSinRecepcion)
                     {
                         <li>
@@ -34,14 +34,14 @@ else
                                 <i class="bi bi-box-arrow-in-right text-primary me-2"></i>
                                 <div>
                                     <div class="fw-semibold">@ev.Nombre</div>
-                                    <small class="text-muted">Entrega para: @ev.Espacio (@ev.IdEvento)</small>
+                                    <small class="text-muted">@ev.Fecha.ToString("dd/MM/yyyy") · @ev.Espacio (@ev.IdEvento)</small>
                                 </div>
                             </a>
                         </li>
                     }
                     @if (EventosAprobadosSinRecepcion.Count == 0)
                     {
-                        <li><span class="dropdown-item text-muted small">Todos los eventos aprobados ya tienen acta de entrada</span></li>
+                        <li><span class="dropdown-item text-muted small">No hay eventos aprobados pendientes de acta de entrada en tu oficina</span></li>
                     }
                 </ul>
             </div>
@@ -205,8 +205,9 @@ else
                             <tr>
                                 <td><span class="badge bg-light text-dark border font-monospace">@r.IdActa</span></td>
                                 <td>
-                                    <div class="fw-semibold">@r.Evento</div>
-                                    <small class="text-muted">Cód: @r.IdEvento</small>
+                                    <a href="@Rutas.ActaVer(r.IdActa)" class="fw-semibold text-decoration-none"
+                                       title="Ver la constancia del acta @r.IdActa">@r.Evento</a>
+                                    <div><small class="text-muted">Cód: @r.IdEvento</small></div>
                                 </td>
                                 <td>
                                     <div>@r.Espacio</div>
@@ -231,16 +232,13 @@ else
                                 </td>
                                 <td>@EstadoFirmaBadge(r.EstadoFirma)</td>
                                 <td class="text-end text-nowrap">
-                                    <a href="@Rutas.ActaVer(r.IdActa)" class="btn btn-sm btn-outline-primary me-1" title="Ver Constancia Oficial">
-                                        <i class="bi bi-file-earmark-text me-1"></i>Constancia
-                                    </a>
                                     @if (r.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(r.Organizador))
                                     {
                                         <a href="@Rutas.ActaVer(r.IdActa)" class="btn btn-sm btn-warning">
                                             <i class="bi bi-pen me-1"></i>Firmar
                                         </a>
                                     }
-                                    @if (Sesion.Es("Administrador") && !tieneSalida)
+                                    @if (Sesion.Es("Administrador") && !tieneSalida && AdministraEvento(r.IdEvento))
                                     {
                                         @if (r.FirmadaPorOrganizador)
                                         {
@@ -295,8 +293,9 @@ else
                             <tr>
                                 <td><span class="badge bg-light text-dark border font-monospace">@s.IdActa</span></td>
                                 <td>
-                                    <div class="fw-semibold">@s.Evento</div>
-                                    <small class="text-muted">Acta Entrada: @s.IdActaRecepcion</small>
+                                    <a href="@Rutas.ActaVer(s.IdActa)" class="fw-semibold text-decoration-none"
+                                       title="Ver la constancia del acta @s.IdActa">@s.Evento</a>
+                                    <div><small class="text-muted">Acta Entrada: @s.IdActaRecepcion</small></div>
                                 </td>
                                 <td>@s.Espacio</td>
                                 <td><span class="small">@s.Organizador</span></td>
@@ -349,12 +348,9 @@ else
                                 </td>
                                 <td>@EstadoFirmaBadge(s.EstadoFirma)</td>
                                 <td class="text-end text-nowrap">
-                                    <a href="@Rutas.ActaVer(s.IdActa)" class="btn btn-sm btn-outline-primary" title="Ver Constancia Oficial">
-                                        <i class="bi bi-file-earmark-text me-1"></i>Constancia
-                                    </a>
                                     @if (s.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(s.Organizador))
                                     {
-                                        <a href="@Rutas.ActaVer(s.IdActa)" class="btn btn-sm btn-warning ms-1">
+                                        <a href="@Rutas.ActaVer(s.IdActa)" class="btn btn-sm btn-warning">
                                             <i class="bi bi-pen me-1"></i>Firmar
                                         </a>
                                     }
@@ -420,10 +416,29 @@ else
         }
     };
 
-    // Solo los eventos de los espacios que administra la oficina de este administrador.
+    // ¿Este administrador es de la oficina a cargo del espacio de ese evento?
+    // Una sola regla para "Nueva Acta de Entrada" y "Registrar Salida": ignora mayúsculas,
+    // tildes y espacios, y si falta algún dato no bloquea (el backend vuelve a validar al guardar).
+    private bool AdministraOficina(string? oficinaEvento)
+    {
+        var miOficina = Sesion.Cuenta.Oficina;
+        if (string.IsNullOrWhiteSpace(miOficina) || string.IsNullOrWhiteSpace(oficinaEvento)) return true;
+        return string.Compare(miOficina.Trim(), oficinaEvento.Trim(),
+                              System.Globalization.CultureInfo.InvariantCulture,
+                              System.Globalization.CompareOptions.IgnoreCase
+                              | System.Globalization.CompareOptions.IgnoreNonSpace) == 0;
+    }
+
+    private bool AdministraEvento(string idEvento) =>
+        AdministraOficina(eventos.FirstOrDefault(e => e.Evento.IdEvento == idEvento)?.Oficina);
+
+    // Eventos ya aprobados (por la autoridad y por el administrador del espacio) que todavía
+    // no tienen acta de entrada. Salen directo de la base de datos: aunque no se haya llegado
+    // por el botón "Evaluar", el evento aprobado siempre aparece aquí. Primero los más próximos.
     private List<EventoVM> EventosAprobadosSinRecepcion => eventos
         .Where(e => !e.TieneRecepcion)
-        .Where(e => string.IsNullOrEmpty(Sesion.Cuenta.Oficina) || e.Oficina == Sesion.Cuenta.Oficina)
+        .Where(e => AdministraOficina(e.Oficina))
+        .OrderBy(e => e.Evento.Fecha).ThenBy(e => e.Evento.HoraInicio)
         .Select(e => e.Evento)
         .ToList();
 

@@ -59,7 +59,7 @@ else
                     var ev = DatosDemo.ObtenerEvento(s.IdEvento);
                     <tr>
                         <td>@s.IdAprobacion</td>
-                        <td class="fw-semibold">@ev.Nombre<div class="small text-muted fw-normal">@ev.Facultad</div></td>
+                        <td class="fw-semibold"><a href="@Rutas.AprobacionEvaluar(s.IdAprobacion)" class="text-decoration-none" title="Abrir la solicitud">@ev.Nombre</a><div class="small text-muted fw-normal">@ev.Facultad</div></td>
                         <td>
                             <a href="@Rutas.OrganizadorPerfil(s.Organizador)" target="_blank" rel="noopener"
                                class="text-decoration-none">@s.Organizador <i class="bi bi-box-arrow-up-right small"></i></a>
@@ -75,7 +75,7 @@ else
                             }
                             else
                             {
-                                <AccionesFila UrlVer="@Rutas.AprobacionEvaluar(s.IdAprobacion)" />
+                                <span class="text-muted">—</span>
                             }
                         </td>
                     </tr>

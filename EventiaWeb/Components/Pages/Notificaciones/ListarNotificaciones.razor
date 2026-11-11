@@ -74,18 +74,20 @@ else
                                 {
                                     <span class="punto-no-leida d-inline-block me-1" style="margin-top:0" title="Sin leer"></span>
                                 }
-                                @notif.Asunto
+                                @if (!string.IsNullOrEmpty(notif.Enlace))
+                                {
+                                    <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none text-start align-baseline"
+                                            title="Abrir y marcar como leída" @onclick="() => VerDetalle(notif)">@notif.Asunto</button>
+                                }
+                                else
+                                {
+                                    @notif.Asunto
+                                }
                             </span>
                             <span class="small text-muted">@notif.FechaEnvio.ToString("dd/MM/yyyy HH:mm")</span>
                         </div>
                         <p class="small mb-2 text-secondary">@notif.Mensaje</p>
                         <div class="d-flex flex-wrap gap-3 align-items-center">
-                            @if (!string.IsNullOrEmpty(notif.Enlace))
-                            {
-                                <button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none" @onclick="() => VerDetalle(notif)">
-                                    Ver detalle →
-                                </button>
-                            }
                             @if (!leida)
                             {
                                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @onclick="() => MarcarLeida(notif)">

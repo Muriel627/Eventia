@@ -82,7 +82,7 @@ else
                         <tr>
                             <td>@ev.IdEvento</td>
                             <td>
-                                <span class="fw-semibold">@ev.Nombre</span>
+                                <a href="@Rutas.SolicitudSeguimiento(ev.IdEvento)" class="fw-semibold text-decoration-none" title="Ver el seguimiento de la solicitud">@ev.Nombre</a>
                                 <div class="small text-muted">@TextosSolicitud.Etiqueta(ev.TipoEvento) · @TextosSolicitud.Etiqueta(ev.Modalidad) · @ev.Inscritos/@ev.Capacidad inscritos</div>
                                 @if (ev.EnConflicto && ev.Estado == "PENDIENTE")
                                 {
@@ -94,7 +94,6 @@ else
                             <td><EstadoBadge Estado="@ev.Estado" /></td>
                             <td class="text-nowrap">
                                 <AccionesFila UrlEditar="@(ev.Estado == "PENDIENTE" ? Rutas.SolicitudEditar(ev.IdEvento) : null)"
-                                              UrlVer="@Rutas.SolicitudSeguimiento(ev.IdEvento)"
                                               OnEliminar="@(PuedeCancelar(ev) ? EventCallback.Factory.Create(this, () => AbrirCancelar(ev)) : default)"
                                               TextoEliminar="@(ev.Estado == "PENDIENTE" ? "Retirar solicitud" : "Cancelar evento")">
                                     <a href="@Rutas.SolicitudComprobante(ev.IdEvento)" class="btn-accion accion-otra" title="Comprobante"><i class="bi bi-receipt"></i></a>
@@ -115,7 +114,7 @@ else
         </div>
         <Paginacion Total="1" />
         <p class="small text-muted mt-2">
-            <span class="btn-accion accion-ver" style="width:22px;height:22px"><i class="bi bi-eye-fill small"></i></span> Ver seguimiento ·
+            <strong>Nombre del evento</strong>: ver seguimiento ·
             <span class="btn-accion accion-editar" style="width:22px;height:22px"><i class="bi bi-pencil-fill small"></i></span> Editar (solo pendientes) ·
             <span class="btn-accion accion-eliminar" style="width:22px;height:22px"><i class="bi bi-trash-fill small"></i></span> Retirar (pendiente) o cancelar (aprobado)
         </p>

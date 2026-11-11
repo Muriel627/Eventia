@@ -312,7 +312,7 @@
                         @foreach (var ev in resultadosPrincipales)
                         {
                             <tr>
-                                <td class="fw-semibold">@ev.Nombre</td>
+                                <td class="fw-semibold"><a href="@Rutas.EventoVer(ev.IdEvento)" class="text-decoration-none" title="Ver el evento">@ev.Nombre</a></td>
                                 <td><a href="@Rutas.EventosDeOrganizador(ev.Organizador)" class="badge bg-light text-secondary border text-decoration-none" title="Ver todos los eventos de @ev.Organizador">@ev.Organizador</a></td>
                                 <td>@ev.Fecha.ToString("dd/MM/yyyy") <span class="text-muted small d-block">@ev.Horario</span></td>
                                 <td><a href="@Rutas.EventosDeFacultad(ev.Facultad)" class="text-decoration-none" title="Ver todos los eventos de @ev.Facultad">@ev.Facultad</a></td>
@@ -324,7 +324,7 @@
                                 </td>
                                 <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                                 <td class="text-nowrap">
-                                    <AccionesFila UrlVer="@Rutas.EventoVer(ev.IdEvento)">
+                                    <AccionesFila>
                                         <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
                                     </AccionesFila>
                                 </td>
@@ -374,14 +374,14 @@
                             @foreach (var ev in otrosEventosSugeridos)
                             {
                                 <tr>
-                                    <td class="fw-semibold">@ev.Nombre</td>
+                                    <td class="fw-semibold"><a href="@Rutas.EventoVer(ev.IdEvento)" class="text-decoration-none" title="Ver el evento">@ev.Nombre</a></td>
                                     <td><a href="@Rutas.EventosDeOrganizador(ev.Organizador)" class="badge bg-light text-secondary border text-decoration-none" title="Ver todos los eventos de @ev.Organizador">@ev.Organizador</a></td>
                                     <td>@ev.Fecha.ToString("dd/MM/yyyy") <span class="text-muted small d-block">@ev.Horario</span></td>
                                     <td><a href="@Rutas.EventosDeFacultad(ev.Facultad)" class="text-decoration-none" title="Ver todos los eventos de @ev.Facultad">@ev.Facultad</a></td>
                                     <td>@Etiqueta(ev.TipoEvento) · @Etiqueta(ev.TipoModalidad)</td>
                                     <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                                     <td class="text-nowrap">
-                                        <AccionesFila UrlVer="@Rutas.EventoVer(ev.IdEvento)">
+                                        <AccionesFila>
                                             <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
                                         </AccionesFila>
                                     </td>
@@ -448,14 +448,14 @@
                         @foreach (var ev in otrosEventosSugeridos)
                         {
                             <tr>
-                                <td class="fw-semibold">@ev.Nombre</td>
+                                <td class="fw-semibold"><a href="@Rutas.EventoVer(ev.IdEvento)" class="text-decoration-none" title="Ver el evento">@ev.Nombre</a></td>
                                 <td><a href="@Rutas.EventosDeOrganizador(ev.Organizador)" class="badge bg-light text-secondary border text-decoration-none" title="Ver todos los eventos de @ev.Organizador">@ev.Organizador</a></td>
                                 <td>@ev.Fecha.ToString("dd/MM/yyyy") <span class="text-muted small d-block">@ev.Horario</span></td>
                                 <td><a href="@Rutas.EventosDeFacultad(ev.Facultad)" class="text-decoration-none" title="Ver todos los eventos de @ev.Facultad">@ev.Facultad</a></td>
                                 <td>@Etiqueta(ev.TipoEvento) · @Etiqueta(ev.TipoModalidad)</td>
                                 <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                                 <td class="text-nowrap">
-                                    <AccionesFila UrlVer="@Rutas.EventoVer(ev.IdEvento)">
+                                    <AccionesFila>
                                         <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
                                     </AccionesFila>
                                 </td>
@@ -520,7 +520,7 @@ else
                             @foreach (var ev in eventosRecomendadosPerfil)
                             {
                                 <tr>
-                                    <td class="fw-semibold">@ev.Nombre</td>
+                                    <td class="fw-semibold"><a href="@Rutas.EventoVer(ev.IdEvento)" class="text-decoration-none" title="Ver el evento">@ev.Nombre</a></td>
                                     <td><a href="@Rutas.EventosDeOrganizador(ev.Organizador)" class="badge bg-light text-secondary border text-decoration-none" title="Ver todos los eventos de @ev.Organizador">@ev.Organizador</a></td>
                                     <td>@ev.Fecha.ToString("dd/MM/yyyy") <span class="text-muted small d-block">@ev.Horario</span></td>
                                     <td><a href="@Rutas.EventosDeFacultad(ev.Facultad)" class="text-decoration-none" title="Ver todos los eventos de @ev.Facultad">@ev.Facultad</a></td>
@@ -532,7 +532,7 @@ else
                                     </td>
                                     <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                                     <td class="text-nowrap">
-                                        <AccionesFila UrlVer="@Rutas.EventoVer(ev.IdEvento)">
+                                        <AccionesFila>
                                             <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
                                         </AccionesFila>
                                     </td>
@@ -597,14 +597,14 @@ else
                     @foreach (var ev in resultados)
                     {
                         <tr>
-                            <td class="fw-semibold">@ev.Nombre</td>
+                            <td class="fw-semibold"><a href="@Rutas.EventoVer(ev.IdEvento)" class="text-decoration-none" title="Ver el evento">@ev.Nombre</a></td>
                             <td><a href="@Rutas.EventosDeOrganizador(ev.Organizador)" class="badge bg-light text-secondary border text-decoration-none" title="Ver todos los eventos de @ev.Organizador">@ev.Organizador</a></td>
                             <td>@ev.Fecha.ToString("dd/MM/yyyy") <span class="text-muted small d-block">@ev.Horario</span></td>
                             <td><a href="@Rutas.EventosDeFacultad(ev.Facultad)" class="text-decoration-none" title="Ver todos los eventos de @ev.Facultad">@ev.Facultad</a></td>
                             <td>@Etiqueta(ev.TipoEvento) · @Etiqueta(ev.TipoModalidad)</td>
                             <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                             <td class="text-nowrap">
-                                <AccionesFila UrlVer="@Rutas.EventoVer(ev.IdEvento)">
+                                <AccionesFila>
                                     <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
                                 </AccionesFila>
                             </td>
