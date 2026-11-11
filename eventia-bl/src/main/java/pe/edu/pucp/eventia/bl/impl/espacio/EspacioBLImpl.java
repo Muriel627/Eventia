@@ -139,7 +139,7 @@ public class EspacioBLImpl implements EspacioBL {
         if (bloqueoDAO.load(idBloqueo) == null) {
             throw new NoEncontradoException("El bloqueo " + idBloqueo + " no existe");
         }
-        bloqueoDAO.cancelar(idBloqueo);
+        TraducirErrores.ejecutarVoid(() -> bloqueoDAO.cancelar(idBloqueo));
     }
 
     private void validar(Espacio e) {

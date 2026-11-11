@@ -1,6 +1,5 @@
 package pe.edu.pucp.eventia.rest.dto;
 
-/** Contrato C1: horas como "HH:mm". */
 public class ConflictoHorarioDTO {
     private String idEvento;
     private String nombre;

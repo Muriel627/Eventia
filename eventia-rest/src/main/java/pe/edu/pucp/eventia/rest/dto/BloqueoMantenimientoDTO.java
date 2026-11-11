@@ -1,6 +1,5 @@
 package pe.edu.pucp.eventia.rest.dto;
 
-/** Bloqueo por mantenimiento. Fechas ISO: 2026-11-20T08:00 */
 public class BloqueoMantenimientoDTO {
     private int idBloqueo;
     private String motivo;

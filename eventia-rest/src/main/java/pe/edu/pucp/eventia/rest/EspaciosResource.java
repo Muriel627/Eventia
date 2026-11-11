@@ -99,6 +99,7 @@ public class EspaciosResource {
                 .entity(EspacioMapper.aDTO(item)).build();
     }
 
+
     // ---------- Disponibilidad (C1) ----------
     @GET
     @Path("/disponibles")
@@ -174,8 +175,24 @@ public class EspaciosResource {
         return Response.ok(EspacioMapper.aDTO(modificado)).build();
     }
 
-    @PATCH
-    @Path("/bloqueos/{idBloqueo}/cancelar")
+    @PUT
+    @Path("/{id}/inventario/{idItem}")
+    public Response modificarItem(@PathParam("id") int id, @PathParam("idItem") int idItem,
+                                  ItemInventarioDTO dto) {
+        ItemInventario item = EspacioMapper.aModelo(dto);
+        item.setIdItem(idItem);
+        return Response.ok(EspacioMapper.aDTO(itemBL.update(item))).build();
+    }
+
+    @DELETE
+    @Path("/{id}/inventario/{idItem}")
+    public Response quitarItem(@PathParam("id") int id, @PathParam("idItem") int idItem) {
+        itemBL.remove(idItem);
+        return Response.noContent().build();
+    }
+
+    @DELETE
+    @Path("/bloqueos/{idBloqueo}")
     public Response cancelarBloqueo(@PathParam("idBloqueo") int idBloqueo) {
         espacioBL.cancelarBloqueo(idBloqueo);
         return Response.noContent().build();

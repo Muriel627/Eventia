@@ -46,7 +46,7 @@ public class EspacioDAOImpl implements EspacioDAO {
         } catch (SQLException ex) {
             throw new RuntimeException(ex.getMessage(), ex);
         }
-        return espacio;
+        return load(espacio.getIdEspacio());   // incluye nombreOficina
     }
 
     @Override
@@ -71,7 +71,7 @@ public class EspacioDAOImpl implements EspacioDAO {
         } catch (SQLException ex) {
             throw new RuntimeException(ex.getMessage(), ex);
         }
-        return espacio;
+        return load(espacio.getIdEspacio());   // incluye nombreOficina
     }
 
     /** Baja logica; el SQL la rechaza si hay eventos futuros pendientes o aprobados. */

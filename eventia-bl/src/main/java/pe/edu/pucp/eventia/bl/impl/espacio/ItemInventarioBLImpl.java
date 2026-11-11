@@ -4,6 +4,7 @@ import pe.edu.pucp.eventia.bl.error.ValidacionException;
 import pe.edu.pucp.eventia.bl.espacio.EspacioBL;
 import pe.edu.pucp.eventia.bl.espacio.ItemInventarioBL;
 import pe.edu.pucp.eventia.dao.impl.espacio.ItemInventarioDAOImpl;
+import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
 import pe.edu.pucp.eventia.model.espacio.ItemInventario;
 
 import java.util.List;
@@ -23,7 +24,7 @@ public class ItemInventarioBLImpl implements ItemInventarioBL {
     public ItemInventario save(ItemInventario item, int idEspacio) {
         validar(item, 1, "La cantidad debe ser mayor a 0");
         espacioBL.load(idEspacio); // 404 si no existe
-            return TraducirErrores.ejecutar(() -> itemInventarioDAO.saveEnEspacio(idEspacio,item));
+        return TraducirErrores.ejecutar(() -> itemInventarioDAO.saveEnEspacio(idEspacio, item));
     }
 
     @Override
@@ -61,5 +62,8 @@ public class ItemInventarioBLImpl implements ItemInventarioBL {
             throw new ValidacionException(mensajeCantidad);
         }
         item.getArticulo().setNombre(nombre.trim());
+        if (item.getEstado() == null) {
+            item.setEstado(TipoEstadoRecurso.DISPONIBLE);
+        }
     }
 }
