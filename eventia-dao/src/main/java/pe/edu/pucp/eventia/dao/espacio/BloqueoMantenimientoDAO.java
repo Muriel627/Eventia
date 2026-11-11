@@ -5,5 +5,11 @@ import pe.edu.pucp.eventia.model.espacio.BloqueoMantenimiento;
 import java.util.List;
 
 public interface BloqueoMantenimientoDAO extends BaseDAO<BloqueoMantenimiento, Integer> {
-    List<BloqueoMantenimiento> listarBloqueosPorEspacio(int idEspacio);
+    /** Guarda el bloqueo en ese espacio (el modelo no guarda idEspacio). */
+    BloqueoMantenimiento saveEnEspacio(int idEspacio, BloqueoMantenimiento bloqueo);
+
+    /** Baja logica del bloqueo (sp_cancelar_bloqueo_mantenimiento). */
+    void cancelar(int idBloqueo);
+
+    List<BloqueoMantenimiento> listarPorEspacio(int idEspacio);
 }

@@ -84,5 +84,9 @@ public class BloqueoMantenimiento {
     public void setEstado(TipoEstado estado) {
         this.estado = estado;
     }
+
+    public void cancelar() {
+        this.estado = TipoEstado.INACTIVO;
+    }
 }
 
