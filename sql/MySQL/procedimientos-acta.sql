@@ -317,3 +317,115 @@ INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, 
     ('REC-EV-503', 'ADMINISTRADOR', 1, 'Rosa Elena Quispe', 'Administrador del espacio', NOW(), 'B3C4D5E6F1A2');
 
 -- EV-502 no tiene actas: sirve para probar "Nueva acta de entrada" con Jorge Paredes.
+
+-- 4.5 CASOS PARA LA DEMO DEL ADMINISTRADOR (Jorge Paredes, id 2, oficina 2 -> Laboratorio V-201)
+--     El administrador firma AL REGISTRAR el acta (su firma sale sola), asi que
+--     "firmar" para el es registrar la entrada o la salida. Estos eventos dejan
+--     cada accion lista para mostrarse con la cuenta de Jorge:
+--       EV-504, EV-505, EV-510, EV-511 ... aprobados por ambos SIN actas
+--                          -> aparecen en "Nueva Acta de Entrada" (firma de Jorge)
+--       EV-506, EV-507 ... entrada firmada por ambos, evento ya realizado, SIN salida
+--                          -> boton "Registrar Salida" (firma de Jorge)
+--       EV-508 ........... entrada firmada por Jorge, FALTA el organizador (Circulo de IA)
+--       EV-509 ........... salida con danos firmada por Jorge, FALTA el organizador (Circulo de IA)
+--     Con el Circulo de IA (id 11) se muestra el panel de firma en EV-508 y EV-509.
+--     Con Valentino Ramirez (id 12, Autoridad) se muestra en REC-EV-503.
+INSERT IGNORE INTO EVENTO (idEvento, nombre, descripcion, tipoEvento, tipoModalidad, tipoEstadoEvento,
+                           fecha, horaInicio, horaFin, idEspacio, idOrganizador) VALUES
+    ('EV-504', 'Charla de Ciberseguridad para Estudiantes', 'Buenas practicas de seguridad digital.',
+        'CHARLA',   'PRESENCIAL', 'APROBADO', DATE_ADD(CURDATE(), INTERVAL 3 DAY), '10:00', '12:00', 2, 11),
+    ('EV-505', 'Hackaton de Datos Abiertos', 'Competencia de analisis de datos con casos reales.',
+        'HACKATON', 'PRESENCIAL', 'APROBADO', DATE_ADD(CURDATE(), INTERVAL 7 DAY), '09:00', '13:00', 2, 12),
+    ('EV-506', 'Taller de Python para Ciencia de Datos', 'Introduccion practica con notebooks.',
+        'TALLER',   'PRESENCIAL', 'APROBADO', DATE_SUB(CURDATE(), INTERVAL 2 DAY), '14:00', '17:00', 2, 11),
+    ('EV-507', 'Seminario de Derecho Digital', 'Proteccion de datos y firma digital.',
+        'CHARLA',   'PRESENCIAL', 'APROBADO', DATE_SUB(CURDATE(), INTERVAL 1 DAY), '09:00', '12:00', 2, 12),
+    ('EV-508', 'Workshop de Robotica Educativa', 'Armado y programacion de robots.',
+        'TALLER',   'PRESENCIAL', 'APROBADO', DATE_ADD(CURDATE(), INTERVAL 4 DAY), '15:00', '17:00', 2, 11),
+    ('EV-509', 'Feria de Emprendimiento TI', 'Stands de proyectos y startups de la facultad.',
+        'FERIA',    'PRESENCIAL', 'APROBADO', DATE_SUB(CURDATE(), INTERVAL 6 DAY), '10:00', '14:00', 2, 11),
+    ('EV-510', 'Conferencia de Inteligencia Artificial Aplicada', 'Casos reales de IA en la industria peruana.',
+        'CHARLA',   'PRESENCIAL', 'APROBADO', DATE_ADD(CURDATE(), INTERVAL 6 DAY), '16:00', '18:00', 2, 11),
+    ('EV-511', 'Taller de Diseno de Bases de Datos', 'Modelado relacional y buenas practicas con MySQL.',
+        'TALLER',   'PRESENCIAL', 'APROBADO', DATE_ADD(CURDATE(), INTERVAL 8 DAY), '14:00', '16:00', 2, 12);
+
+-- Aprobados por AMBOS pasos (como si ya hubieran pasado por Aprobaciones): Carlos Mendoza (id 3, Autoridad)
+-- da el visto bueno y Jorge Paredes (id 2, administrador del espacio) aprueba. Un evento solo llega a
+-- APROBADO cuando el administrador aprueba, y desde ese momento aparece en "Nueva Acta de Entrada".
+INSERT IGNORE INTO REGISTRO_APROBACION (idEvento, tipoAprobacion, estadoAprobacion, esObligatoria,
+                                        fechaEmision, fechaRespuesta, motivoRechazo, idResponsable) VALUES
+    ('EV-504', 'AUTORIDAD', 'APROBADO', TRUE, NOW() - INTERVAL 9 DAY, NOW() - INTERVAL 8 DAY, NULL, 3),
+    ('EV-504', 'ADMINISTRADOR_ESPACIO', 'APROBADO', TRUE, NOW() - INTERVAL 8 DAY, NOW() - INTERVAL 7 DAY, NULL, 2),
+    ('EV-505', 'AUTORIDAD', 'APROBADO', TRUE, NOW() - INTERVAL 9 DAY, NOW() - INTERVAL 8 DAY, NULL, 3),
+    ('EV-505', 'ADMINISTRADOR_ESPACIO', 'APROBADO', TRUE, NOW() - INTERVAL 8 DAY, NOW() - INTERVAL 7 DAY, NULL, 2),
+    ('EV-506', 'AUTORIDAD', 'APROBADO', TRUE, NOW() - INTERVAL 12 DAY, NOW() - INTERVAL 11 DAY, NULL, 3),
+    ('EV-506', 'ADMINISTRADOR_ESPACIO', 'APROBADO', TRUE, NOW() - INTERVAL 11 DAY, NOW() - INTERVAL 10 DAY, NULL, 2),
+    ('EV-507', 'AUTORIDAD', 'APROBADO', TRUE, NOW() - INTERVAL 12 DAY, NOW() - INTERVAL 11 DAY, NULL, 3),
+    ('EV-507', 'ADMINISTRADOR_ESPACIO', 'APROBADO', TRUE, NOW() - INTERVAL 11 DAY, NOW() - INTERVAL 10 DAY, NULL, 2),
+    ('EV-508', 'AUTORIDAD', 'APROBADO', TRUE, NOW() - INTERVAL 9 DAY, NOW() - INTERVAL 8 DAY, NULL, 3),
+    ('EV-508', 'ADMINISTRADOR_ESPACIO', 'APROBADO', TRUE, NOW() - INTERVAL 8 DAY, NOW() - INTERVAL 7 DAY, NULL, 2),
+    ('EV-509', 'AUTORIDAD', 'APROBADO', TRUE, NOW() - INTERVAL 14 DAY, NOW() - INTERVAL 13 DAY, NULL, 3),
+    ('EV-509', 'ADMINISTRADOR_ESPACIO', 'APROBADO', TRUE, NOW() - INTERVAL 13 DAY, NOW() - INTERVAL 12 DAY, NULL, 2),
+    ('EV-510', 'AUTORIDAD', 'APROBADO', TRUE, NOW() - INTERVAL 5 DAY, NOW() - INTERVAL 4 DAY, NULL, 3),
+    ('EV-510', 'ADMINISTRADOR_ESPACIO', 'APROBADO', TRUE, NOW() - INTERVAL 4 DAY, NOW() - INTERVAL 3 DAY, NULL, 2),
+    ('EV-511', 'AUTORIDAD', 'APROBADO', TRUE, NOW() - INTERVAL 5 DAY, NOW() - INTERVAL 4 DAY, NULL, 3),
+    ('EV-511', 'ADMINISTRADOR_ESPACIO', 'APROBADO', TRUE, NOW() - INTERVAL 4 DAY, NOW() - INTERVAL 3 DAY, NULL, 2);
+
+-- EV-504, EV-505, EV-510 y EV-511: sin actas a proposito (para registrar la ENTRADA desde la pantalla).
+
+-- EV-506 (Circulo de IA, hace 2 dias): entrada firmada por ambos -> listo para "Registrar Salida".
+CALL sp_insertar_acta_recepcion('REC-EV-506', 'EV-506', 'BUENO', 'Laboratorio listo para el taller.',
+     TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 2 DAY), '13:40:00'), TRUE,
+     'Se entregan las 30 computadoras y el proyector operativos.');
+INSERT IGNORE INTO ACTA_ITEM (idActa, idArticulo, nombreArticulo, cantidadEsperada, cantidadVerificada, estado) VALUES
+    ('REC-EV-506', 3, 'Computadora de escritorio', 30, 30, 'DISPONIBLE'),
+    ('REC-EV-506', 1, 'Proyector multimedia',       1,  1, 'DISPONIBLE'),
+    ('REC-EV-506', 4, 'Pizarra acrilica',           2,  2, 'DISPONIBLE');
+INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, cargo, fechaHora, codigoVerificacion) VALUES
+    ('REC-EV-506', 'ADMINISTRADOR', 2,  'Jorge Luis Paredes', 'Administrador del espacio', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 2 DAY), '13:40:00'), '1A2B3C4D5E6F'),
+    ('REC-EV-506', 'ORGANIZADOR',   11, 'Círculo de IA PUCP', 'Organizador responsable',   TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 2 DAY), '13:55:00'), '2B3C4D5E6F1A');
+
+-- EV-507 (Facultad de Derecho, ayer): entrada firmada por ambos; la Autoridad firma como responsable de su unidad.
+CALL sp_insertar_acta_recepcion('REC-EV-507', 'EV-507', 'BUENO', 'Laboratorio ordenado para el seminario.',
+     TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '08:40:00'), TRUE,
+     'Se entrega con proyector y computadoras operativas.');
+INSERT IGNORE INTO ACTA_ITEM (idActa, idArticulo, nombreArticulo, cantidadEsperada, cantidadVerificada, estado) VALUES
+    ('REC-EV-507', 3, 'Computadora de escritorio', 30, 30, 'DISPONIBLE'),
+    ('REC-EV-507', 1, 'Proyector multimedia',       1,  1, 'DISPONIBLE');
+INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, cargo, fechaHora, codigoVerificacion) VALUES
+    ('REC-EV-507', 'ADMINISTRADOR', 2,  'Jorge Luis Paredes', 'Administrador del espacio', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '08:40:00'), '3C4D5E6F1A2B'),
+    ('REC-EV-507', 'ORGANIZADOR',   12, 'Valentino Ramírez',  'Autoridad responsable (Facultad de Derecho)', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '08:55:00'), '4D5E6F1A2B3C');
+
+-- EV-508 (Circulo de IA, en 4 dias): entrada firmada por Jorge, FALTA el organizador.
+CALL sp_insertar_acta_recepcion('REC-EV-508', 'EV-508', 'BUENO', 'Laboratorio listo para el workshop.',
+     NOW(), TRUE, 'Se entregan las computadoras y las pizarras operativas.');
+INSERT IGNORE INTO ACTA_ITEM (idActa, idArticulo, nombreArticulo, cantidadEsperada, cantidadVerificada, estado) VALUES
+    ('REC-EV-508', 3, 'Computadora de escritorio', 30, 30, 'DISPONIBLE'),
+    ('REC-EV-508', 4, 'Pizarra acrilica',           2,  2, 'DISPONIBLE');
+INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, cargo, fechaHora, codigoVerificacion) VALUES
+    ('REC-EV-508', 'ADMINISTRADOR', 2, 'Jorge Luis Paredes', 'Administrador del espacio', NOW(), '5E6F1A2B3C4D');
+
+-- EV-509 (Circulo de IA, hace 6 dias): entrada firmada por ambos y salida CON DANOS firmada por Jorge,
+--     FALTA el organizador. Vistado = TRUE a proposito: un visto bueno denegado (FALSE) le quita al
+--     organizador la posibilidad de reservar y afectaria las demos de las otras pantallas.
+--     Si quieres mostrar "Denegado", cambia ese TRUE por FALSE antes de ejecutar.
+CALL sp_insertar_acta_recepcion('REC-EV-509', 'EV-509', 'BUENO', 'Laboratorio listo para la feria.',
+     TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 6 DAY), '09:40:00'), TRUE, 'Equipos completos y operativos.');
+CALL sp_insertar_acta_salida('SAL-EV-509', 'EV-509', 'REGULAR', 'Devolucion con observaciones.',
+     TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 6 DAY), '14:30:00'), 'Dos equipos con pantalla rota', TRUE,
+     'Dos computadoras con la pantalla rota durante el armado de los stands.', 3, TRUE);
+INSERT IGNORE INTO ACTA_ITEM (idActa, idArticulo, nombreArticulo, cantidadEsperada, cantidadVerificada, estado, observacion) VALUES
+    ('REC-EV-509', 3, 'Computadora de escritorio', 30, 30, 'DISPONIBLE', NULL),
+    ('REC-EV-509', 1, 'Proyector multimedia',       1,  1, 'DISPONIBLE', NULL),
+    ('SAL-EV-509', 3, 'Computadora de escritorio', 30, 28, 'DANIADO',    'Dos equipos con la pantalla rota'),
+    ('SAL-EV-509', 1, 'Proyector multimedia',       1,  1, 'DISPONIBLE', NULL);
+INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, cargo, fechaHora, codigoVerificacion) VALUES
+    ('REC-EV-509', 'ADMINISTRADOR', 2,  'Jorge Luis Paredes', 'Administrador del espacio', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 6 DAY), '09:40:00'), '6F1A2B3C4D5E'),
+    ('REC-EV-509', 'ORGANIZADOR',   11, 'Círculo de IA PUCP', 'Organizador responsable',   TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 6 DAY), '09:55:00'), 'A7B8C9D0E1F2'),
+    ('SAL-EV-509', 'ADMINISTRADOR', 2,  'Jorge Luis Paredes', 'Administrador del espacio', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 6 DAY), '14:30:00'), 'B8C9D0E1F2A7');
+
+-- PARA REPETIR LA DEMO desde cero (quita las actas creadas desde la pantalla y vuelve a ejecutar este script):
+-- DELETE FROM ACTA WHERE idEvento IN ('EV-504','EV-505','EV-506','EV-507','EV-508','EV-509','EV-510','EV-511');
+-- DELETE FROM NOTIFICACION WHERE idEvento IN ('EV-504','EV-505','EV-506','EV-507','EV-508','EV-509','EV-510','EV-511');
+-- EV-502 tambien nace sin actas; si ya registraste su entrada desde la pantalla:
+-- DELETE FROM ACTA WHERE idEvento = 'EV-502';

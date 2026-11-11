@@ -8,6 +8,7 @@
    Conectada a la API (/notificaciones). Se actualiza:
    - cuando el usuario marca, lee o elimina (evento Cambiaron del servicio);
    - cada vez que cambia de página (para traer avisos nuevos).
+   Los estilos están en CampanaNotificaciones.razor.css.
    ===================================================================== *@
 
 <div class="position-relative">
@@ -17,19 +18,19 @@
         <i class="bi @(NoLeidas > 0 ? "bi-bell-fill" : "bi-bell")"></i>
         @if (NoLeidas > 0)
         {
-            <span class="contador-notif">@(NoLeidas > 9 ? "9+" : NoLeidas.ToString())</span>
+            <span class="contador-notif"><span class="contador-num">@(NoLeidas > 9 ? "9+" : NoLeidas.ToString())</span></span>
         }
     </button>
 
     @if (campanaAbierta)
     {
         <div class="capa-cierre" @onclick="() => campanaAbierta = false"></div>
-        <div class="dropdown-menu dropdown-menu-end show menu-notificaciones shadow">
-            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
-                <span class="fw-semibold small">Notificaciones</span>
+        <div class="dropdown-menu show menu-notificaciones shadow">
+            <div class="notif-cabecera">
+                <span class="notif-titulo">Notificaciones</span>
                 @if (NoLeidas > 0)
                 {
-                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @onclick="MarcarTodasDesdeCampana">
+                    <button type="button" class="notif-marcar-todas" @onclick="MarcarTodasDesdeCampana">
                         Marcar todas como leídas
                     </button>
                 }
@@ -37,32 +38,34 @@
 
             @if (Ultimas.Count == 0)
             {
-                <div class="px-3 py-4 text-center text-muted small">
-                    <i class="bi bi-bell-slash d-block fs-4 mb-1"></i>No tienes notificaciones.
+                <div class="notif-vacio">
+                    <i class="bi bi-bell-slash d-block fs-3 mb-1"></i>No tienes notificaciones.
                 </div>
             }
             else
             {
-                @foreach (var n in Ultimas)
-                {
-                    var notif = n;
-                    <button type="button" class="dropdown-item notif-item @(notif.Estado == "LEIDA" ? "" : "notif-nueva")"
-                            @onclick="() => AbrirNotificacion(notif)">
-                        <span class="notif-icono-mini"><i class="bi @notif.Icono"></i></span>
-                        <span class="flex-grow-1 text-wrap">
-                            <span class="d-block small fw-semibold">@notif.Asunto</span>
-                            <span class="d-block notif-resumen">@notif.Mensaje</span>
-                            <span class="d-block text-muted" style="font-size:.7rem">@notif.FechaEnvio.ToString("dd/MM/yyyy HH:mm")</span>
-                        </span>
-                        @if (notif.Estado != "LEIDA")
-                        {
-                            <span class="punto-no-leida" title="Sin leer"></span>
-                        }
-                    </button>
-                }
+                <div class="notif-lista">
+                    @foreach (var n in Ultimas)
+                    {
+                        var notif = n;
+                        <button type="button" class="notif-item @(notif.Estado == "LEIDA" ? "" : "notif-nueva")"
+                                @onclick="() => AbrirNotificacion(notif)">
+                            <span class="notif-icono-mini"><i class="bi @notif.Icono"></i></span>
+                            <span class="notif-cuerpo">
+                                <span class="notif-asunto">@notif.Asunto</span>
+                                <span class="notif-resumen">@notif.Mensaje</span>
+                                <span class="notif-fecha">@notif.FechaEnvio.ToString("dd/MM/yyyy HH:mm")</span>
+                            </span>
+                            @if (notif.Estado != "LEIDA")
+                            {
+                                <span class="punto-no-leida" title="Sin leer"></span>
+                            }
+                        </button>
+                    }
+                </div>
             }
 
-            <a href="@Rutas.NotificacionesListar" class="dropdown-item text-center small fw-semibold border-top py-2"
+            <a href="@Rutas.NotificacionesListar" class="notif-ver-todas border-top"
                @onclick="() => campanaAbierta = false">
                 Ver todas
             </a>

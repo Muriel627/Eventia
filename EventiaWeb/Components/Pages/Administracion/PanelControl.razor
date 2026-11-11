@@ -51,14 +51,13 @@ else
                     var publicado = ev.Estado is "APROBADO" or "REPROGRAMADO";
                     <tr>
                         <td>@ev.IdEvento</td>
-                        <td class="fw-semibold">@ev.Nombre</td>
+                        <td class="fw-semibold"><a href="@Rutas.EventoVer(ev.IdEvento)" class="text-decoration-none" title="Ver el evento">@ev.Nombre</a></td>
                         <td>@ev.Organizador</td>
                         <td>@ev.Fecha.ToString("dd/MM/yyyy")</td>
                         <td>@ev.Espacio</td>
                         <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                         <td class="text-nowrap">
-                            <AccionesFila UrlVer="@Rutas.EventoVer(ev.IdEvento)"
-                                          OnEliminar="@(publicado ? EventCallback.Factory.Create(this, () => AbrirCancelar(evento)) : default)"
+                            <AccionesFila OnEliminar="@(publicado ? EventCallback.Factory.Create(this, () => AbrirCancelar(evento)) : default)"
                                           TextoEliminar="Cancelar evento">
                                 @if (publicado)
                                 {

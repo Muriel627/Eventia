@@ -61,7 +61,7 @@ else
                     <tr>
                         <td><span class="estado prioridad-@s.NivelPrioridad">Nivel @s.NivelPrioridad</span></td>
                         <td class="fw-semibold">
-                            @ev.Nombre
+                            <a href="@Rutas.AprobacionEvaluar(s.IdAprobacion)" class="text-decoration-none" title="Abrir la solicitud">@ev.Nombre</a>
                             @if (s.TieneConflicto)
                             {
                                 <span class="estado estado-error ms-1">Conflicto</span>
@@ -84,7 +84,7 @@ else
                             }
                             else
                             {
-                                <AccionesFila UrlVer="@Rutas.AprobacionEvaluar(s.IdAprobacion)" />
+                                <span class="text-muted">—</span>
                             }
                         </td>
                     </tr>
