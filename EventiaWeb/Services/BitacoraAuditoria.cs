@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using EventiaWeb.Models;
-using EventiaWeb.Models.Rest;
+using EventiaWeb.DTOs;
 using EventiaWeb.Services.Rest;
 
 namespace EventiaWeb.Services;

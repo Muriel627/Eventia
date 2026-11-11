@@ -1,6 +1,6 @@
 using EventiaWeb.Data;
 using EventiaWeb.Models;
-using EventiaWeb.Models.Rest;
+using EventiaWeb.DTOs;
 using EventiaWeb.Services;
 using EventiaWeb.Services.Rest;
 using Microsoft.AspNetCore.Components;

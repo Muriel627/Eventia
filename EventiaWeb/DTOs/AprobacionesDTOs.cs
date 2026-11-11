@@ -1,6 +1,11 @@
 using System.Text.Json.Serialization;
 
-namespace EventiaWeb.Models.Rest;
+namespace EventiaWeb.DTOs;
+
+// =====================================================================
+// DTOs del Integrante 4 (RF-08 y RF-12). Espejo de los DTOs de Java
+// (pe.edu.pucp.eventia.rest.dto). Fechas y horas viajan como texto ISO.
+// =====================================================================
 
 public class AprobacionDTO
 {

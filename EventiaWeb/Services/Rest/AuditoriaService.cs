@@ -1,4 +1,4 @@
-using EventiaWeb.Models.Rest;
+using EventiaWeb.DTOs;
 
 namespace EventiaWeb.Services.Rest;
 
