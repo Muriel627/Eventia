@@ -4,9 +4,17 @@
 
 <PageHeader Eyebrow="Organizador" Title="Mis Eventos" Subtitle="@($"Solicitudes de reserva y eventos de {Sesion.Organizacion}.")">
     <Actions>
-        <a href="@Rutas.EspaciosBuscar" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nueva solicitud</a>
+        <a href="@Rutas.SolicitudRegistrar" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nueva solicitud</a>
     </Actions>
 </PageHeader>
+
+@if (!string.IsNullOrWhiteSpace(aviso))
+{
+    <div class="alert alert-success alert-dismissible" role="status">
+        <i class="bi bi-check-circle me-1"></i>@aviso
+        <button type="button" class="btn-close" aria-label="Cerrar" @onclick="() => aviso = string.Empty"></button>
+    </div>
+}
 
 <div class="card shadow-sm mb-4">
     <div class="card-body">
@@ -19,9 +27,9 @@
                 <label for="estado" class="form-label">Estado</label>
                 <select id="estado" class="form-select" @bind="estado">
                     <option value="">Todos</option>
-                    @foreach (var e in DatosDemo.EstadosEvento)
+                    @foreach (var e in TextosSolicitud.EstadosFiltro)
                     {
-                        <option value="@e">@DatosDemo.Etiqueta(e)</option>
+                        <option value="@e">@TextosSolicitud.Etiqueta(e)</option>
                     }
                 </select>
             </div>
@@ -33,74 +41,109 @@
     </div>
 </div>
 
-<p role="status" class="mb-1"><strong>Resultados: @lista.Count</strong></p>
-<ResumenOrden Ordenador="orden" Etiquetas="etiquetasOrden" OnCambio="() => { }" />
-
-@if (lista.Count == 0)
+@if (cargando)
 {
-    <div class="alert alert-info" role="status">No se encontraron eventos con esos filtros.</div>
+    <div class="text-center text-muted py-5"><div class="spinner-border mb-2" role="status"></div><div>Cargando tus eventos...</div></div>
+}
+else if (!string.IsNullOrWhiteSpace(errorCarga))
+{
+    <div class="alert alert-danger" role="alert">
+        <i class="bi bi-x-octagon me-1"></i>@errorCarga
+        <button type="button" class="btn btn-sm btn-outline-danger ms-2" @onclick="Cargar">Reintentar</button>
+    </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
-            <caption>Resultados de la búsqueda</caption>
-            <thead>
-                <tr>
-                                        <EncabezadoOrdenable Texto="Código" Columna="codigo" Ordenador="orden" OnCambio="() => { }" />
-                    <EncabezadoOrdenable Texto="Evento" Columna="evento" Ordenador="orden" OnCambio="() => { }" />
-                    <EncabezadoOrdenable Texto="Fecha" Columna="fecha" Ordenador="orden" OnCambio="() => { }" />
-                    <EncabezadoOrdenable Texto="Espacio" Columna="espacio" Ordenador="orden" OnCambio="() => { }" />
-                    <EncabezadoOrdenable Texto="Estado" Columna="estado" Ordenador="orden" OnCambio="() => { }" />
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var ev in orden.Aplicar(lista))
-                {
+    <p role="status" class="mb-1"><strong>Resultados: @lista.Count</strong></p>
+    <ResumenOrden Ordenador="orden" Etiquetas="etiquetasOrden" OnCambio="() => { }" />
+
+    @if (lista.Count == 0)
+    {
+        <div class="alert alert-info" role="status">No se encontraron eventos con esos filtros.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <caption>Resultados de la búsqueda</caption>
+                <thead>
                     <tr>
-                        <td>@ev.IdEvento</td>
-                        <td>
-                            <span class="fw-semibold">@ev.Nombre</span>
-                            @if (PosicionEspera(ev.IdEvento) is int pos)
-                            {
-                                <div class="small text-warning-emphasis"><i class="bi bi-hourglass-split"></i> Lista de espera: posición @pos</div>
-                            }
-                        </td>
-                        <td>@ev.Fecha.ToString("dd/MM/yyyy")<div class="small text-muted">@ev.Horario</div></td>
-                        <td>@ev.Espacio</td>
-                        <td><EstadoBadge Estado="@ev.Estado" /></td>
-                        <td class="text-nowrap">
-                            <AccionesFila UrlEditar="@(ev.Estado == "PENDIENTE" ? Rutas.SolicitudEditar(ev.IdEvento) : null)"
-                                          UrlVer="@Rutas.SolicitudSeguimiento(ev.IdEvento)"
-                                          OnEliminar="@(PuedeCancelar(ev) ? EventCallback.Factory.Create(this, () => AbrirCancelar(ev)) : default)"
-                                          TextoEliminar="Cancelar evento">
-                                <a href="@Rutas.SolicitudComprobante(ev.IdEvento)" class="btn-accion accion-otra" title="Comprobante"><i class="bi bi-receipt"></i></a>
-                                @if (ev.Estado is not ("RECHAZADO" or "CANCELADO"))
-                                {
-                                    <a href="@Rutas.PonentesListar(ev.IdEvento)" class="btn-accion accion-otra" title="Ponentes"><i class="bi bi-person-video3"></i></a>
-                                }
-                                @if (ev.Estado is "APROBADO" or "REPROGRAMADO")
-                                {
-                                    <a href="@Rutas.EventoReprogramar(ev.IdEvento)" class="btn-accion accion-otra" title="Reprogramar"><i class="bi bi-calendar2-week"></i></a>
-                                }
-                            </AccionesFila>
-                        </td>
+                        <EncabezadoOrdenable Texto="Código" Columna="codigo" Ordenador="orden" OnCambio="() => { }" />
+                        <EncabezadoOrdenable Texto="Evento" Columna="evento" Ordenador="orden" OnCambio="() => { }" />
+                        <EncabezadoOrdenable Texto="Fecha" Columna="fecha" Ordenador="orden" OnCambio="() => { }" />
+                        <EncabezadoOrdenable Texto="Espacio" Columna="espacio" Ordenador="orden" OnCambio="() => { }" />
+                        <EncabezadoOrdenable Texto="Estado" Columna="estado" Ordenador="orden" OnCambio="() => { }" />
+                        <th scope="col">Acciones</th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-    <Paginacion Total="1" />
-    <p class="small text-muted mt-2">
-        <span class="btn-accion accion-ver" style="width:22px;height:22px"><i class="bi bi-eye-fill small"></i></span> Ver seguimiento ·
-        <span class="btn-accion accion-editar" style="width:22px;height:22px"><i class="bi bi-pencil-fill small"></i></span> Editar (solo pendientes) ·
-        <span class="btn-accion accion-eliminar" style="width:22px;height:22px"><i class="bi bi-trash-fill small"></i></span> Cancelar evento
-    </p>
+                </thead>
+                <tbody>
+                    @foreach (var ev in orden.Aplicar(lista))
+                    {
+                        <tr>
+                            <td>@ev.IdEvento</td>
+                            <td>
+                                <span class="fw-semibold">@ev.Nombre</span>
+                                <div class="small text-muted">@TextosSolicitud.Etiqueta(ev.TipoEvento) · @TextosSolicitud.Etiqueta(ev.Modalidad) · @ev.Inscritos/@ev.Capacidad inscritos</div>
+                                @if (ev.EnConflicto && ev.Estado == "PENDIENTE")
+                                {
+                                    <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle"></i> Solicitud en conflicto de horario</div>
+                                }
+                            </td>
+                            <td>@ev.Fecha.ToString("dd/MM/yyyy")<div class="small text-muted">@ev.Horario</div></td>
+                            <td>@ev.Espacio</td>
+                            <td><EstadoBadge Estado="@ev.Estado" /></td>
+                            <td class="text-nowrap">
+                                <AccionesFila UrlEditar="@(ev.Estado == "PENDIENTE" ? Rutas.SolicitudEditar(ev.IdEvento) : null)"
+                                              UrlVer="@Rutas.SolicitudSeguimiento(ev.IdEvento)"
+                                              OnEliminar="@(PuedeCancelar(ev) ? EventCallback.Factory.Create(this, () => AbrirCancelar(ev)) : default)"
+                                              TextoEliminar="@(ev.Estado == "PENDIENTE" ? "Retirar solicitud" : "Cancelar evento")">
+                                    <a href="@Rutas.SolicitudComprobante(ev.IdEvento)" class="btn-accion accion-otra" title="Comprobante"><i class="bi bi-receipt"></i></a>
+                                    @if (ev.Estado is not ("RECHAZADO" or "CANCELADO" or "TERMINADO"))
+                                    {
+                                        <a href="@Rutas.PonentesListar(ev.IdEvento)" class="btn-accion accion-otra" title="Ponentes"><i class="bi bi-person-video3"></i></a>
+                                    }
+                                    @if (ev.Estado is "APROBADO" or "REPROGRAMADO" or "CANCELADO")
+                                    {
+                                        <a href="@Rutas.EventoReprogramar(ev.IdEvento)" class="btn-accion accion-otra" title="Reprogramar"><i class="bi bi-calendar2-week"></i></a>
+                                    }
+                                </AccionesFila>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <Paginacion Total="1" />
+        <p class="small text-muted mt-2">
+            <span class="btn-accion accion-ver" style="width:22px;height:22px"><i class="bi bi-eye-fill small"></i></span> Ver seguimiento ·
+            <span class="btn-accion accion-editar" style="width:22px;height:22px"><i class="bi bi-pencil-fill small"></i></span> Editar (solo pendientes) ·
+            <span class="btn-accion accion-eliminar" style="width:22px;height:22px"><i class="bi bi-trash-fill small"></i></span> Retirar (pendiente) o cancelar (aprobado)
+        </p>
+    }
 }
 
-<ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Cancelar evento" Icono="bi-exclamation-triangle text-danger"
-                   TextoCancelar="No" TextoConfirmar="Sí, cancelar" ClaseConfirmar="btn-danger">
-    <p>¿Desea cancelar <strong>@seleccionado?.Nombre</strong>? Se avisará a todos los inscritos.</p>
-    <label for="motivoCancelacion" class="form-label">Motivo</label>
-    <textarea id="motivoCancelacion" class="form-control" rows="3"></textarea>
+<ModalConfirmacion @bind-Visible="mostrarModal" Titulo="@(EsRetiro ? "Retirar solicitud" : "Cancelar evento")" Icono="bi-exclamation-triangle text-danger"
+                   TextoCancelar="No" TextoConfirmar="@(EsRetiro ? "Sí, retirar" : "Sí, cancelar")" ClaseConfirmar="btn-danger"
+                   OnConfirmar="ConfirmarCancelacion">
+    @if (EsRetiro)
+    {
+        <p>¿Desea retirar la solicitud <strong>@seleccionado?.Nombre</strong>? Se anulará la aprobación pendiente.</p>
+    }
+    else
+    {
+        <p>
+            ¿Desea cancelar <strong>@seleccionado?.Nombre</strong>?
+            @if (seleccionado?.Inscritos > 0)
+            {
+                <span>Se cancelarán y avisarán las @seleccionado.Inscritos inscripciones.</span>
+            }
+        </p>
+    }
+    <label for="motivoCancelacion" class="form-label">Motivo <span class="text-danger">*</span></label>
+    <textarea id="motivoCancelacion" class="form-control" rows="3" @bind="motivo" @bind:event="oninput"
+              placeholder="Al menos 5 caracteres. Se envía en la notificación."></textarea>
+    @if (!string.IsNullOrWhiteSpace(errorCancelar))
+    {
+        <div class="alert alert-danger small mt-2 mb-0 py-2" role="alert"><i class="bi bi-x-octagon me-1"></i>@errorCancelar</div>
+    }
 </ModalConfirmacion>

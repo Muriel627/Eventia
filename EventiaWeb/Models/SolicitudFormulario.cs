@@ -1,79 +1,75 @@
 using System.ComponentModel.DataAnnotations;
-using EventiaWeb.Data;
 
 namespace EventiaWeb.Models;
 
 // =====================================================================
 // FORMULARIO DE SOLICITUD DE RESERVA (RF-04 y RF-05)
 //
-// Corrección Lab 9: antes el formulario pedía una "Capacidad" que repetía
-// la capacidad máxima del espacio. Ahora solo se pide el AFORO ESPERADO
-// (cuántas personas espera el organizador) y la capacidad del espacio se
-// toma del propio espacio: es un dato del espacio, no de la solicitud.
-// El aforo esperado nunca puede superar esa capacidad máxima.
+// Lab 11: ya no consulta los datos de demostración. La capacidad máxima del espacio elegido
+// la coloca la página (viene de GET /solicitudes/espacios) y aquí solo se
+// valida contra ese valor; el backend vuelve a validarlo en el SP (C2).
+// Capacidad = capacidad personalizada del evento (EVENTO.capacidad).
 // =====================================================================
 public class SolicitudFormulario : IValidatableObject
 {
-    // Paso 1: espacio y horario
+    // Paso 1: espacio, horario y capacidad
     [Range(1, int.MaxValue, ErrorMessage = "Selecciona un espacio.")]
     public int IdEspacio { get; set; }
 
-    public DateOnly Fecha { get; set; } = new(2026, 11, 20);
+    public DateOnly Fecha { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddDays(7));
     public TimeOnly HoraInicio { get; set; } = new(15, 0);
     public TimeOnly HoraFin { get; set; } = new(17, 0);
 
-    // Aforo esperado del evento. El límite superior lo pone el espacio elegido.
-    [Range(1, 5000, ErrorMessage = "El aforo esperado debe ser mayor que cero.")]
-    public int AforoEsperado { get; set; } = 40;
+    [Range(1, 5000, ErrorMessage = "La capacidad del evento debe ser mayor que cero.")]
+    public int Capacidad { get; set; } = 40;
+
+    // Tope del espacio elegido (no se envía: lo pone la página).
+    public int CapacidadMaximaEspacio { get; set; }
 
     // Paso 2: datos del evento
     [Required(ErrorMessage = "Ingresa el título del evento.")]
-    [StringLength(150, ErrorMessage = "El título admite como máximo 150 caracteres.")]
+    [StringLength(150, MinimumLength = 5, ErrorMessage = "El título debe tener entre 5 y 150 caracteres.")]
     public string Titulo { get; set; } = "";
 
     public string TipoEvento { get; set; } = "TALLER";
     public string Modalidad { get; set; } = "PRESENCIAL";
-    public string Facultad { get; set; } = "Ciencias e Ingeniería";
 
     // Texto con formato (HTML) generado por el editor WYSIWYG.
     [Required(ErrorMessage = "Ingresa una descripción del evento.")]
     public string Descripcion { get; set; } = "";
 
+    // Un requisito por línea.
     public string Requisitos { get; set; } = "";
     public string Url { get; set; } = "";
 
-    // Conflicto de ocupación: el organizador declara explícitamente qué hacer
-    // cuando el horario ya está tomado (RF-04).
+    // Conflicto de ocupación (RF-04): el organizador declara qué hacer.
     public string AccionConflicto { get; set; } = "";  // "", "ESPERA", "OTRO_HORARIO"
     public string JustificacionConflicto { get; set; } = "";
 
-    // Validación cruzada: necesita mirar el espacio elegido, por eso va aquí
-    // y no en un atributo suelto sobre la propiedad.
+    public List<string> ListaRequisitos() =>
+        Requisitos.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+    // Descripción sin etiquetas HTML: sirve para saber si el editor quedó vacío.
+    public static string TextoPlano(string? html) =>
+        System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(html ?? "", "<[^>]+>", " ")).Trim();
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        var espacio = DatosDemo.BuscarEspacio(IdEspacio);
-
         if (HoraFin <= HoraInicio)
-        {
-            yield return new ValidationResult(
-                "La hora de fin debe ser posterior a la hora de inicio.",
-                new[] { nameof(HoraFin) });
-        }
+            yield return new ValidationResult("La hora de fin debe ser posterior a la hora de inicio.", new[] { nameof(HoraFin) });
 
-        if (espacio is not null && AforoEsperado > espacio.CapacidadMaxima)
-        {
+        if (CapacidadMaximaEspacio > 0 && Capacidad > CapacidadMaximaEspacio)
             yield return new ValidationResult(
-                $"El aforo esperado ({AforoEsperado}) supera la capacidad máxima de "
-                + $"{espacio.Nombre} ({espacio.CapacidadMaxima} personas). "
-                + "Reduce el aforo o elige otro espacio.",
-                new[] { nameof(AforoEsperado) });
-        }
+                $"La capacidad del evento ({Capacidad}) supera la capacidad máxima del espacio ({CapacidadMaximaEspacio} personas).",
+                new[] { nameof(Capacidad) });
+
+        if (!string.IsNullOrWhiteSpace(Descripcion) && TextoPlano(Descripcion).Length < 10)
+            yield return new ValidationResult("La descripción debe tener al menos 10 caracteres.", new[] { nameof(Descripcion) });
 
         if ((Modalidad == "VIRTUAL" || Modalidad == "HIBRIDO") && string.IsNullOrWhiteSpace(Url))
-        {
-            yield return new ValidationResult(
-                "Los eventos virtuales o híbridos necesitan la URL de la transmisión.",
-                new[] { nameof(Url) });
-        }
+            yield return new ValidationResult("Los eventos virtuales o híbridos necesitan la URL de la transmisión.", new[] { nameof(Url) });
+
+        if (!string.IsNullOrWhiteSpace(Url) && !Url.StartsWith("http://") && !Url.StartsWith("https://"))
+            yield return new ValidationResult("La URL debe empezar con http:// o https://.", new[] { nameof(Url) });
     }
 }

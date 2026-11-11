@@ -1,7 +1,12 @@
 @page "/solicitudes/registrar"
 @page "/solicitudes/editar/{Id}"
 
-@if (noExiste)
+@if (cargando)
+{
+    <PageTitle>Solicitud - Eventia</PageTitle>
+    <div class="text-center text-muted py-5"><div class="spinner-border mb-2" role="status"></div><div>Cargando datos de la solicitud...</div></div>
+}
+else if (noExiste)
 {
     <NoEncontrado Titulo="No se puede editar esta solicitud" Mensaje="No existe, no es de tu organización o ya fue evaluada." Volver="@Rutas.SolicitudesListar" />
 }
@@ -10,7 +15,7 @@ else
     <PageTitle>@(EsEdicion ? "Editar solicitud" : "Registrar solicitud") - Eventia</PageTitle>
 
     <PageHeader Eyebrow="Reserva de espacio" Title="Reserva tu espacio paso a paso"
-                Subtitle="La solicitud quedará pendiente hasta que la autoridad y el administrador la aprueben." />
+                Subtitle="La solicitud quedará pendiente hasta su aprobación: según tu nivel de prioridad pasa por la autoridad y el administrador, o solo por el administrador del espacio." />
 
     @* Indicador de pasos *@
     <div class="pasos-reserva">
@@ -37,9 +42,9 @@ else
                             <label for="espacio" class="form-label">Espacio</label>
                             <InputSelect id="espacio" class="form-select" @bind-Value="formulario.IdEspacio" @bind-Value:after="AlCambiarEspacio">
                                 <option value="0">Selecciona un espacio</option>
-                                @foreach (var e in DatosDemo.Espacios.Where(x => x.Estado != "DE_BAJA"))
+                                @foreach (var e in espacios)
                                 {
-                                    <option value="@e.IdEspacio">@e.Nombre — @DatosDemo.Etiqueta(e.TipoEspacio)</option>
+                                    <option value="@e.IdEspacio" disabled="@(e.Estado != "DISPONIBLE")">@e.Nombre — @TextosSolicitud.Etiqueta(e.TipoEspacio)@(e.Estado != "DISPONIBLE" ? $" ({TextosSolicitud.Etiqueta(e.Estado)})" : e.EnMantenimiento ? " (en mantenimiento ese día)" : "")</option>
                                 }
                             </InputSelect>
                             <a href="@Rutas.EspaciosBuscar" class="small"><i class="bi bi-search me-1"></i>Buscar otro espacio disponible</a>
@@ -52,14 +57,14 @@ else
                                         <span><i class="bi bi-people me-1 text-muted"></i><strong>Capacidad máxima: @EspacioElegido.CapacidadMaxima</strong> personas</span>
                                         <span><i class="bi bi-building me-1 text-muted"></i>@EspacioElegido.Oficina</span>
                                     </div>
-                                    @if (EspacioElegido.Inventario.Any(i => i.Estado == "DISPONIBLE"))
+                                    @if (EspacioElegido.Inventario.Count > 0)
                                     {
                                         <div class="mt-2">
                                             <strong class="text-muted"><i class="bi bi-box me-1"></i>Equipamiento disponible:</strong>
                                             <div class="mt-1">
-                                                @foreach (var item in EspacioElegido.Inventario.Where(i => i.Estado == "DISPONIBLE"))
+                                                @foreach (var item in EspacioElegido.Inventario)
                                                 {
-                                                    <span class="badge bg-secondary fw-normal me-1 mb-1">@item.Nombre (@item.Cantidad)</span>
+                                                    <span class="badge bg-secondary fw-normal me-1 mb-1">@item</span>
                                                 }
                                             </div>
                                         </div>
@@ -69,26 +74,25 @@ else
                         </div>
 
                         <div class="col-md-4">
-                            @* RF-05: ya no se repite la capacidad del espacio. Solo se pide
-                               cuántas personas espera el organizador, con el tope a la vista. *@
-                            <label for="aforo" class="form-label">Aforo esperado</label>
+                            @* C2: capacidad personalizada del evento (EVENTO.capacidad), nunca mayor que la del espacio. *@
+                            <label for="aforo" class="form-label">Capacidad del evento</label>
                             <div class="input-group">
-                                <InputNumber id="aforo" class="form-control" @bind-Value="formulario.AforoEsperado" />
+                                <InputNumber id="aforo" class="form-control" min="1" max="@(CapacidadDelEspacio > 0 ? CapacidadDelEspacio : 5000)" @bind-Value="formulario.Capacidad" />
                                 <span class="input-group-text">
                                     @(CapacidadDelEspacio > 0 ? $"/ {CapacidadDelEspacio}" : "personas")
                                 </span>
                             </div>
-                            <ValidationMessage For="@(() => formulario.AforoEsperado)" />
+                            <ValidationMessage For="@(() => formulario.Capacidad)" />
                             @if (CapacidadDelEspacio > 0)
                             {
-                                <div class="form-text @(AforoExcedido ? "text-danger fw-semibold" : "")">
-                                    @if (AforoExcedido)
+                                <div class="form-text @(CapacidadExcedida ? "text-danger fw-semibold" : "")">
+                                    @if (CapacidadExcedida)
                                     {
                                         <span><i class="bi bi-exclamation-triangle-fill me-1"></i>Supera la capacidad del espacio.</span>
                                     }
                                     else
                                     {
-                                        <span>El tope lo define el espacio elegido, no la solicitud.</span>
+                                        <span>Cupos para inscripciones; el tope lo define el espacio.</span>
                                     }
                                 </div>
                             }
@@ -150,11 +154,7 @@ else
                                             {
                                                 <tr>
                                                     <td class="fw-semibold">@c.Nombre</td>
-                                                    <td>
-                                                        <a href="@Rutas.OrganizadorPerfil(c.Organizador)" target="_blank" rel="noopener" class="text-decoration-none">
-                                                            @c.Organizador <i class="bi bi-box-arrow-up-right small"></i>
-                                                        </a>
-                                                    </td>
+                                                    <td>@(string.IsNullOrEmpty(c.Organizador) ? "—" : c.Organizador)</td>
                                                     <td>@c.Horario</td>
                                                     <td><EstadoBadge Estado="@c.Estado" /></td>
                                                 </tr>
@@ -239,6 +239,12 @@ else
                             </div>
                         </div>
                     }
+                    else if (formulario.IdEspacio > 0 && !revision.Verificado)
+                    {
+                        <div class="alert alert-light border small mt-4 mb-0">
+                            <i class="bi bi-question-circle me-1"></i>@revision.Aviso
+                        </div>
+                    }
                     else if (formulario.IdEspacio > 0)
                     {
                         <div class="alert alert-success small mt-4 mb-0">
@@ -255,30 +261,21 @@ else
                             <InputText id="titulo" class="form-control" placeholder="Ej. Hackatón Smart Campus" @bind-Value="formulario.Titulo" />
                             <ValidationMessage For="@(() => formulario.Titulo)" />
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label for="tipoEvento" class="form-label">Tipo de evento</label>
                             <InputSelect id="tipoEvento" class="form-select" @bind-Value="formulario.TipoEvento">
-                                @foreach (var t in DatosDemo.TiposEvento)
+                                @foreach (var t in TextosSolicitud.TiposEvento)
                                 {
-                                    <option value="@t">@DatosDemo.Etiqueta(t)</option>
+                                    <option value="@t">@TextosSolicitud.Etiqueta(t)</option>
                                 }
                             </InputSelect>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label for="modalidad" class="form-label">Modalidad</label>
                             <InputSelect id="modalidad" class="form-select" @bind-Value="formulario.Modalidad">
-                                @foreach (var m in DatosDemo.Modalidades)
+                                @foreach (var m in TextosSolicitud.Modalidades)
                                 {
-                                    <option value="@m">@DatosDemo.Etiqueta(m)</option>
-                                }
-                            </InputSelect>
-                        </div>
-                        <div class="col-md-4">
-                            <label for="facultad" class="form-label">Facultad</label>
-                            <InputSelect id="facultad" class="form-select" @bind-Value="formulario.Facultad">
-                                @foreach (var f in DatosDemo.Facultades)
-                                {
-                                    <option value="@f">@f</option>
+                                    <option value="@m">@TextosSolicitud.Etiqueta(m)</option>
                                 }
                             </InputSelect>
                         </div>
@@ -292,17 +289,13 @@ else
                         </div>
 
                         <div class="col-md-6">
-                            <label for="requisitos" class="form-label">Requisitos para asistir</label>
-                            <InputText id="requisitos" class="form-control" placeholder="Ej. Traer laptop" @bind-Value="formulario.Requisitos" />
+                            <label for="requisitos" class="form-label">Requisitos para asistir <span class="text-muted small">(uno por línea)</span></label>
+                            <InputTextArea id="requisitos" class="form-control" rows="3" placeholder="Ej. Traer laptop" @bind-Value="formulario.Requisitos" />
                         </div>
                         <div class="col-md-6">
-                            <label for="url" class="form-label">URL (si es virtual o híbrido)</label>
+                            <label for="url" class="form-label">URL de transmisión @(formulario.Modalidad == "PRESENCIAL" ? "(opcional)" : "*")</label>
                             <InputText id="url" class="form-control" placeholder="https://" @bind-Value="formulario.Url" />
                             <ValidationMessage For="@(() => formulario.Url)" />
-                        </div>
-                        <div class="col-12">
-                            <label for="banner" class="form-label">Banner del evento</label>
-                            <InputFile id="banner" class="form-control" accept="image/*" />
                         </div>
                     </div>
                 }
@@ -315,16 +308,18 @@ else
                             <p class="mb-1"><strong>Fecha:</strong> @formulario.Fecha.ToString("dd/MM/yyyy")</p>
                             <p class="mb-1"><strong>Horario:</strong> @formulario.HoraInicio.ToString("HH\\:mm") - @formulario.HoraFin.ToString("HH\\:mm")</p>
                             <p class="mb-1">
-                                <strong>Aforo esperado:</strong> @formulario.AforoEsperado personas
+                                <strong>Capacidad del evento:</strong> @formulario.Capacidad personas
                                 <span class="text-muted small">(capacidad del espacio: @CapacidadDelEspacio)</span>
                             </p>
                             <p class="mb-0">
                                 <strong>Ocupación:</strong>
                                 @if (HayConflicto)
                                 {
-                                    <span class="estado estado-pendiente"><span class="estado-punto"></span>
-                                        @(formulario.AccionConflicto == "ESPERA" ? "Solicitud en conflicto" : "Horario reajustado")
-                                    </span>
+                                    <span class="estado estado-pendiente"><span class="estado-punto"></span>Solicitud en conflicto</span>
+                                }
+                                else if (!revision.Verificado)
+                                {
+                                    <span class="estado estado-neutro"><span class="estado-punto"></span>Sin verificar</span>
                                 }
                                 else
                                 {
@@ -334,8 +329,11 @@ else
                         </div>
                         <div class="col-md-6">
                             <p class="mb-1"><strong>Título:</strong> @(string.IsNullOrWhiteSpace(formulario.Titulo) ? "—" : formulario.Titulo)</p>
-                            <p class="mb-1"><strong>Tipo:</strong> @DatosDemo.Etiqueta(formulario.TipoEvento) · @DatosDemo.Etiqueta(formulario.Modalidad)</p>
-                            <p class="mb-1"><strong>Facultad:</strong> @formulario.Facultad</p>
+                            <p class="mb-1"><strong>Tipo:</strong> @TextosSolicitud.Etiqueta(formulario.TipoEvento) · @TextosSolicitud.Etiqueta(formulario.Modalidad)</p>
+                            @if (!string.IsNullOrWhiteSpace(formulario.Url))
+                            {
+                                <p class="mb-1"><strong>URL:</strong> @formulario.Url</p>
+                            }
                             <p class="mb-0"><strong>Solicita:</strong> @Sesion.NombreCorto · prioridad @Sesion.NivelPrioridad</p>
                         </div>
                         @if (!string.IsNullOrWhiteSpace(formulario.Descripcion))
@@ -345,6 +343,25 @@ else
                                 <div class="border rounded p-3 texto-enriquecido">@((MarkupString)formulario.Descripcion)</div>
                             </div>
                         }
+                        @if (formulario.ListaRequisitos().Count > 0)
+                        {
+                            <div class="col-12">
+                                <div class="text-muted small mb-1">Requisitos</div>
+                                <ul class="mb-0">
+                                    @foreach (var r in formulario.ListaRequisitos())
+                                    {
+                                        <li>@r</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(error))
+                {
+                    <div class="alert alert-danger mt-3 mb-0 py-2 small" role="alert">
+                        <i class="bi bi-x-octagon me-1"></i>@error
                     </div>
                 }
 
@@ -371,15 +388,37 @@ else
                     }
                     else
                     {
-                        <button type="submit" class="btn btn-success px-4"><i class="bi bi-check-circle me-1"></i>@(EsEdicion ? "Guardar cambios" : "Confirmar y registrar")</button>
+                        <button type="submit" class="btn btn-success px-4" disabled="@enviando">
+                            @if (enviando)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1"></span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-check-circle me-1"></i>
+                            }
+                            @(EsEdicion ? "Guardar cambios" : "Confirmar y registrar")
+                        </button>
                     }
                 </div>
             </div>
         </div>
     </EditForm>
 
-    <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Solicitud registrada" Icono="bi-check-circle text-success"
-                       TextoCancelar="Cerrar" TextoConfirmar="Ver comprobante" OnConfirmar="IrComprobante">
-        Solicitud registrada correctamente@(formulario.AccionConflicto == "ESPERA" ? " como solicitud en conflicto" : ""). Recibirá una confirmación por correo.
+    <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="@(EsEdicion ? "Solicitud actualizada" : "Solicitud registrada")" Icono="bi-check-circle text-success"
+                       TextoCancelar="Cerrar" TextoConfirmar="@(EsEdicion ? "Ver seguimiento" : "Ver comprobante")"
+                       OnConfirmar="@(EsEdicion ? IrSeguimiento : IrComprobante)">
+        @if (resultado is not null)
+        {
+            <p class="mb-2">@resultado.Mensaje</p>
+            <p class="mb-0 small text-muted">
+                Código: <strong>@resultado.IdEvento</strong> · Primer paso:
+                <strong>@TextosSolicitud.Etiqueta(resultado.TipoAprobacion)</strong>
+                @if (resultado.EnConflicto)
+                {
+                    <span> · Registrada como <strong>solicitud en conflicto</strong>.</span>
+                }
+            </p>
+        }
     </ModalConfirmacion>
 }

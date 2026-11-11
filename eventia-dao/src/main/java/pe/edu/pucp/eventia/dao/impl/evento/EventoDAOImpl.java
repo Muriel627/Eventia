@@ -207,9 +207,13 @@ public class EventoDAOImpl implements EventoDAO {
         }
     }
 
+    /**
+     * Cambio de estado simple, sin reglas. Para cancelar con las reglas de negocio
+     * (dueño, 48 h, inscripciones, aprobaciones) usar SolicitudDAO.cancelar.
+     */
     @Override
     public boolean cancelar(String idEvento) {
-        String sql = "{call sp_cancelar_evento(?)}";
+        String sql = "{call sp_actualizar_estado_evento(?, 'CANCELADO')}";
         try (Connection conn = DBManager.getInstance().getConnection();
              CallableStatement cmd = conn.prepareCall(sql)) {
             cmd.setString(1, idEvento);
@@ -220,9 +224,13 @@ public class EventoDAOImpl implements EventoDAO {
         }
     }
 
+    /**
+     * Cambio de horario simple, sin reglas. Para reprogramar con las reglas de negocio
+     * (dueño, espacio, mantenimiento, reinicio de aprobaciones) usar SolicitudDAO.reprogramar.
+     */
     @Override
     public boolean reprogramar(String idEvento, LocalDate nuevaFecha, LocalTime nuevaHoraInicio, LocalTime nuevaHoraFin) {
-        String sql = "{call sp_reprogramar_evento(?, ?, ?, ?)}";
+        String sql = "{call sp_cambiar_horario_evento(?, ?, ?, ?)}";
         try (Connection conn = DBManager.getInstance().getConnection();
              CallableStatement cmd = conn.prepareCall(sql)) {
 

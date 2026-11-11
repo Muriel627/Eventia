@@ -2,25 +2,41 @@
 @inject NavigationManager Nav
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
+@inject ISolicitudService Solicitudes
+@inject IEventoGestionService Eventos
 
 @* =====================================================================
-   CANCELACIÓN ADMINISTRATIVA JUSTIFICADA (RF-09)
-   - Solo el Administrador cancela unilateralmente un evento aprobado.
-   - Regla de las 48 horas: con menos de 48 h de anticipación el sistema
-     impide la cancelación arbitraria.
-   - El motivo es obligatorio y se envía al organizador junto con el
-     enlace directo para reprogramar.
+   CANCELACIÓN JUSTIFICADA (RF-09) — Lab 11: PATCH /eventos/{id}/cancelar
+   - El Administrador del espacio cancela con porAdministrador = true: el
+     backend aplica la regla de las 48 horas (si falta menos → 400 y se
+     muestra su mensaje).
+   - El organizador dueño también puede cancelar (o retirar si está
+     pendiente) su propio evento.
+   - El backend cancela las inscripciones, retira las aprobaciones
+     pendientes y notifica al organizador (con el enlace para reprogramar),
+     a los inscritos y a los aprobadores.
    ===================================================================== *@
 
-@if (evento is null)
+@if (cargando)
+{
+    <PageTitle>Cancelar evento - Eventia</PageTitle>
+    <div class="text-center text-muted py-5"><div class="spinner-border mb-2" role="status"></div><div>Cargando el evento...</div></div>
+}
+else if (!string.IsNullOrWhiteSpace(errorCarga))
+{
+    <PageTitle>Cancelar evento - Eventia</PageTitle>
+    <div class="alert alert-danger" role="alert"><i class="bi bi-x-octagon me-1"></i>@errorCarga</div>
+    <a href="@Volver" class="btn btn-outline-secondary">Regresar</a>
+}
+else if (evento is null)
 {
     <NoEncontrado Titulo="No encontramos este evento"
                   Mensaje="@($"No existe un evento con el código {Id}.")"
-                  Volver="@Rutas.EventosListar" TextoVolver="Ir al catálogo" />
+                  Volver="@Volver" />
 }
-else if (!Sesion.Es("Administrador"))
+else if (!PuedeEntrar)
 {
-    <AccesoRestringido Roles="@(new[] { "Administrador" })" />
+    <AccesoRestringido Roles="@(new[] { "Administrador", "Organizador" })" />
 }
 else
 {
@@ -28,13 +44,13 @@ else
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="@Rutas.EventoVer(evento.IdEvento)">@evento.Nombre</a></li>
+            <li class="breadcrumb-item"><a href="@Rutas.SolicitudSeguimiento(evento.IdEvento)">@evento.Nombre</a></li>
             <li class="breadcrumb-item active">Cancelar</li>
         </ol>
     </nav>
 
-    <PageHeader Eyebrow="Administración" Title="Cancelar Evento"
-                Subtitle="La cancelación administrativa exige un motivo y queda registrada en la bitácora de auditoría." />
+    <PageHeader Eyebrow="@(PorAdministrador ? "Administración" : "Mis eventos")" Title="Cancelar Evento"
+                Subtitle="La cancelación exige un motivo, se notifica a los involucrados y queda registrada en la bitácora de auditoría." />
 
     <div class="row g-4">
         <div class="col-lg-5">
@@ -48,22 +64,30 @@ else
                         <li class="mb-1"><i class="bi bi-calendar-event me-2"></i>@evento.Fecha.ToString("dd/MM/yyyy")</li>
                         <li class="mb-1"><i class="bi bi-clock me-2"></i>@evento.Horario</li>
                         <li class="mb-1"><i class="bi bi-door-open me-2"></i>@evento.Espacio</li>
-                        <li><i class="bi bi-people me-2"></i>@evento.CantidadInscritos inscritos serán notificados</li>
+                        <li><i class="bi bi-people me-2"></i>@evento.Inscritos inscritos serán notificados</li>
                     </ul>
 
-                    @if (PuedeCancelar)
+                    @if (!EstadoCancelable)
                     {
-                        <div class="alert alert-warning small mb-0">
-                            <i class="bi bi-hourglass-split me-1"></i>
-                            Faltan <strong>@HorasRestantes h</strong> para el inicio: la cancelación está permitida.
+                        <div class="alert alert-secondary small mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Un evento @TextosSolicitud.Etiqueta(evento.Estado).ToLower() ya no se puede cancelar.
+                        </div>
+                    }
+                    else if (PorAdministrador && HorasRestantes < 48)
+                    {
+                        <div class="alert alert-danger small mb-0">
+                            <i class="bi bi-lock-fill me-1"></i>
+                            Faltan <strong>@HorasRestantes h</strong>. La regla de las 48 horas impide que el
+                            administrador cancele este evento desde el sistema; solo puedes
+                            <a href="@Rutas.EventoReprogramar(evento.IdEvento)">reprogramarlo</a>.
                         </div>
                     }
                     else
                     {
-                        <div class="alert alert-danger small mb-0">
-                            <i class="bi bi-lock-fill me-1"></i>
-                            Faltan <strong>@HorasRestantes h</strong>. La regla de las 48 horas impide
-                            cancelar este evento desde el sistema.
+                        <div class="alert alert-warning small mb-0">
+                            <i class="bi bi-hourglass-split me-1"></i>
+                            Faltan <strong>@HorasRestantes h</strong> para el inicio: la cancelación está permitida.
                         </div>
                     }
                 </div>
@@ -74,25 +98,19 @@ else
             <div class="card">
                 <div class="card-header">Motivo de la cancelación</div>
                 <div class="card-body">
-                    @if (!PuedeCancelar)
+                    @if (!EstadoCancelable)
                     {
-                        <p class="text-muted">
-                            Con menos de 48 horas de anticipación la cancelación debe tramitarse de forma
-                            presencial con la oficina responsable del espacio. Desde aquí solo puedes
-                            <a href="@Rutas.EventoReprogramar(evento.IdEvento)">reprogramar el evento</a>.
-                        </p>
-                        <a href="@Rutas.EventoVer(evento.IdEvento)" class="btn btn-outline-secondary">Regresar</a>
+                        <a href="@Volver" class="btn btn-outline-secondary">Regresar</a>
                     }
                     else
                     {
                         <div class="mb-3">
                             <label for="causa" class="form-label">Causa</label>
                             <select id="causa" class="form-select" @bind="causa">
-                                <option>Fuerza mayor</option>
-                                <option>Necesidad institucional del espacio</option>
-                                <option>Mantenimiento imprevisto del espacio</option>
-                                <option>Incumplimiento del organizador</option>
-                                <option>Solicitud del propio organizador</option>
+                                @foreach (var c in Causas)
+                                {
+                                    <option>@c</option>
+                                }
                             </select>
                         </div>
 
@@ -105,28 +123,26 @@ else
                                       @bind="motivo"></textarea>
                             @if (mostrarError)
                             {
-                                <p class="login-error mt-1 mb-0">*El motivo de la cancelación es obligatorio*</p>
+                                <p class="login-error mt-1 mb-0">*El detalle del motivo es obligatorio*</p>
                             }
                         </div>
 
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="checkbox" id="enlace" @bind="ofrecerReprogramacion" />
-                            <label class="form-check-label" for="enlace">
-                                Enviar al organizador el enlace directo para reprogramar
-                            </label>
-                        </div>
-                        <div class="form-check mb-3">
-                            <input class="form-check-input" type="checkbox" id="notificar" @bind="notificarInscritos" />
-                            <label class="form-check-label" for="notificar">
-                                Notificar a los @evento.CantidadInscritos inscritos
-                            </label>
-                        </div>
+                        <p class="small text-muted">
+                            <i class="bi bi-bell me-1"></i>Se notificará al organizador
+                            @(PorAdministrador ? "(con el enlace directo para reprogramar)" : "") y a los @evento.Inscritos inscritos;
+                            sus inscripciones quedarán canceladas.
+                        </p>
+
+                        @if (!string.IsNullOrWhiteSpace(error))
+                        {
+                            <div class="alert alert-danger small py-2" role="alert"><i class="bi bi-x-octagon me-1"></i>@error</div>
+                        }
 
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-danger" @onclick="Confirmar">
-                                <i class="bi bi-x-octagon me-1"></i>Cancelar el evento
+                            <button type="button" class="btn btn-danger" @onclick="Confirmar" disabled="@enviando">
+                                <i class="bi bi-x-octagon me-1"></i>@(evento.Estado == "PENDIENTE" ? "Retirar la solicitud" : "Cancelar el evento")
                             </button>
-                            <a href="@Rutas.EventoVer(evento.IdEvento)" class="btn btn-outline-secondary">Volver sin cancelar</a>
+                            <a href="@Volver" class="btn btn-outline-secondary">Volver sin cancelar</a>
                         </div>
                     }
                 </div>
@@ -143,11 +159,11 @@ else
     </ModalConfirmacion>
 
     <ModalConfirmacion @bind-Visible="mostrarResultado" Titulo="Evento cancelado" Icono="bi-check-circle text-success"
-                       TextoCancelar="Cerrar" TextoConfirmar="Ver el evento" OnConfirmar="IrAlEvento">
-        El evento quedó en estado <strong>Cancelado</strong>.
-        @if (ofrecerReprogramacion)
+                       TextoCancelar="Cerrar" TextoConfirmar="Ver seguimiento" OnConfirmar="IrAlSeguimiento">
+        El evento quedó en estado <strong>Cancelado</strong> y se enviaron las notificaciones.
+        @if (PorAdministrador)
         {
-            <span>Se envió al organizador el enlace para reprogramarlo.</span>
+            <span>El organizador recibió el enlace para reprogramarlo.</span>
         }
     </ModalConfirmacion>
 }
@@ -155,79 +171,83 @@ else
 @code {
     [Parameter] public string Id { get; set; } = "";
 
-    private EventoVM? evento;
-    private string causa = "Fuerza mayor";
+    private static readonly string[] Causas =
+    {
+        "Fuerza mayor", "Necesidad institucional del espacio", "Mantenimiento imprevisto del espacio",
+        "Incumplimiento del organizador", "Solicitud del propio organizador"
+    };
+
+    private SeguimientoVM? evento;
+    private bool cargando = true;
+    private string errorCarga = "";
+    private string causa = Causas[0];
     private string motivo = "";
-    private bool ofrecerReprogramacion = true;
-    private bool notificarInscritos = true;
+    private string error = "";
+    private bool enviando;
     private bool mostrarError;
     private bool mostrarModal;
     private bool mostrarResultado;
 
-    private int HorasRestantes => evento is null ? 0 : (int)Math.Max(0, Math.Round(DatosDemo.HorasParaInicio(evento)));
-    private bool PuedeCancelar => evento is not null && DatosDemo.PuedeCancelarAdministrador(evento);
+    private bool PorAdministrador => Sesion.Es("Administrador");
+    private bool PuedeEntrar => evento is not null && (PorAdministrador || (Sesion.Es("Organizador") && evento.EsDe(Sesion.Identificador)));
+    private bool EstadoCancelable => evento?.Estado is "PENDIENTE" or "APROBADO" or "REPROGRAMADO";
+    private int HorasRestantes => evento is null ? 0 : (int)Math.Max(0, Math.Floor((evento.Inicio - DateTime.Now).TotalHours));
+    private string Volver => PorAdministrador ? Rutas.AprobacionesAdministrador : Rutas.SolicitudesListar;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        evento = DatosDemo.BuscarEvento(Id);
+        cargando = true;
+        errorCarga = error = "";
         motivo = "";
         mostrarError = false;
+        try
+        {
+            evento = await Solicitudes.Seguimiento(Id);
+        }
+        catch (ServicioException ex)
+        {
+            errorCarga = ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
     }
 
     private void Confirmar()
     {
+        error = "";
         mostrarError = string.IsNullOrWhiteSpace(motivo);
         if (!mostrarError) mostrarModal = true;
     }
 
-    private void Ejecutar()
+    private async Task Ejecutar()
     {
-        if (evento is null) return;
-
+        if (evento is null || enviando) return;
+        enviando = true;
+        error = "";
         var estadoAnterior = evento.Estado;
-        evento.Estado = "CANCELADO";
-
         var textoMotivo = $"{causa}. {motivo.Trim()}";
-
-        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "EVENTO_CANCELADO", evento.IdEvento,
-                           estadoAnterior, "CANCELADO", textoMotivo);
-
-        // Notificación al organizador, con el enlace de reprogramación (RF-09).
-        DatosDemo.Notificaciones.Insert(0, new NotificacionVM
+        try
         {
-            IdNotificacion = DatosDemo.Notificaciones.Count + 1,
-            Asunto = "Tu evento fue cancelado",
-            Mensaje = $"{evento.Nombre} fue cancelado por la administración. Motivo: {textoMotivo}"
-                      + (ofrecerReprogramacion ? " Puedes reprogramarlo desde el enlace adjunto." : ""),
-            FechaEnvio = DateTime.Now,
-            Estado = "ENVIADA",
-            Icono = "bi-x-octagon",
-            IdEvento = evento.IdEvento,
-            Enlace = ofrecerReprogramacion ? Rutas.EventoReprogramar(evento.IdEvento) : Rutas.EventoVer(evento.IdEvento),
-            Destino = "Organizador"
-        });
-
-        if (notificarInscritos && evento.CantidadInscritos > 0)
-        {
-            DatosDemo.Notificaciones.Insert(0, new NotificacionVM
-            {
-                IdNotificacion = DatosDemo.Notificaciones.Count + 1,
-                Asunto = "Evento cancelado",
-                Mensaje = $"{evento.Nombre} del {evento.Fecha:dd/MM/yyyy} fue cancelado. Motivo: {textoMotivo}",
-                FechaEnvio = DateTime.Now,
-                Estado = "ENVIADA",
-                Icono = "bi-x-octagon",
-                IdEvento = evento.IdEvento,
-                Enlace = Rutas.EventoVer(evento.IdEvento),
-                Destino = "Asistente"
-            });
+            evento = await Eventos.Cancelar(evento.IdEvento, Sesion.Identificador, PorAdministrador, textoMotivo);
+            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "EVENTO_CANCELADO", evento.IdEvento,
+                               estadoAnterior, evento.Estado, textoMotivo);
+            mostrarResultado = true;
         }
-
-        mostrarResultado = true;
+        catch (ServicioException ex)
+        {
+            // Por ejemplo: "No se puede cancelar con menos de 48 horas de anticipación..."
+            error = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+        }
     }
 
-    private void IrAlEvento()
+    private void IrAlSeguimiento()
     {
-        if (evento is not null) Nav.NavigateTo(Rutas.EventoVer(evento.IdEvento));
+        if (evento is not null) Nav.NavigateTo(Rutas.SolicitudSeguimiento(evento.IdEvento));
     }
 }
