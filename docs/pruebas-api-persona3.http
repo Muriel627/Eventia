@@ -1,0 +1,296 @@
+### =========================================================================
+### EVENTIA - PRUEBAS DE API REST (LABORATORIO 11 - PERSONA 3)
+### Solicitud de reserva, cancelación, reprogramación y ponentes (RF-05, RF-09)
+### Base URL: http://localhost:8080/eventia-rest/api/v1
+### Usuarios de prueba:
+###   Administrador espacios  Rosa Quispe       codigo 19980077 (oficina 1: espacios 1,3,4,5,6,7)
+###   Administrador espacios  Jorge Paredes     codigo 20050123 (oficina 2: espacio 2)
+###   Organizacion estudiantil Circulo de IA    correo circulo.ia@pucp.edu.pe (nivel 4 -> AUTORIDAD)
+###   Alta autoridad          Rosa Quispe       codigo 19980077 (nivel 1 -> ADMINISTRADOR_ESPACIO)
+### Regla de aprobación: nivel 1-3 va directo al administrador del espacio,
+### nivel 4 pasa primero por la autoridad, nivel 5 no puede reservar.
+### Reemplaza EV-XXX por el código que devuelve el POST (campo idEvento).
+### =========================================================================
+
+@baseUrl = http://localhost:8080/eventia-rest/api/v1
+@organizacion = circulo.ia@pucp.edu.pe
+@altaAutoridad = 19980077
+@admin1 = 19980077
+@admin2 = 20050123
+@evento = EV-XXX
+
+### -------------------------------------------------------------------------
+### 1. SOLICITUDES (RF-05)
+### -------------------------------------------------------------------------
+
+### 1.1 Espacios reservables para una fecha (incluye mantenimiento e inventario)
+GET {{baseUrl}}/solicitudes/espacios?fecha=2026-12-20
+Accept: application/json
+
+### 1.2 Registrar solicitud (nivel 4 -> 201, tipoAprobacion = AUTORIDAD)
+POST {{baseUrl}}/solicitudes
+Content-Type: application/json
+
+{
+  "organizador": "{{organizacion}}",
+  "idEspacio": 4,
+  "fecha": "2026-12-20",
+  "horaInicio": "15:00",
+  "horaFin": "17:00",
+  "capacidad": 40,
+  "nombre": "Taller de prueba Persona 3",
+  "descripcion": "<p>Taller práctico para validar el flujo de reserva.</p>",
+  "tipoEvento": "TALLER",
+  "modalidad": "PRESENCIAL",
+  "urlTransmision": null,
+  "requisitos": ["Traer laptop", "Inscripción previa"]
+}
+
+### 1.3 Registrar solicitud (nivel 1 -> 201, tipoAprobacion = ADMINISTRADOR_ESPACIO)
+POST {{baseUrl}}/solicitudes
+Content-Type: application/json
+
+{
+  "organizador": "{{altaAutoridad}}",
+  "idEspacio": 1,
+  "fecha": "2026-12-21",
+  "horaInicio": "10:00",
+  "horaFin": "12:00",
+  "capacidad": 100,
+  "nombre": "Conferencia institucional",
+  "descripcion": "<p>Presentación de resultados del semestre.</p>",
+  "tipoEvento": "CHARLA",
+  "modalidad": "HIBRIDO",
+  "urlTransmision": "https://zoom.us/j/123456",
+  "requisitos": []
+}
+
+### 1.4 ERROR 400: capacidad mayor que la del espacio (Aula H-203 admite 45) - contrato C2
+POST {{baseUrl}}/solicitudes
+Content-Type: application/json
+
+{
+  "organizador": "{{organizacion}}",
+  "idEspacio": 4,
+  "fecha": "2026-12-20",
+  "horaInicio": "15:00",
+  "horaFin": "17:00",
+  "capacidad": 80,
+  "nombre": "Excede capacidad",
+  "descripcion": "<p>Debe fallar.</p>",
+  "tipoEvento": "TALLER",
+  "modalidad": "PRESENCIAL",
+  "requisitos": []
+}
+
+### 1.5 ERROR 400: virtual sin URL de transmisión
+POST {{baseUrl}}/solicitudes
+Content-Type: application/json
+
+{
+  "organizador": "{{organizacion}}",
+  "idEspacio": 4,
+  "fecha": "2026-12-20",
+  "horaInicio": "15:00",
+  "horaFin": "17:00",
+  "capacidad": 20,
+  "nombre": "Virtual sin URL",
+  "descripcion": "<p>Debe fallar.</p>",
+  "tipoEvento": "CHARLA",
+  "modalidad": "VIRTUAL",
+  "requisitos": []
+}
+
+### 1.6 ERROR 400: formato de fecha inválido
+POST {{baseUrl}}/solicitudes
+Content-Type: application/json
+
+{
+  "organizador": "{{organizacion}}",
+  "idEspacio": 4,
+  "fecha": "20/12/2026",
+  "horaInicio": "15:00",
+  "horaFin": "17:00",
+  "capacidad": 20,
+  "nombre": "Fecha mala",
+  "descripcion": "<p>Debe fallar.</p>",
+  "tipoEvento": "TALLER",
+  "modalidad": "PRESENCIAL"
+}
+
+### 1.7 Editar solicitud PENDIENTE (200). Falla si ya no está pendiente o no eres el dueño.
+PUT {{baseUrl}}/solicitudes/{{evento}}
+Content-Type: application/json
+
+{
+  "organizador": "{{organizacion}}",
+  "idEspacio": 4,
+  "fecha": "2026-12-20",
+  "horaInicio": "16:00",
+  "horaFin": "18:00",
+  "capacidad": 30,
+  "nombre": "Taller de prueba Persona 3 (editado)",
+  "descripcion": "<p>Descripción actualizada.</p>",
+  "tipoEvento": "TALLER",
+  "modalidad": "PRESENCIAL",
+  "requisitos": ["Traer laptop"]
+}
+
+### 1.8 ERROR 400: editar una solicitud ajena
+PUT {{baseUrl}}/solicitudes/{{evento}}
+Content-Type: application/json
+
+{
+  "organizador": "{{admin2}}",
+  "idEspacio": 4,
+  "fecha": "2026-12-20",
+  "horaInicio": "16:00",
+  "horaFin": "18:00",
+  "capacidad": 30,
+  "nombre": "Intento ajeno",
+  "descripcion": "<p>Debe fallar.</p>",
+  "tipoEvento": "TALLER",
+  "modalidad": "PRESENCIAL"
+}
+
+### 1.9 Mis eventos del organizador
+GET {{baseUrl}}/solicitudes/mias?organizador={{organizacion}}
+Accept: application/json
+
+### 1.10 ERROR 400: falta el parámetro organizador
+GET {{baseUrl}}/solicitudes/mias
+Accept: application/json
+
+### 1.11 Seguimiento (evento + pasos de aprobación + resumen de actas)
+GET {{baseUrl}}/solicitudes/{{evento}}/seguimiento
+Accept: application/json
+
+### 1.12 ERROR 404: evento inexistente
+GET {{baseUrl}}/solicitudes/EV-999/seguimiento
+Accept: application/json
+
+### -------------------------------------------------------------------------
+### 2. PONENTES (RF-05)
+### -------------------------------------------------------------------------
+
+### 2.1 Listar ponentes del evento
+GET {{baseUrl}}/eventos/{{evento}}/ponentes
+Accept: application/json
+
+### 2.2 Registrar ponente con foto en Base64 (201). Máx. 2 MB, tipo image/*.
+POST {{baseUrl}}/eventos/{{evento}}/ponentes
+Content-Type: application/json
+
+{
+  "nombre": "Dra. Ana Torres",
+  "afiliacion": "PUCP - Ingeniería Informática",
+  "biografia": "Investigadora en inteligencia artificial.",
+  "fotoBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "fotoTipo": "image/png"
+}
+
+### 2.3 Editar ponente (sin fotoBase64 conserva la foto actual)
+PUT {{baseUrl}}/eventos/{{evento}}/ponentes/1
+Content-Type: application/json
+
+{
+  "nombre": "Dra. Ana Torres",
+  "afiliacion": "PUCP - Departamento de Ingeniería",
+  "biografia": "Investigadora en IA y ciencia de datos."
+}
+
+### 2.4 Quitar la foto del ponente
+PUT {{baseUrl}}/eventos/{{evento}}/ponentes/1
+Content-Type: application/json
+
+{
+  "nombre": "Dra. Ana Torres",
+  "quitarFoto": true
+}
+
+### 2.5 ERROR 404: ponente de otro evento
+GET {{baseUrl}}/eventos/EV-501/ponentes/1
+Accept: application/json
+
+### 2.6 Eliminar ponente (204)
+DELETE {{baseUrl}}/eventos/{{evento}}/ponentes/1
+
+### -------------------------------------------------------------------------
+### 3. CANCELACIÓN (RF-09)
+### -------------------------------------------------------------------------
+
+### 3.1 ERROR 400: motivo muy corto
+PATCH {{baseUrl}}/eventos/{{evento}}/cancelar
+Content-Type: application/json
+
+{ "usuario": "{{organizacion}}", "porAdministrador": false, "motivo": "ab" }
+
+### 3.2 Organizador retira su solicitud PENDIENTE (o cancela su evento APROBADO)
+PATCH {{baseUrl}}/eventos/{{evento}}/cancelar
+Content-Type: application/json
+
+{ "usuario": "{{organizacion}}", "porAdministrador": false, "motivo": "Cambio de fecha del taller" }
+
+### 3.3 ERROR 400: cancelar un evento ya cancelado
+PATCH {{baseUrl}}/eventos/{{evento}}/cancelar
+Content-Type: application/json
+
+{ "usuario": "{{organizacion}}", "porAdministrador": false, "motivo": "Otra vez" }
+
+### 3.4 ERROR 400: administrador con menos de 48 h (EV-590 empieza el 12/11/2026 18:00, espacio 2)
+PATCH {{baseUrl}}/eventos/EV-590/cancelar
+Content-Type: application/json
+
+{ "usuario": "{{admin2}}", "porAdministrador": true, "motivo": "Necesitamos el espacio" }
+
+### 3.5 ERROR 400: administrador que no es dueño del espacio
+PATCH {{baseUrl}}/eventos/EV-590/cancelar
+Content-Type: application/json
+
+{ "usuario": "{{admin1}}", "porAdministrador": true, "motivo": "Necesitamos el espacio" }
+
+### 3.6 Administrador del espacio con más de 48 h (200): cancela inscripciones y retira aprobaciones
+PATCH {{baseUrl}}/eventos/{{evento}}/cancelar
+Content-Type: application/json
+
+{ "usuario": "{{admin1}}", "porAdministrador": true, "motivo": "Mantenimiento imprevisto de la sala" }
+
+### -------------------------------------------------------------------------
+### 4. REPROGRAMACIÓN (RF-09)
+### -------------------------------------------------------------------------
+
+### 4.1 Reprogramar (APROBADO, REPROGRAMADO o CANCELADO) -> vuelve a PENDIENTE
+PATCH {{baseUrl}}/eventos/{{evento}}/reprogramar
+Content-Type: application/json
+
+{
+  "usuario": "{{organizacion}}",
+  "porAdministrador": false,
+  "idEspacio": 4,
+  "fecha": "2026-12-22",
+  "horaInicio": "15:00",
+  "horaFin": "17:00",
+  "motivo": "Motivos propios del organizador"
+}
+
+### 4.2 ERROR 400: reprogramar un evento PENDIENTE (se edita con PUT /solicitudes)
+PATCH {{baseUrl}}/eventos/{{evento}}/reprogramar
+Content-Type: application/json
+
+{
+  "usuario": "{{organizacion}}",
+  "porAdministrador": false,
+  "idEspacio": 4,
+  "fecha": "2026-12-23",
+  "horaInicio": "15:00",
+  "horaFin": "17:00",
+  "motivo": "No debería pasar"
+}
+
+### -------------------------------------------------------------------------
+### 5. AVISOS GENERADOS (tabla de I5, contrato C5)
+### -------------------------------------------------------------------------
+
+### 5.1 Notificaciones del organizador (solicitud registrada, retirada, cancelada, reprogramada)
+GET {{baseUrl}}/notificaciones?usuario={{organizacion}}
+Accept: application/json

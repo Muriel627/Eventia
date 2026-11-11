@@ -1,6 +1,17 @@
 @page "/solicitudes/seguimiento/{Id}"
 
-@if (noExiste)
+@if (cargando)
+{
+    <PageTitle>Seguimiento - Eventia</PageTitle>
+    <div class="text-center text-muted py-5"><div class="spinner-border mb-2" role="status"></div><div>Cargando el seguimiento...</div></div>
+}
+else if (!string.IsNullOrWhiteSpace(error))
+{
+    <PageTitle>Seguimiento - Eventia</PageTitle>
+    <div class="alert alert-danger" role="alert"><i class="bi bi-x-octagon me-1"></i>@error</div>
+    <a href="@Volver" class="btn btn-outline-secondary">Regresar</a>
+}
+else if (noExiste)
 {
     <NoEncontrado Titulo="No encontramos esta solicitud" Mensaje="El código no existe o el evento no pertenece a tu organización." Volver="@Volver" />
 }
@@ -47,6 +58,33 @@ else
         </div>
 
         <div class="col-lg-5">
+            <div class="card mb-4">
+                <div class="card-header">Datos del evento</div>
+                <div class="card-body small">
+                    <p class="mb-1"><strong>Código:</strong> @evento.IdEvento</p>
+                    <p class="mb-1"><strong>Tipo:</strong> @TextosSolicitud.Etiqueta(evento.TipoEvento) · @TextosSolicitud.Etiqueta(evento.Modalidad)</p>
+                    <p class="mb-1"><strong>Capacidad:</strong> @evento.Capacidad personas (espacio: @evento.CapacidadMaximaEspacio)</p>
+                    <p class="mb-1"><strong>Inscritos:</strong> @evento.Inscritos</p>
+                    @if (!string.IsNullOrEmpty(evento.UrlTransmision))
+                    {
+                        <p class="mb-1"><strong>Transmisión:</strong> <a href="@evento.UrlTransmision" target="_blank" rel="noopener">@evento.UrlTransmision</a></p>
+                    }
+                    @if (evento.Requisitos.Count > 0)
+                    {
+                        <p class="mb-1"><strong>Requisitos:</strong></p>
+                        <ul class="mb-0">
+                            @foreach (var r in evento.Requisitos)
+                            {
+                                <li>@r</li>
+                            }
+                        </ul>
+                    }
+                    @if (!string.IsNullOrEmpty(evento.MotivoCancelacion))
+                    {
+                        <div class="alert alert-danger small mt-2 mb-0 py-2"><strong>Motivo de cancelación:</strong> @evento.MotivoCancelacion</div>
+                    }
+                </div>
+            </div>
             <div class="card">
                 <div class="card-header">Opciones</div>
                 <div class="card-body d-grid gap-2">
@@ -64,17 +102,21 @@ else
                         <a href="@Rutas.EventoReprogramar(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-calendar2-week me-2"></i>Reprogramar</a>
                     }
                     <a href="@Rutas.SolicitudComprobante(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-envelope me-2"></i>Ver correo de confirmación</a>
-                    @{
-                        var rec = DatosDemo.BuscarActaRecepcionPorEvento(evento.IdEvento);
-                        var sal = DatosDemo.BuscarActaSalidaPorEvento(evento.IdEvento);
-                    }
-                    @if (rec is not null)
+                    @if (evento.Estado is not ("RECHAZADO" or "CANCELADO" or "TERMINADO"))
                     {
-                        <a href="@Rutas.ActaVer(rec.IdActa)" class="btn btn-outline-primary text-start"><i class="bi bi-box-arrow-in-right me-2"></i>Ver Acta de Entrada (@rec.IdActa)</a>
+                        <a href="@Rutas.PonentesListar(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-person-video3 me-2"></i>Ponentes</a>
                     }
-                    @if (sal is not null)
+                    @if (evento.Estado == "CANCELADO")
                     {
-                        <a href="@Rutas.ActaVer(sal.IdActa)" class="btn btn-outline-success text-start"><i class="bi bi-box-arrow-right me-2"></i>Ver Acta de Salida (@sal.IdActa)</a>
+                        <a href="@Rutas.EventoReprogramar(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-calendar2-week me-2"></i>Reprogramar</a>
+                    }
+                    @if (!string.IsNullOrEmpty(evento.IdActaRecepcion))
+                    {
+                        <a href="@Rutas.ActaVer(evento.IdActaRecepcion)" class="btn btn-outline-primary text-start"><i class="bi bi-box-arrow-in-right me-2"></i>Ver Acta de Entrada (@evento.IdActaRecepcion)</a>
+                    }
+                    @if (!string.IsNullOrEmpty(evento.IdActaSalida))
+                    {
+                        <a href="@Rutas.ActaVer(evento.IdActaSalida)" class="btn btn-outline-success text-start"><i class="bi bi-box-arrow-right me-2"></i>Ver Acta de Salida (@evento.IdActaSalida)</a>
                     }
                     <a href="@Volver" class="btn btn-outline-secondary text-start"><i class="bi bi-arrow-left me-2"></i>Regresar</a>
                 </div>

@@ -1,3 +1,5 @@
+using EventiaWeb.Services.Rest;
+
 namespace EventiaWeb.Services.Registro;
 
 // I3 - Solicitud de reserva, cancelación y reprogramación (RF-05, RF-09)
@@ -6,8 +8,8 @@ public static class ServiciosSolicitudes
 {
     public static IServiceCollection AddServiciosSolicitudes(this IServiceCollection servicios)
     {
-        // Registra aquí tus servicios de I3 cuando estén listos
+        servicios.AddScoped<ISolicitudService, SolicitudService>();
+        servicios.AddScoped<IEventoGestionService, EventoGestionService>();
         return servicios;
     }
 }
-

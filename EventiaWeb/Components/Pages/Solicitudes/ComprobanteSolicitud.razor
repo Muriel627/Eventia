@@ -1,7 +1,19 @@
 @page "/solicitudes/comprobante/{Id}"
 @inject SesionUsuario Sesion
+@inject ISolicitudService Solicitudes
 
-@if (noExiste)
+@if (cargando)
+{
+    <PageTitle>Correo de confirmación - Eventia</PageTitle>
+    <div class="text-center text-muted py-5"><div class="spinner-border mb-2" role="status"></div><div>Cargando el comprobante...</div></div>
+}
+else if (!string.IsNullOrWhiteSpace(error))
+{
+    <PageTitle>Correo de confirmación - Eventia</PageTitle>
+    <div class="alert alert-danger" role="alert"><i class="bi bi-x-octagon me-1"></i>@error</div>
+    <a href="@Volver" class="btn btn-outline-secondary">Regresar</a>
+}
+else if (noExiste)
 {
     <NoEncontrado Titulo="No encontramos este evento" Mensaje="El código no existe o el evento no pertenece a tu organización." Volver="@Volver" />
 }
@@ -22,22 +34,30 @@ else
             <span class="avatar-iniciales"><i class="bi bi-calendar2-event"></i></span>
             <div class="flex-grow-1">
                 <div class="fw-semibold">✅ Confirmación de su solicitud en Eventia</div>
-                <div class="small text-muted">notificaciones.eventia@pucp.edu.pe · para @Sesion.Correo</div>
+                <div class="small text-muted">notificaciones.eventia@pucp.edu.pe · para @(string.IsNullOrEmpty(evento.CorreoOrganizador) ? Sesion.Correo : evento.CorreoOrganizador)</div>
             </div>
-            <span class="small text-muted">@($"SOL-2026-{evento.IdEvento[3..]}")</span>
+            <span class="small text-muted">@CodigoComprobante</span>
         </div>
         <div class="correo-cuerpo">
             <h2>¡Solicitud registrada!</h2>
-            <p>@(Sesion.EsOrganizacion ? "Estimados miembros de" : "Estimado/a") <strong>@Sesion.Nombre</strong>,</p>
+            <p>@(Sesion.EsOrganizacion ? "Estimados miembros de" : "Estimado/a") <strong>@evento.Organizador</strong>,</p>
             <p>Le confirmamos que su solicitud de reserva ha sido registrada con éxito con los siguientes detalles:</p>
             <ul>
                 <li><strong>Evento:</strong> @evento.Nombre</li>
                 <li><strong>Organización:</strong> @evento.Organizador</li>
-                <li><strong>Tipo:</strong> @DatosDemo.Etiqueta(evento.TipoEvento) · @DatosDemo.Etiqueta(evento.TipoModalidad)</li>
+                <li><strong>Código del evento:</strong> @evento.IdEvento</li>
+                <li><strong>Tipo:</strong> @TextosSolicitud.Etiqueta(evento.TipoEvento) · @TextosSolicitud.Etiqueta(evento.Modalidad)</li>
                 <li><strong>Espacio:</strong> @evento.Espacio (@evento.Ubicacion)</li>
                 <li><strong>Fecha y hora:</strong> @evento.Fecha.ToString("dd/MM/yyyy") · @evento.Horario</li>
                 <li><strong>Capacidad:</strong> @evento.Capacidad asistentes</li>
-                <li><strong>Estado actual:</strong> @DatosDemo.Etiqueta(evento.Estado)</li>
+                @if (evento.FechaSolicitud is DateTime enviada)
+                {
+                    <li><strong>Fecha de registro:</strong> @enviada.ToString("dd/MM/yyyy HH:mm")</li>
+                }
+                <li><strong>Estado actual:</strong> @TextosSolicitud.Etiqueta(evento.Estado)</li>
+                <li><strong>Aprobación:</strong> @(evento.Pasos.Any(p => p.TipoAprobacion == "AUTORIDAD")
+                        ? "visto bueno de la autoridad y luego el administrador del espacio"
+                        : "directamente con el administrador del espacio")</li>
             </ul>
             <p>Le avisaremos por este medio cada vez que su solicitud cambie de estado.</p>
             <p class="mb-0">Gracias por usar Eventia.</p>
@@ -49,14 +69,33 @@ else
 
 @code {
     [Parameter] public string Id { get; set; } = "";
-    private EventoVM evento = default!;
+    private SeguimientoVM evento = new();
+    private bool cargando = true;
     private bool noExiste;
+    private string error = "";
 
     private string Volver => Sesion.Es("Administrador") ? Rutas.Panel : Rutas.SolicitudesListar;
+    private string CodigoComprobante =>
+        $"SOL-{(evento.FechaSolicitud ?? DateTime.Today).Year}-{(evento.IdEvento.Length > 3 ? evento.IdEvento[3..] : evento.IdEvento)}";
 
-    protected override void OnParametersSet()
+    // Lab 11: los datos salen de GET /solicitudes/{id}/seguimiento.
+    protected override async Task OnParametersSetAsync()
     {
-        evento = DatosDemo.BuscarEvento(Id)!;
-        noExiste = evento is null || (Sesion.Es("Organizador") && evento.Organizador != Sesion.Organizacion);
+        cargando = true;
+        error = "";
+        try
+        {
+            var ev = await Solicitudes.Seguimiento(Id);
+            noExiste = ev is null || (Sesion.Es("Organizador") && !ev.EsDe(Sesion.Identificador));
+            if (ev is not null) evento = ev;
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            cargando = false;
+        }
     }
 }
