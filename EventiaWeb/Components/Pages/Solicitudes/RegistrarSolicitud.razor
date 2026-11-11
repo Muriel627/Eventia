@@ -258,7 +258,7 @@ else
                     <div class="row g-3">
                         <div class="col-12">
                             <label for="titulo" class="form-label">Título</label>
-                            <InputText id="titulo" class="form-control" placeholder="Ej. Hackatón Smart Campus" @bind-Value="formulario.Titulo" />
+                            <InputText id="titulo" class="form-control" placeholder="Ej. Hackatón Smart Campus" @bind-Value="formulario.Titulo" @oninput="() => avisoPaso = string.Empty" />
                             <ValidationMessage For="@(() => formulario.Titulo)" />
                         </div>
                         <div class="col-md-6">
@@ -410,9 +410,13 @@ else
                        OnConfirmar="@(EsEdicion ? IrSeguimiento : IrComprobante)">
         @if (resultado is not null)
         {
-            <p class="mb-2">@resultado.Mensaje</p>
+            <p class="mb-2">
+                @(resultado.TipoAprobacion == "AUTORIDAD"
+                    ? "Tu solicitud necesita dos aprobaciones: primero la Autoridad de tu unidad y luego el Administrador del espacio."
+                    : "Tu solicitud solo necesita la aprobación del Administrador del espacio.")
+            </p>
             <p class="mb-0 small text-muted">
-                Código: <strong>@resultado.IdEvento</strong> · Primer paso:
+                Código: <strong>@resultado.IdEvento</strong> · Siguiente aprobación:
                 <strong>@TextosSolicitud.Etiqueta(resultado.TipoAprobacion)</strong>
                 @if (resultado.EnConflicto)
                 {
