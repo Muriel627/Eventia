@@ -87,6 +87,7 @@
     private string urlEnlace = "";
     private int caracteres;
     private string ultimoValorCargado = "";
+    private bool usuarioEscribio;
 
     protected override async Task OnAfterRenderAsync(bool primeraVez)
     {
@@ -97,7 +98,7 @@
 
         // Solo se vuelca el valor en el div cuando cambia desde fuera
         // (por ejemplo al abrir una solicitud existente para editarla).
-        if (Valor != ultimoValorCargado)
+        if (!usuarioEscribio && Valor != ultimoValorCargado)
         {
             ultimoValorCargado = Valor;
             await JS.InvokeVoidAsync("eventiaEditor.establecerHtml", IdEditor, Valor ?? "");
@@ -141,6 +142,7 @@
 
     private async Task Guardar(string html)
     {
+        usuarioEscribio = true;
         ultimoValorCargado = html;
         caracteres = await JS.InvokeAsync<int>("eventiaEditor.contarTexto", IdEditor);
         await ValorChanged.InvokeAsync(html);

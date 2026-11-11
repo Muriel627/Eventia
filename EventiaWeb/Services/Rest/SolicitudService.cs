@@ -50,14 +50,13 @@ public class SolicitudService : ISolicitudService
             var lista = await HttpUtils.DoGet<List<ConflictoHorarioDTO>>(url);
             return new RevisionConflictosVM { Verificado = true, Conflictos = lista.Select(ToViewModel).ToList() };
         }
-        catch (ServicioException ex) when (ex.CodigoHttp is 404 or 405 or 501)
+        catch (ServicioException)
         {
             // El endpoint de I2 todavía no está desplegado: no se inventan conflictos.
             return new RevisionConflictosVM
             {
                 Verificado = false,
-                Aviso = "No se pudo verificar la ocupación del espacio (servicio de disponibilidad no disponible). " +
-                        "Si hay un cruce, el administrador lo verá al evaluar tu solicitud."
+                Aviso = "No se pudo verificar la ocupación del espacio en este momento. Si hay un cruce, el administrador lo verá al evaluar tu solicitud."
             };
         }
     }
@@ -198,5 +197,5 @@ public class SolicitudService : ISolicitudService
     }
 
     internal static DateTime? FechaHora(string? texto) =>
-        DateTime.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : null;
+        DateTime.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f.AddHours(-5) : null; // RDS guarda en UTC; Lima = UTC-5
 }
