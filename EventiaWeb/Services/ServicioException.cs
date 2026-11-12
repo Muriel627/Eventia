@@ -15,4 +15,6 @@ public class ServicioException : Exception
 
     public bool EsNoEncontrado => CodigoHttp == 404;
     public bool EsNoAutorizado => CodigoHttp == 401;
+    public bool EsProhibido => CodigoHttp == 403;
+    public bool EsErrorDelServidor => CodigoHttp >= 500;
 }

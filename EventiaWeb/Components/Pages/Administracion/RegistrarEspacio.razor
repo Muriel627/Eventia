@@ -1,16 +1,24 @@
 @page "/espacios/registrar"
 @page "/espacios/editar/{Id:int}"
+@using EventiaWeb.Services.Rest
+@inject IEspacioService EspacioService
+@inject IArticuloService ArticuloService
+@inject IOficinaService OficinaService
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
-@if (noExiste)
+@if (cargando)
+{
+    <div class="alert alert-info" role="status">Cargando...</div>
+}
+else if (noExiste)
 {
     <NoEncontrado Titulo="No encontramos este espacio" Mensaje="@($"No existe un espacio con el ID {Id}.")" Volver="@Rutas.EspaciosListar" TextoVolver="Ir a espacios" />
 }
 else
 {
-    <PageTitle>@(Id.HasValue ? "Editar espacio" : "Registrar espacio") - Eventia</PageTitle>
+    <PageTitle>@(idActual.HasValue ? "Editar espacio" : "Registrar espacio") - Eventia</PageTitle>
 
-    <PageHeader Eyebrow="Administración" Title="@(Id.HasValue ? "Editar Espacio" : "Registrar Espacio")"
+    <PageHeader Eyebrow="Administración" Title="@(idActual.HasValue ? "Editar Espacio" : "Registrar Espacio")"
                 Subtitle="Configura los detalles del espacio y su equipamiento inicial." />
 
     <div class="card shadow-sm" style="max-width:900px">
@@ -19,32 +27,42 @@ else
             <div class="row g-3">
                 <div class="col-md-8">
                     <label for="nombre" class="form-label">Nombre del espacio</label>
-                    <input id="nombre" class="form-control" @bind="espacio.Nombre" placeholder="Ej. Auditorio de Ciencias" />
+                    <input id="nombre" class="form-control" maxlength="100" @bind="espacio.Nombre" placeholder="Ej. Auditorio de Ciencias" />
                 </div>
                 <div class="col-md-4">
                     <label for="tipo" class="form-label">Tipo de espacio</label>
                     <select id="tipo" class="form-select" @bind="espacio.TipoEspacio">
                         <option value="">Seleccione...</option>
-                        @foreach (var t in DatosDemo.TiposEspacio)
+                        @foreach (var t in Catalogos.TiposEspacio)
                         {
-                            <option value="@t">@DatosDemo.Etiqueta(t)</option>
+                            <option value="@t">@Catalogos.Etiqueta(t)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="oficina" class="form-label">Oficina responsable</label>
+                    <select id="oficina" class="form-select" @bind="espacio.IdOficina">
+                        <option value="0">Seleccione...</option>
+                        @foreach (var o in oficinas)
+                        {
+                            <option value="@o.IdOficina">@o.Nombre</option>
                         }
                     </select>
                 </div>
                 <div class="col-md-6">
                     <label for="ubicacion" class="form-label">Ubicación</label>
-                    <input id="ubicacion" class="form-control" @bind="espacio.Ubicacion" placeholder="Ej. Pabellón V, 1er piso" />
+                    <input id="ubicacion" class="form-control" maxlength="150" @bind="espacio.Ubicacion" placeholder="Ej. Pabellón V, 1er piso" />
                 </div>
                 <div class="col-md-3">
                     <label for="capacidad" class="form-label">Capacidad máx.</label>
-                    <input id="capacidad" type="number" class="form-control" @bind="espacio.CapacidadMaxima" min="1" />
+                    <input id="capacidad" type="number" class="form-control" @bind="espacio.CapacidadMaxima" min="1" max="65535" step="1" />
                 </div>
                 <div class="col-md-3">
                     <label for="estado" class="form-label">Estado</label>
                     <select id="estado" class="form-select" @bind="espacio.Estado">
-                        @foreach (var e in DatosDemo.EstadosRecurso)
+                        @foreach (var e in Catalogos.EstadosRecurso)
                         {
-                            <option value="@e">@DatosDemo.Etiqueta(e)</option>
+                            <option value="@e">@Catalogos.Etiqueta(e)</option>
                         }
                     </select>
                 </div>
@@ -57,6 +75,10 @@ else
                             <div class="fw-semibold mb-1"><i class="bi bi-tools me-2"></i>Programación del bloqueo por mantenimiento</div>
                             <p class="small text-muted mb-3">Indica el rango de fechas y horas en el que el espacio estará bloqueado.</p>
                             <div class="row g-3">
+                                <div class="col-12">
+                                    <label for="motivoMant" class="form-label">Motivo</label>
+                                    <input id="motivoMant" class="form-control" maxlength="200" @bind="motivoMant" />
+                                </div>
                                 <div class="col-md-3">
                                     <label for="fechaInicio" class="form-label">Fecha de inicio</label>
                                     <input id="fechaInicio" type="date" class="form-control" @bind="fechaInicio" />
@@ -96,7 +118,7 @@ else
                            placeholder="Escribe y elige del catálogo. Ej. Proyector multimedia"
                            value="@nombreItem" @oninput="AlEscribirArticulo" />
                     <datalist id="catalogoArticulos">
-                        @foreach (var a in DatosDemo.ArticulosActivos)
+                        @foreach (var a in sugerencias)
                         {
                             <option value="@a.Nombre">@a.Categoria</option>
                         }
@@ -116,7 +138,7 @@ else
                 </div>
                 <div class="col-md-3">
                     <label for="cantidadItem" class="form-label small text-muted">Cantidad</label>
-                    <input id="cantidadItem" type="number" class="form-control" min="1" @bind="nuevoItem.Cantidad" />
+                    <input id="cantidadItem" type="number" class="form-control" min="1" max="65535" step="1" @bind="nuevoItem.Cantidad" />
                 </div>
                 <div class="col-md-3">
                     <button type="button" class="btn btn-outline-primary w-100" @onclick="AgregarItem">
@@ -154,7 +176,7 @@ else
             }
 
             <!-- TABLA DE INVENTARIO EN MEMORIA (AHORA EDITABLE) -->
-            @if (espacio.Inventario.Count > 0)
+            @if (inventario.Count > 0)
             {
                 <div class="table-responsive mb-3">
                     <table class="table table-sm table-hover align-middle mb-0">
@@ -167,20 +189,20 @@ else
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach (var item in espacio.Inventario)
+                            @foreach (var item in inventario)
                             {
                                 <tr>
                                     <td class="fw-semibold">@item.Nombre</td>
                                     <td>
                                         <!-- Editable directo en la tabla -->
-                                        <input type="number" class="form-control form-control-sm" min="1" @bind="item.Cantidad" />
+                                        <input type="number" class="form-control form-control-sm" min="1" max="65535" step="1" @bind="item.Cantidad" />
                                     </td>
                                     <td>
                                         <!-- Desplegable para cambiar el estado de DANIADO a DISPONIBLE y viceversa -->
                                         <select class="form-select form-select-sm" @bind="item.Estado">
-                                            @foreach (var e in DatosDemo.EstadosRecurso)
+                                            @foreach (var e in Catalogos.EstadosRecurso)
                                             {
-                                                <option value="@e">@DatosDemo.Etiqueta(e)</option>
+                                                <option value="@e">@Catalogos.Etiqueta(e)</option>
                                             }
                                         </select>
                                     </td>
@@ -200,14 +222,9 @@ else
                 <div class="small text-muted fst-italic mb-4">No hay equipamiento registrado aún. Usa los campos de arriba para añadir.</div>
             }
 
-            @if (mostrarError)
-            {
-                <p class="login-error mt-3 mb-0">*La fecha y hora de fin deben ser posteriores a las de inicio*</p>
-            }
-
             <!-- BOTONES DE ACCIÓN FINAL -->
             <div class="d-flex gap-2 mt-4">
-                <button type="button" class="btn btn-primary" @onclick="Guardar">@(Id.HasValue ? "Guardar cambios" : "Registrar espacio")</button>
+                <button type="button" class="btn btn-primary" disabled="@guardando" @onclick="Guardar">@(idActual.HasValue ? "Guardar cambios" : "Registrar espacio")</button>
                 <a href="@Rutas.EspaciosListar" class="btn btn-outline-secondary">Regresar</a>
             </div>
 
@@ -237,74 +254,145 @@ else
 @code {
     [Parameter] public int? Id { get; set; }
 
-        // Se edita una COPIA: antes el formulario modificaba directamente el
-    // espacio de la lista (los cambios se aplicaban aunque no se guardara)
-    // y un espacio nuevo nunca se agregaba. Ahora todo pasa por Guardar.
-    private EspacioVM espacio = new EspacioVM();
-    private EspacioVM? original;
+    private sealed class FormularioEspacio
+    {
+        public string Nombre { get; set; } = "";
+        public string TipoEspacio { get; set; } = "";
+        public string Ubicacion { get; set; } = "";
+        public int CapacidadMaxima { get; set; }
+        public int IdOficina { get; set; }
+        public string Estado { get; set; } = "DISPONIBLE";
+    }
+
+    private const int Maximo = 65535;   // SMALLINT UNSIGNED de ESPACIO.capacidadMaxima e ITEM_INVENTARIO.cantidad
+
+    private FormularioEspacio espacio = new();
+    private int? idActual;                       // id del espacio guardado (tras registrar pasa a modo edición)
+    private string estadoOriginal = "";
+    private List<ItemInventarioDTO> inventario = new();
+    private List<ItemInventarioDTO> inventarioOriginal = new();
+    private List<BloqueoMantenimientoDTO> bloqueosActivos = new();
+    private List<OficinaVM> oficinas = new();
+    private List<ArticuloDTO> sugerencias = new();
     private List<string> errores = new();
     private bool noExiste;
+    private bool cargando = true;
+    private bool guardando;
     private string mensaje = "";
-    private bool mostrarError;
+    private int siguienteTemporal = -1;          // ids negativos = ítems todavía no guardados
 
-    // Fechas y horas para el bloqueo de mantenimiento
-    private DateOnly fechaInicio = new(2026, 11, 20);
-    private DateOnly fechaFin = new(2026, 11, 20);
+    // Bloqueo por mantenimiento
+    private string motivoMant = "Mantenimiento programado";
+    private DateOnly fechaInicio = DateOnly.FromDateTime(DateTime.Today);
+    private DateOnly fechaFin = DateOnly.FromDateTime(DateTime.Today);
     private TimeOnly horaInicio = new(8, 0);
     private TimeOnly horaFin = new(12, 0);
 
-    // Objeto temporal para vincular con los inputs
-    private ItemInventarioVM nuevoItem = new ItemInventarioVM { Cantidad = 1 };
-
-    // Autocompletado y control de duplicados del inventario (RF-03)
+    // Inventario: autocompletado contra el catálogo y control de duplicados (RF-03)
+    private ItemInventarioDTO nuevoItem = new() { Cantidad = 1 };
     private string nombreItem = "";
-    private ArticuloVM? articuloReconocido;
-    private ItemInventarioVM? duplicado;
+    private ArticuloDTO? articuloReconocido;
+    private ItemInventarioDTO? duplicado;
     private int cantidadPendiente;
     private string avisoInventario = "";
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
+        cargando = true;
         errores.Clear();
-        if (Id.HasValue)
-        {
-            original = DatosDemo.Espacios.FirstOrDefault(e => e.IdEspacio == Id);
-            noExiste = original is null;
-            if (original is null) return;
-            espacio = Copiar(original);
-        }
-        else
-        {
-            original = null;
-            noExiste = false;
-            espacio = new EspacioVM { Estado = "DISPONIBLE", TipoEspacio = DatosDemo.TiposEspacio[0], CapacidadMaxima = 30 };
-        }
-
-        // Cargar las fechas guardadas en el espacio (o valores por defecto si aún no tiene)
-        fechaInicio = espacio.FechaInicioMant ?? new DateOnly(2026, 11, 20);
-        fechaFin = espacio.FechaFinMant ?? new DateOnly(2026, 11, 20);
-        horaInicio = espacio.HoraInicioMant ?? new TimeOnly(8, 0);
-        horaFin = espacio.HoraFinMant ?? new TimeOnly(12, 0);
-
         mensaje = "";
-        mostrarError = false;
+        noExiste = false;
+        idActual = Id;
+        try
+        {
+            if (oficinas.Count == 0)
+                oficinas = (await OficinaService.Listar()).Where(o => o.Estado == "ACTIVO").ToList();
+
+            if (Id.HasValue)
+            {
+                var dto = await EspacioService.Obtener(Id.Value);
+                if (dto is null) { noExiste = true; return; }
+                await CargarDesdeServidor(dto);
+            }
+            else
+            {
+                espacio = new FormularioEspacio
+                {
+                    Estado = "DISPONIBLE",
+                    TipoEspacio = Catalogos.TiposEspacio[0],
+                    CapacidadMaxima = 30,
+                    IdOficina = oficinas.Count == 1 ? oficinas[0].IdOficina : 0
+                };
+                estadoOriginal = "DISPONIBLE";
+                inventario = new();
+                inventarioOriginal = new();
+                bloqueosActivos = new();
+            }
+        }
+        catch (ServicioException ex)
+        {
+            errores.Add(ex.Message);
+        }
+        finally
+        {
+            cargando = false;
+        }
         LimpiarEntradaItem();
         duplicado = null;
         avisoInventario = "";
     }
 
-    // Autocompletado: mientras se escribe se busca el artículo en el catálogo
-    // maestro para confirmar visualmente que es un modelo predeterminado.
-    private void AlEscribirArticulo(ChangeEventArgs e)
+    private async Task CargarDesdeServidor(EspacioDTO dto)
     {
-        nombreItem = e.Value?.ToString() ?? "";
-        articuloReconocido = DatosDemo.BuscarArticuloPorNombre(nombreItem);
-        duplicado = null;
-        avisoInventario = "";
+        espacio = new FormularioEspacio
+        {
+            Nombre = dto.Nombre,
+            TipoEspacio = dto.TipoEspacio,
+            Ubicacion = dto.Ubicacion,
+            CapacidadMaxima = dto.CapacidadMaxima,
+            IdOficina = dto.IdOficina,
+            Estado = dto.Estado
+        };
+        estadoOriginal = dto.Estado;
+
+        inventarioOriginal = await EspacioService.ListarInventario(dto.IdEspacio);
+        inventario = inventarioOriginal
+            .Select(i => new ItemInventarioDTO { IdItem = i.IdItem, Nombre = i.Nombre, Cantidad = i.Cantidad, Estado = i.Estado })
+            .ToList();
+
+        bloqueosActivos = (await EspacioService.ListarBloqueos(dto.IdEspacio))
+            .Where(b => b.Estado == "ACTIVO").OrderBy(b => b.Inicio).ToList();
+        var primero = bloqueosActivos.FirstOrDefault();
+        if (primero is not null)
+        {
+            motivoMant = primero.Motivo;
+            fechaInicio = DateOnly.FromDateTime(primero.Inicio);
+            fechaFin = DateOnly.FromDateTime(primero.Fin);
+            horaInicio = TimeOnly.FromDateTime(primero.Inicio);
+            horaFin = TimeOnly.FromDateTime(primero.Fin);
+        }
     }
 
-    // Alerta preventiva: antes de añadir se comprueba si el artículo ya existe
-    // en el inventario del espacio, comparando sin tildes, mayúsculas ni plurales.
+    // Autocompletado: consulta el catálogo maestro (solo artículos activos, máx. 15).
+    private async Task AlEscribirArticulo(ChangeEventArgs e)
+    {
+        nombreItem = e.Value?.ToString() ?? "";
+        duplicado = null;
+        avisoInventario = "";
+        try
+        {
+            sugerencias = string.IsNullOrWhiteSpace(nombreItem) ? new() : await ArticuloService.Listar(nombreItem.Trim());
+        }
+        catch (ServicioException)
+        {
+            sugerencias = new();
+        }
+        articuloReconocido = sugerencias.FirstOrDefault(a =>
+            Catalogos.Normalizar(a.Nombre) == Catalogos.Normalizar(nombreItem));
+    }
+
+    // Alerta preventiva: antes de añadir se comprueba si el artículo ya está
+    // en el inventario del espacio (sin tildes, mayúsculas ni plurales).
     private void AgregarItem()
     {
         avisoInventario = "";
@@ -315,47 +403,34 @@ else
             avisoInventario = "Escribe o selecciona un artículo antes de añadirlo.";
             return;
         }
-
-        if (nuevoItem.Cantidad <= 0)
+        if (nuevoItem.Cantidad <= 0 || nuevoItem.Cantidad > Maximo)
         {
-            avisoInventario = "La cantidad debe ser mayor que cero.";
+            avisoInventario = $"La cantidad debe estar entre 1 y {Maximo}.";
             return;
         }
 
-        // Nombre canónico del catálogo si existe; si no, lo que escribió el usuario.
         var nombreFinal = articuloReconocido?.Nombre ?? nombreItem.Trim();
-
-        var existente = espacio.Inventario.FirstOrDefault(i =>
-            DatosDemo.Normalizar(i.Nombre) == DatosDemo.Normalizar(nombreFinal));
+        var existente = inventario.FirstOrDefault(i =>
+            Catalogos.Normalizar(i.Nombre) == Catalogos.Normalizar(nombreFinal));
 
         if (existente is not null)
         {
-            // No se añade todavía: se pregunta primero qué hacer.
             duplicado = existente;
             cantidadPendiente = nuevoItem.Cantidad;
             return;
         }
 
-        espacio.Inventario.Add(new ItemInventarioVM
+        inventario.Add(new ItemInventarioDTO
         {
-            IdItem = SiguienteIdItem(),
+            IdItem = siguienteTemporal--,
             Nombre = nombreFinal,
             Cantidad = nuevoItem.Cantidad,
             Estado = "DISPONIBLE"
         });
 
-        // Si es un artículo nuevo, se incorpora al catálogo maestro para que la
-        // próxima vez aparezca en el autocompletado.
+        // Si no está en el catálogo, el backend lo crea al guardar ("Sin clasificar").
         if (articuloReconocido is null)
-        {
-            DatosDemo.Articulos.Add(new ArticuloVM
-            {
-                IdArticulo = DatosDemo.SiguienteIdArticulo(),
-                Nombre = nombreFinal,
-                Categoria = "Sin clasificar"
-            });
-            avisoInventario = $"Se añadió {nombreFinal} y además se registró en el catálogo de artículos.";
-        }
+            avisoInventario = $"{nombreFinal} se registrará también en el catálogo de artículos al guardar.";
 
         LimpiarEntradaItem();
     }
@@ -364,6 +439,12 @@ else
     {
         if (duplicado is not null)
         {
+            if (duplicado.Cantidad + cantidadPendiente > Maximo)
+            {
+                avisoInventario = $"La cantidad total no puede superar {Maximo}.";
+                duplicado = null;
+                return;
+            }
             duplicado.Cantidad += cantidadPendiente;
             avisoInventario = $"Se sumaron {cantidadPendiente} unidad(es) a {duplicado.Nombre}. " +
                               $"Nueva cantidad: {duplicado.Cantidad}.";
@@ -382,120 +463,159 @@ else
     {
         nombreItem = "";
         articuloReconocido = null;
+        sugerencias = new();
         cantidadPendiente = 0;
-        nuevoItem = new ItemInventarioVM { Cantidad = 1 };
+        nuevoItem = new ItemInventarioDTO { Cantidad = 1 };
     }
 
-    private int SiguienteIdItem()
+    private void RemoverItem(ItemInventarioDTO item)
     {
-        var maximoGlobal = DatosDemo.Espacios
-            .SelectMany(e => e.Inventario)
-            .Select(i => i.IdItem)
-            .DefaultIfEmpty(0)
-            .Max();
-        return maximoGlobal + 1;
-    }
-
-    private void RemoverItem(ItemInventarioVM item)
-    {
-        espacio.Inventario.Remove(item);
+        inventario.Remove(item);
         avisoInventario = $"Se quitó {item.Nombre} del inventario.";
     }
 
-        private static EspacioVM Copiar(EspacioVM e) => new()
+    private List<string> Validar()
     {
-        IdEspacio = e.IdEspacio,
-        Nombre = e.Nombre,
-        TipoEspacio = e.TipoEspacio,
-        Ubicacion = e.Ubicacion,
-        CapacidadMaxima = e.CapacidadMaxima,
-        Oficina = e.Oficina,
-        Estado = e.Estado,
-        FechaInicioMant = e.FechaInicioMant,
-        FechaFinMant = e.FechaFinMant,
-        HoraInicioMant = e.HoraInicioMant,
-        HoraFinMant = e.HoraFinMant,
-        Inventario = e.Inventario
-            .Select(i => new ItemInventarioVM { IdItem = i.IdItem, Nombre = i.Nombre, Cantidad = i.Cantidad, Estado = i.Estado })
-            .ToList()
-    };
+        var e = new List<string>();
+        if (string.IsNullOrWhiteSpace(espacio.Nombre)) e.Add("El nombre del espacio es obligatorio.");
+        if (string.IsNullOrWhiteSpace(espacio.Ubicacion)) e.Add("La ubicación es obligatoria.");
+        if (string.IsNullOrWhiteSpace(espacio.TipoEspacio)) e.Add("Seleccione el tipo de espacio.");
+        if (espacio.IdOficina <= 0) e.Add("Seleccione la oficina responsable.");
+        if (espacio.CapacidadMaxima < 1 || espacio.CapacidadMaxima > Maximo)
+            e.Add($"La capacidad máxima debe estar entre 1 y {Maximo}.");
 
-    private void Guardar()
-    {
-        mostrarError = false;
-        mensaje = "";
-        errores.Clear();
-
-        if (string.IsNullOrWhiteSpace(espacio.Nombre)) errores.Add("El nombre del espacio es obligatorio.");
-        if (string.IsNullOrWhiteSpace(espacio.Ubicacion)) errores.Add("La ubicación es obligatoria.");
-        if (espacio.CapacidadMaxima < 1) errores.Add("La capacidad máxima debe ser mayor que cero.");
-        if (DatosDemo.Espacios.Any(e => e.IdEspacio != espacio.IdEspacio
-                                        && DatosDemo.Normalizar(e.Nombre) == DatosDemo.Normalizar(espacio.Nombre)))
-            errores.Add("Ya existe un espacio con ese nombre.");
+        foreach (var i in inventario.Where(i => i.Cantidad < 1 || i.Cantidad > Maximo))
+            e.Add($"La cantidad de «{i.Nombre}» debe estar entre 1 y {Maximo}.");
 
         if (espacio.Estado == "EN_MANTENIMIENTO")
         {
-            if (fechaFin < fechaInicio || (fechaFin == fechaInicio && horaFin <= horaInicio))
-            {
-                mostrarError = true;
-                return;
-            }
-            espacio.FechaInicioMant = fechaInicio;
-            espacio.FechaFinMant = fechaFin;
-            espacio.HoraInicioMant = horaInicio;
-            espacio.HoraFinMant = horaFin;
+            if (string.IsNullOrWhiteSpace(motivoMant)) e.Add("Indique el motivo del mantenimiento.");
+            if (fechaInicio.ToDateTime(horaInicio) >= fechaFin.ToDateTime(horaFin))
+                e.Add("La fecha y hora de fin del mantenimiento deben ser posteriores a las de inicio.");
         }
-        else
-        {
-            espacio.FechaInicioMant = null;
-            espacio.FechaFinMant = null;
-            espacio.HoraInicioMant = null;
-            espacio.HoraFinMant = null;
-        }
+        return e;
+    }
 
+    private async Task Guardar()
+    {
+        mensaje = "";
+        errores = Validar();
         if (errores.Count > 0) return;
 
-        espacio.Nombre = espacio.Nombre.Trim();
-        espacio.Ubicacion = espacio.Ubicacion.Trim();
-
-        if (original is null)
+        guardando = true;
+        try
         {
-            espacio.IdEspacio = DatosDemo.Espacios.Count == 0 ? 1 : DatosDemo.Espacios.Max(e => e.IdEspacio) + 1;
-            if (string.IsNullOrWhiteSpace(espacio.Oficina)) espacio.Oficina = Sesion.Organizacion;
-            DatosDemo.Espacios.Add(espacio);
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ESPACIO_REGISTRADO", espacio.IdEspacio.ToString(), "", espacio.Estado, espacio.Nombre);
-            mensaje = $"{espacio.Nombre} se registró con {espacio.Inventario.Count} artículo(s) en su inventario.";
+            var peticion = new EspacioRequestDTO
+            {
+                Nombre = espacio.Nombre.Trim(),
+                TipoEspacio = espacio.TipoEspacio,
+                Ubicacion = espacio.Ubicacion.Trim(),
+                CapacidadMaxima = espacio.CapacidadMaxima,
+                IdOficina = espacio.IdOficina
+            };
 
-            // A partir de aquí se trabaja como edición del espacio recién creado.
-            original = espacio;
-            espacio = Copiar(original);
-            return;
+            var esNuevo = idActual is null;
+            if (esNuevo)
+            {
+                var creado = await EspacioService.Registrar(peticion);
+                idActual = creado.IdEspacio;     // si un paso posterior falla, un reintento edita en vez de duplicar
+            }
+            else
+            {
+                await EspacioService.Actualizar(idActual!.Value, peticion);
+            }
+            var id = idActual!.Value;
+
+            await SincronizarInventario(id);
+
+            // Al entrar en mantenimiento el bloqueo va primero: el backend lo rechaza si hay
+            // eventos pedidos o aprobados en ese horario, y así el espacio no queda a medias.
+            // Al salir de ese estado se cancelan los bloqueos después de cambiar el estado.
+            var entraAMantenimiento = espacio.Estado == "EN_MANTENIMIENTO";
+            if (entraAMantenimiento)
+                await SincronizarMantenimiento(id);
+
+            // Estado: el backend valida la baja (eventos futuros) y devuelve el motivo.
+            if (espacio.Estado != estadoOriginal)
+                await EspacioService.CambiarEstado(id, espacio.Estado);
+
+            if (!entraAMantenimiento)
+                await SincronizarMantenimiento(id);
+
+            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, esNuevo ? "ESPACIO_REGISTRADO" : "ESPACIO_MODIFICADO",
+                               id.ToString(), estadoOriginal, espacio.Estado, peticion.Nombre);
+
+            var recargado = await EspacioService.Obtener(id);
+            if (recargado is not null) await CargarDesdeServidor(recargado);
+
+            mensaje = esNuevo
+                ? $"{peticion.Nombre} se registró con {inventario.Count} artículo(s) en su inventario."
+                : espacio.Estado == "EN_MANTENIMIENTO"
+                    ? $"Cambios guardados. Mantenimiento del {fechaInicio:dd/MM/yyyy} {horaInicio:HH:mm} al {fechaFin:dd/MM/yyyy} {horaFin:HH:mm}."
+                    : "Los cambios del espacio y su inventario se guardaron correctamente.";
         }
-
-        // Si cambió el nombre, los eventos que lo usan deben seguir apuntando a él.
-        if (original.Nombre != espacio.Nombre)
+        catch (ServicioException ex)
         {
-            foreach (var ev in DatosDemo.Eventos.Where(ev => ev.Espacio == original.Nombre))
-                ev.Espacio = espacio.Nombre;
+            errores = new() { ex.Message };
+            // Si algo ya se guardó, se refleja el estado real del servidor.
+            if (idActual is int idGuardado)
+            {
+                try
+                {
+                    var recargado = await EspacioService.Obtener(idGuardado);
+                    if (recargado is not null) await CargarDesdeServidor(recargado);
+                }
+                catch (ServicioException) { }
+            }
         }
+        finally
+        {
+            guardando = false;
+        }
+    }
 
-        var estadoAnterior = original.Estado;
-        original.Nombre = espacio.Nombre;
-        original.TipoEspacio = espacio.TipoEspacio;
-        original.Ubicacion = espacio.Ubicacion;
-        original.CapacidadMaxima = espacio.CapacidadMaxima;
-        original.Estado = espacio.Estado;
-        original.FechaInicioMant = espacio.FechaInicioMant;
-        original.FechaFinMant = espacio.FechaFinMant;
-        original.HoraInicioMant = espacio.HoraInicioMant;
-        original.HoraFinMant = espacio.HoraFinMant;
-        original.Inventario = espacio.Inventario.Select(i => new ItemInventarioVM
-            { IdItem = i.IdItem, Nombre = i.Nombre, Cantidad = i.Cantidad, Estado = i.Estado }).ToList();
+    // Diferencias entre el inventario del servidor y el de la pantalla.
+    private async Task SincronizarInventario(int idEspacio)
+    {
+        var idsActuales = inventario.Where(i => i.IdItem > 0).Select(i => i.IdItem).ToHashSet();
 
-        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ESPACIO_MODIFICADO", original.IdEspacio.ToString(),
-                           estadoAnterior, original.Estado, original.Nombre);
-        mensaje = espacio.Estado == "EN_MANTENIMIENTO"
-            ? $"Cambios guardados. Mantenimiento del {fechaInicio:dd/MM/yyyy} {horaInicio:HH:mm} al {fechaFin:dd/MM/yyyy} {horaFin:HH:mm}."
-            : "Los cambios del espacio y su inventario se guardaron correctamente.";
+        foreach (var viejo in inventarioOriginal.Where(o => !idsActuales.Contains(o.IdItem)))
+            await EspacioService.QuitarItem(idEspacio, viejo.IdItem);
+
+        foreach (var item in inventario)
+        {
+            if (item.IdItem <= 0)
+            {
+                await EspacioService.AgregarItem(idEspacio, item);
+                continue;
+            }
+            var original = inventarioOriginal.FirstOrDefault(o => o.IdItem == item.IdItem);
+            if (original is not null && (original.Cantidad != item.Cantidad || original.Estado != item.Estado))
+                await EspacioService.ActualizarItem(idEspacio, item);
+        }
+    }
+
+    // EN_MANTENIMIENTO programa (o ajusta) el bloqueo; al salir de ese estado se cancelan los activos.
+    private async Task SincronizarMantenimiento(int idEspacio)
+    {
+        if (espacio.Estado == "EN_MANTENIMIENTO")
+        {
+            var bloqueo = new BloqueoMantenimientoDTO
+            {
+                Motivo = motivoMant.Trim(),
+                FechaHoraInicio = BloqueoMantenimientoDTO.AFormatoApi(fechaInicio, horaInicio),
+                FechaHoraFin = BloqueoMantenimientoDTO.AFormatoApi(fechaFin, horaFin)
+            };
+            var existente = bloqueosActivos.FirstOrDefault();
+            if (existente is null)
+                await EspacioService.ProgramarMantenimiento(idEspacio, bloqueo);
+            else
+                await EspacioService.ActualizarBloqueo(existente.IdBloqueo, bloqueo);
+        }
+        else if (estadoOriginal == "EN_MANTENIMIENTO")
+        {
+            foreach (var b in bloqueosActivos)
+                await EspacioService.CancelarBloqueo(b.IdBloqueo);
+        }
     }
 }

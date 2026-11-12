@@ -164,9 +164,7 @@ DELIMITER ;
 -- ---------------------------------------------------------------------
 -- 4. Reprogramar evento
 --    El evento vuelve a PENDIENTE y el flujo de aprobación empieza de nuevo
---    con la misma regla que una solicitud nueva:
---      nivel 4 (agrupación estudiantil, personal administrativo) -> AUTORIDAD
---      nivel 1 a 3 (cargos administrativos en adelante)            -> ADMINISTRADOR_ESPACIO
+--    con la misma regla que una solicitud nueva (matriz por dirección: sp_ruta_aprobacion).
 --    Puede reprogramar el organizador dueño o el administrador del espacio.
 --    Devuelve: estadoAnterior y tipoAprobacion (primer paso nuevo).
 -- ---------------------------------------------------------------------
@@ -194,6 +192,7 @@ BEGIN
     DECLARE v_inscritos     INT DEFAULT 0;
     DECLARE v_idAdmin       INT UNSIGNED;
     DECLARE v_tipo          VARCHAR(30);
+    DECLARE v_ruta          VARCHAR(20);
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
@@ -283,7 +282,8 @@ BEGIN
 
     -- El flujo de aprobación empieza de nuevo (UNIQUE idEvento + tipo).
     DELETE FROM REGISTRO_APROBACION WHERE idEvento = p_idEvento;
-    SET v_tipo = IF(v_nivel = 4, 'AUTORIDAD', 'ADMINISTRADOR_ESPACIO');
+    CALL sp_ruta_aprobacion(v_idOrganizador, p_idEspacio, v_ruta);
+    SET v_tipo = IF(v_ruta = 'ADMIN', 'ADMINISTRADOR_ESPACIO', 'AUTORIDAD');
     INSERT INTO REGISTRO_APROBACION (idEvento, tipoAprobacion, estadoAprobacion, esObligatoria, fechaEmision, idResponsable)
     VALUES (p_idEvento, v_tipo, 'PENDIENTE', TRUE, NOW(), IF(v_tipo = 'AUTORIDAD', NULL, v_idAdmin));
 

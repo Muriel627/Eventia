@@ -15,7 +15,7 @@
     <div class="row g-4 w-100 justify-content-center" style="max-width:1200px">
         @foreach (var rol in Sesion.RolesDisponibles)
         {
-            var tema = DatosDemo.Tema(rol);
+            var tema = Catalogos.Tema(rol);
             <div class="col-sm-6 col-xl-3">
                 <div class="tipo-usuario @tema.Clase">
                     <i class="bi @tema.Icono icono"></i>

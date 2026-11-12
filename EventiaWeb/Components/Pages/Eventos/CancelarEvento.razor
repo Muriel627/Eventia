@@ -231,8 +231,7 @@ else
         try
         {
             evento = await Eventos.Cancelar(evento.IdEvento, Sesion.Identificador, PorAdministrador, textoMotivo);
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "EVENTO_CANCELADO", evento.IdEvento,
-                               estadoAnterior, evento.Estado, textoMotivo);
+            // La auditoría de esta acción la registra el servidor (con la cuenta de la sesión).
             mostrarResultado = true;
         }
         catch (ServicioException ex)

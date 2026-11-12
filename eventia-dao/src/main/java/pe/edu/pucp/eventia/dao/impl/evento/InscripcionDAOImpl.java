@@ -224,6 +224,21 @@ public class InscripcionDAOImpl implements InscripcionDAO {
     }
 
     @Override
+    public List<CatalogoEvento> listarEventosPanel(String estado) throws SQLException {
+        List<CatalogoEvento> lista = new ArrayList<>();
+        try (Connection con = conectar();
+             CallableStatement cs = con.prepareCall("{call sp_panel_eventos(?)}")) {
+            setNullableString(cs, 1, estado);
+            try (ResultSet rs = cs.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearCatalogoEvento(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    @Override
     public CatalogoEvento obtenerCatalogoPorId(String idEvento) throws SQLException {
         String sql = "{call sp_obtener_evento_catalogo(?)}";
         try (Connection con = conectar();

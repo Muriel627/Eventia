@@ -31,6 +31,21 @@ else
         </div>
     }
 
+    @if (yaInscrito)
+    {
+        <div class="alert alert-success d-flex align-items-center gap-2 mb-4" role="status">
+            <i class="bi bi-check2-circle fs-5"></i>
+            <div>Ya estás inscrito en este evento. Puedes revisarlo en <a href="@Rutas.InscripcionesListar">Mis inscripciones</a>.</div>
+        </div>
+    }
+    else if (SinVacantes)
+    {
+        <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="status">
+            <i class="bi bi-x-circle fs-5"></i>
+            <div>Este evento ya no tiene vacantes disponibles.</div>
+        </div>
+    }
+
     <div class="row g-4">
         <div class="col-lg-7">
             <div class="card">
@@ -74,7 +89,7 @@ else
                         <label class="form-check-label" for="recordatorio">Deseo recibir un recordatorio 24 h antes</label>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-primary" disabled="@(!CumpleRequisitos || enviando)" @onclick="ConfirmarInscripcion">
+                        <button type="button" class="btn btn-primary" disabled="@(!CumpleRequisitos || enviando || yaInscrito || SinVacantes)" @onclick="ConfirmarInscripcion">
                             @if (enviando)
                             {
                                 <span class="spinner-border spinner-border-sm me-1"></span>
@@ -119,11 +134,13 @@ else
     private bool cargando = true;
     private bool noExiste;
     private bool enviando;
+    private bool yaInscrito;
     private bool mostrarModal;
     private string? errorMensaje;
     private string? mensajeAviso;
 
     private bool[] marcados = Array.Empty<bool>();
+    private bool SinVacantes => evento is not null && evento.Capacidad > 0 && evento.CantidadInscritos >= evento.Capacidad;
     private bool CumpleRequisitos => marcados.Length == 0 || marcados.All(m => m);
 
     private static string Etiqueta(string valor) => MapeadoresCatalogo.Etiqueta(valor);
@@ -144,6 +161,7 @@ else
                 evento = dto.ToVM();
                 noExiste = evento.Estado is not ("APROBADO" or "REPROGRAMADO");
                 marcados = new bool[evento?.Requisitos.Count ?? 0];
+                await VerificarInscripcionAsync();
             }
         }
         catch (Exception ex)
@@ -157,9 +175,36 @@ else
         }
     }
 
+    private async Task VerificarInscripcionAsync()
+    {
+        try
+        {
+            var mias = await InscripcionService.ListarMisInscripcionesAsync(Sesion.Identificador);
+            yaInscrito = mias.Any(i => i.IdEvento == Id && i.Estado != "CANCELADA");
+        }
+        catch
+        {
+            yaInscrito = false;   // el backend vuelve a validar el duplicado al confirmar
+        }
+    }
+
+    private async Task RefrescarEstadoAsync()
+    {
+        try
+        {
+            var dto = await CatalogoService.ObtenerEventoAsync(Id);
+            if (dto is not null) evento = dto.ToVM();
+            await VerificarInscripcionAsync();
+        }
+        catch
+        {
+            // se conserva el mensaje de error original
+        }
+    }
+
     private async Task ConfirmarInscripcion()
     {
-        if (evento is null) return;
+        if (evento is null || enviando || yaInscrito || SinVacantes) return;
         enviando = true;
         errorMensaje = null;
         mensajeAviso = null;
@@ -167,11 +212,13 @@ else
         {
             var resp = await InscripcionService.InscribirAsync(evento.IdEvento, Sesion.Identificador);
             mensajeAviso = resp.MensajeAviso;
+            yaInscrito = true;
             mostrarModal = true;
         }
         catch (ServicioException ex)
         {
             errorMensaje = ex.Message;
+            await RefrescarEstadoAsync();   // el cupo o la inscripción pudieron cambiar mientras estaba en la página
         }
         catch (Exception ex)
         {

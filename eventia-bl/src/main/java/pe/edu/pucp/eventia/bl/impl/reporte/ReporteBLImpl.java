@@ -9,6 +9,7 @@ import pe.edu.pucp.eventia.model.reporte.ReporteAsistencia;
 import pe.edu.pucp.eventia.model.reporte.ReporteOcupacion;
 import pe.edu.pucp.eventia.model.reporte.ReporteVolumen;
 
+import java.sql.SQLException;
 import java.time.LocalDate;
 
 public class ReporteBLImpl implements ReporteBL {
@@ -32,19 +33,31 @@ public class ReporteBLImpl implements ReporteBL {
     @Override
     public ReporteAsistencia obtenerReporteAsistencia(LocalDate desde, LocalDate hasta, String oficina) throws BLException {
         validarRangoFechas(desde, hasta);
-        return reporteDAO.obtenerReporteAsistencia(desde, hasta, oficina);
+        try {
+            return reporteDAO.obtenerReporteAsistencia(desde, hasta, oficina);
+        } catch (SQLException ex) {
+            throw new BLException("No se pudo generar el reporte de asistencia.", ex);
+        }
     }
 
     @Override
     public ReporteOcupacion obtenerReporteOcupacion(LocalDate desde, LocalDate hasta, String oficina) throws BLException {
         validarRangoFechas(desde, hasta);
-        return reporteDAO.obtenerReporteOcupacion(desde, hasta, oficina);
+        try {
+            return reporteDAO.obtenerReporteOcupacion(desde, hasta, oficina);
+        } catch (SQLException ex) {
+            throw new BLException("No se pudo generar el reporte de ocupacion.", ex);
+        }
     }
 
     @Override
     public ReporteVolumen obtenerReporteVolumen(LocalDate desde, LocalDate hasta, String oficina) throws BLException {
         validarRangoFechas(desde, hasta);
-        return reporteDAO.obtenerReporteVolumen(desde, hasta, oficina);
+        try {
+            return reporteDAO.obtenerReporteVolumen(desde, hasta, oficina);
+        } catch (SQLException ex) {
+            throw new BLException("No se pudo generar el reporte de volumen.", ex);
+        }
     }
 }
 

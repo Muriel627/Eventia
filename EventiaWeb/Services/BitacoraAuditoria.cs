@@ -7,24 +7,21 @@ using EventiaWeb.Services.Rest;
 namespace EventiaWeb.Services;
 
 // C7: Bitácora de auditoría inmutable (I4 ofrece, todos consumen)
-// Mantiene su firma pública intacta y persiste a través de la API REST /api/v1/auditoria
+// Mantiene su firma pública intacta y persiste a través de la API REST /api/v1/auditoria.
+// La copia en memoria solo contiene lo registrado en esta sesión (ya no se siembran datos de ejemplo).
 public class BitacoraAuditoria
 {
     private readonly List<RegistroAuditoriaVM> registros = new();
     private readonly object candado = new();
     private readonly string baseUrl;
+    private readonly SesionUsuario sesion;
 
-    public BitacoraAuditoria(IConfiguration config)
+    // Se registra como Scoped (una instancia por usuario conectado) para poder enviar al servidor el token
+    // de ESA sesión: el servidor ya no acepta registros anónimos y toma el autor del token.
+    public BitacoraAuditoria(IConfiguration config, SesionUsuario sesion)
     {
         baseUrl = config["RestApi:BaseUrl"] ?? "http://localhost:8080/eventia-rest/api/v1";
-        CargarHistorial();
-    }
-
-    // Constructor sin parámetros para compatibilidad o pruebas locales
-    public BitacoraAuditoria()
-    {
-        baseUrl = "http://localhost:8080/eventia-rest/api/v1";
-        CargarHistorial();
+        this.sesion = sesion;
     }
 
     // Copia de solo lectura, de la más antigua a la más reciente.
@@ -40,15 +37,17 @@ public class BitacoraAuditoria
     {
         var registro = Agregar(DateTime.Now, usuario, rol, accion, idEvento, estadoAnterior, estadoNuevo, motivo);
 
-        // Envío asincrónico al backend REST sin bloquear la interfaz
-        _ = EnviarRestAsync(usuario, rol, accion, idEvento, estadoAnterior, estadoNuevo, motivo);
+        // Envío asincrónico al backend REST sin bloquear la interfaz.
+        // El token se lee AHORA: si la sesión se cierra antes de que termine, igual va con el suyo.
+        _ = EnviarRestAsync(sesion.Token, usuario, rol, accion, idEvento, estadoAnterior, estadoNuevo, motivo);
 
         return registro;
     }
 
-    private async Task EnviarRestAsync(string usuario, string rol, string accion, string idEvento,
+    private async Task EnviarRestAsync(string token, string usuario, string rol, string accion, string idEvento,
                                        string estadoAnterior, string estadoNuevo, string motivo)
     {
+        if (string.IsNullOrEmpty(token)) return;   // sin sesión el servidor respondería 401
         try
         {
             var dto = new AuditoriaDTO
@@ -61,7 +60,7 @@ public class BitacoraAuditoria
                 EstadoNuevo = estadoNuevo,
                 Motivo = motivo
             };
-            await HttpUtils.DoPost<AuditoriaDTO, AuditoriaDTO>($"{baseUrl}/auditoria", dto);
+            await HttpUtils.DoPost<AuditoriaDTO, AuditoriaDTO>($"{baseUrl}/auditoria", dto, token);
         }
         catch
         {
@@ -69,48 +68,55 @@ public class BitacoraAuditoria
         }
     }
 
-    // Carga los registros desde la API REST (para ListarAuditoria)
-    public async Task<List<RegistroAuditoriaVM>> CargarDesdeApiAsync(string texto = "", string accion = "",
-                                                                    DateOnly? desde = null, DateOnly? hasta = null)
+    // Resultado de consultar la API: los registros y si sus sellos son correctos.
+    // Verificada = false si el servidor no pudo recalcular la cadena (no se afirma que este integra).
+    public sealed record BitacoraCargada(List<RegistroAuditoriaVM> Registros, bool Integra, bool Verificada = true);
+
+    // Consulta la bitácora en la API REST (para ListarAuditoria).
+    //   null  -> la API no respondió (la pantalla usa la bitácora local y lo avisa).
+    //   lista -> la API respondió; vacía si de verdad no hay registros con esos filtros.
+    // No toca la bitácora local: antes la reemplazaba (incluso con resultados filtrados) y mezclaba datos.
+    public async Task<BitacoraCargada?> CargarDesdeApiAsync(string texto = "", string accion = "",
+                                                           DateOnly? desde = null, DateOnly? hasta = null,
+                                                           string? token = null)
     {
         try
         {
-            var fDesde = desde.HasValue ? desde.Value.ToString("yyyy-MM-dd") : "";
-            var fHasta = hasta.HasValue ? hasta.Value.ToString("yyyy-MM-dd") : "";
-            var url = $"{baseUrl}/auditoria?texto={Uri.EscapeDataString(texto ?? "")}&accion={Uri.EscapeDataString(accion ?? "")}&desde={fDesde}&hasta={fHasta}";
-            var remotos = await HttpUtils.DoGet<List<AuditoriaDTO>>(url);
+            var parametros = new Dictionary<string, string?>();
+            if (!string.IsNullOrWhiteSpace(texto)) parametros["texto"] = texto.Trim();
+            if (!string.IsNullOrWhiteSpace(accion)) parametros["accion"] = accion;
+            if (desde.HasValue) parametros["desde"] = desde.Value.ToString("yyyy-MM-dd");
+            if (hasta.HasValue) parametros["hasta"] = hasta.Value.ToString("yyyy-MM-dd");
+            var url = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString($"{baseUrl}/auditoria", parametros);
+            var remotos = await HttpUtils.DoGet<List<AuditoriaDTO>>(url, token);
 
-            if (remotos is not null && remotos.Count > 0)
+            // El sello de cada registro se guarda en la base de datos al insertarlo; el servidor recalcula la cadena
+            // COMPLETA (no solo lo que se está viendo) y dice si algún registro fue alterado.
+            bool integra = true, verificada = true;
+            try
             {
-                var listaMapeada = new List<RegistroAuditoriaVM>();
-                var previo = "";
-                foreach (var r in remotos)
-                {
-                    DateTime fecha = DateTime.TryParse(r.FechaHora, out var dt) ? dt : DateTime.Now;
-                    var sinSello = new RegistroAuditoriaVM(r.IdRegistro, fecha, r.Usuario, r.Rol, r.Accion,
-                                                           r.IdEvento, r.EstadoAnterior, r.EstadoNuevo, r.Motivo,
-                                                           previo, "");
-                    var sellado = sinSello with { Hash = string.IsNullOrEmpty(r.Hash) ? Sellar(sinSello, previo) : r.Hash };
-                    listaMapeada.Add(sellado);
-                    previo = sellado.Hash;
-                }
-
-                lock (candado)
-                {
-                    registros.Clear();
-                    registros.AddRange(listaMapeada);
-                }
-                return listaMapeada;
+                var v = await HttpUtils.DoGet<VerificacionAuditoriaDTO>($"{baseUrl}/auditoria/verificar", token);
+                integra = v.Integra;
             }
+            catch (ServicioException ex) when (!ex.EsNoAutorizado && !ex.EsProhibido)
+            {
+                verificada = false;
+            }
+            var registros = remotos.Select(r => new RegistroAuditoriaVM(
+                r.IdRegistro,
+                DateTime.TryParse(r.FechaHora, out var dt) ? dt : DateTime.MinValue,
+                r.Usuario, r.Rol, r.Accion, r.IdEvento, r.EstadoAnterior, r.EstadoNuevo, r.Motivo,
+                r.HashPrevio, r.Hash, r.NombreEvento)).ToList();
+            return new BitacoraCargada(registros, integra, verificada);
         }
-        catch
+        catch (ServicioException ex) when (!ex.EsNoAutorizado && !ex.EsProhibido)
         {
-            // Si la API falla, devolver lo que haya en memoria
+            return null;   // sin conexión, 5xx o respuesta ilegible: se usa la bitácora local
+            // (401 y 403 NO caen aquí: la pantalla debe saber que la sesión venció o que no tiene permiso)
         }
-        lock (candado) return registros.ToList();
     }
 
-    // Recalcula toda la cadena de sellos. False si algún registro fue alterado.
+    // Cadena de la copia LOCAL (solo se usa si el servidor no responde). False si algún registro fue alterado.
     public bool VerificarIntegridad()
     {
         lock (candado)
@@ -144,40 +150,5 @@ public class BitacoraAuditoria
         var texto = string.Join("|", r.IdRegistro, r.FechaHora.ToString("O"), r.Usuario, r.Rol, r.Accion,
                                 r.IdEvento, r.EstadoAnterior, r.EstadoNuevo, r.Motivo, previo);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(texto)));
-    }
-
-    // Historial base inicial para disponibilidad offline
-    private void CargarHistorial()
-    {
-        const string org = "Organizador", aut = "Autoridad", adm = "Administrador";
-        const string luciana = "Luciana Pastor", valentino = "Valentino Ramírez", jorge = "Jorge Paredes";
-
-        var historial = new (DateTime Fecha, string Usuario, string Rol, string Accion, string Evento, string Antes, string Despues, string Motivo)[]
-        {
-            (new(2026, 10, 10, 10, 0, 0), luciana, org, "SOLICITUD_ENVIADA", "EV-001", "", "PENDIENTE", ""),
-            (new(2026, 10, 11, 12, 30, 0), valentino, aut, "VISTO_BUENO_APROBADO", "EV-001", "PENDIENTE", "APROBADO", ""),
-            (new(2026, 10, 12, 16, 0, 0), jorge, adm, "ESPACIO_APROBADO", "EV-001", "PENDIENTE", "APROBADO", ""),
-            (new(2026, 10, 1, 8, 30, 0), "Facultad de Derecho", org, "SOLICITUD_ENVIADA", "EV-002", "", "PENDIENTE", ""),
-            (new(2026, 10, 2, 9, 12, 0), jorge, adm, "ESPACIO_APROBADO", "EV-002", "PENDIENTE", "APROBADO", ""),
-            (new(2026, 10, 5, 9, 0, 0), luciana, org, "SOLICITUD_ENVIADA", "EV-012", "", "PENDIENTE", ""),
-            (new(2026, 10, 6, 10, 0, 0), valentino, aut, "VISTO_BUENO_APROBADO", "EV-012", "PENDIENTE", "APROBADO", ""),
-            (new(2026, 10, 7, 15, 0, 0), jorge, adm, "ESPACIO_APROBADO", "EV-012", "PENDIENTE", "APROBADO", ""),
-            (new(2026, 10, 17, 8, 0, 0), "Sistema", "Sistema", "RESERVA_DESPLAZADA", "EV-012", "APROBADO", "PENDIENTE", "Desplazada por mayor prioridad."),
-            (new(2026, 10, 19, 9, 30, 0), luciana, org, "EVENTO_REPROGRAMADO", "EV-012", "PENDIENTE", "REPROGRAMADO", "Desplazado por un evento de mayor prioridad"),
-            (new(2026, 10, 15, 14, 0, 0), luciana, org, "SOLICITUD_ENVIADA", "EV-008", "", "PENDIENTE", ""),
-            (new(2026, 10, 18, 11, 58, 0), valentino, aut, "VISTO_BUENO_RECHAZADO", "EV-008", "PENDIENTE", "RECHAZADO",
-                "El espacio solicitado no cuenta con el equipamiento requerido."),
-            (new(2026, 10, 21, 11, 0, 0), "Centro Federado de Arte", org, "SOLICITUD_ENVIADA", "EV-004", "", "PENDIENTE", ""),
-            (new(2026, 10, 23, 16, 20, 0), luciana, org, "SOLICITUD_ENVIADA", "EV-005", "", "PENDIENTE", ""),
-            (new(2026, 10, 24, 9, 0, 0), valentino, aut, "VISTO_BUENO_APROBADO", "EV-005", "PENDIENTE", "APROBADO", ""),
-            (new(2026, 10, 26, 20, 15, 0), luciana, org, "SOLICITUD_ENVIADA", "EV-013", "", "PENDIENTE", ""),
-            (new(2026, 10, 24, 18, 0, 0), "Grupo Literario Palabra", org, "EVENTO_CANCELADO", "EV-007", "APROBADO", "CANCELADO", "Motivos propios"),
-            (new(2026, 10, 25, 10, 0, 0), "Facultad de Arquitectura", org, "EVENTO_REPROGRAMADO", "EV-006", "APROBADO", "REPROGRAMADO", "Motivos propios")
-        };
-
-        foreach (var h in historial)
-        {
-            Agregar(h.Fecha, h.Usuario, h.Rol, h.Accion, h.Evento, h.Antes, h.Despues, h.Motivo);
-        }
     }
 }

@@ -4,6 +4,7 @@ import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.espacio.Oficina;
 import pe.edu.pucp.eventia.model.espacio.OficinaDetalle;
 import pe.edu.pucp.eventia.rest.dto.OficinaDTO;
+import pe.edu.pucp.eventia.rest.util.Parametros;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,14 +39,14 @@ public final class OficinaMapper {
     }
 
     /** Solo los datos propios de la oficina: direccion y administrador van aparte. */
-    public static Oficina toModelo(OficinaDTO dto) {
+    public static Oficina toModelo(OficinaDTO dto, TipoEstado estadoPorDefecto) {
         Oficina o = new Oficina();
         o.setIdOficina(dto.getIdOficina());
         o.setNombre(dto.getNombre());
         o.setTelefonoAnexo(dto.getTelefonoAnexo());
         o.setCorreoElectronico(dto.getCorreoElectronico());
         o.setSitioWebUrl(dto.getSitioWebUrl());
-        o.setTipoEstado("INACTIVO".equals(dto.getEstado()) ? TipoEstado.INACTIVO : TipoEstado.ACTIVO);
+        o.setTipoEstado(Parametros.estado(dto.getEstado(), estadoPorDefecto));
         return o;
     }
 }

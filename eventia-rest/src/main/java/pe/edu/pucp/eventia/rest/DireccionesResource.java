@@ -11,7 +11,9 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
+import pe.edu.pucp.eventia.bl.error.BLException;
 import pe.edu.pucp.eventia.bl.error.NoEncontradoException;
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.bl.error.ValidacionException;
 import pe.edu.pucp.eventia.bl.espacio.DireccionBL;
 import pe.edu.pucp.eventia.bl.impl.espacio.DireccionBLImpl;
@@ -38,6 +40,9 @@ public class DireccionesResource {
     @Context
     private UriInfo uriInfo;
 
+    @Context
+    private jakarta.ws.rs.container.ContainerRequestContext peticion;
+
     public DireccionesResource() {
         direccionBL = new DireccionBLImpl();
     }
@@ -62,29 +67,41 @@ public class DireccionesResource {
     }
 
     @POST
-    public Response registrar(DireccionDTO dto) {
-        Direccion creada = direccionBL.save(DireccionMapper.toModelo(dto));
+    public Response registrar(DireccionDTO dto) throws BLException {
+        var cuenta = pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion);
+        Direccion creada = direccionBL.save(DireccionMapper.toModelo(dto, TipoEstado.ACTIVO));
+        // Una direccion tiene UNA autoridad: quien la crea queda a cargo (puede tener varias direcciones).
+        new pe.edu.pucp.eventia.bl.impl.usuario.CuentaBLImpl().asignarDireccion(cuenta.idAsistente(), creada.getIdDireccion());
         URI uri = uriInfo.getAbsolutePathBuilder().path(String.valueOf(creada.getIdDireccion())).build();
         return Response.created(uri).entity(DireccionMapper.toDTO(creada, 0)).build();
     }
 
     @PUT
     @Path("/{id}")
-    public Response actualizar(@PathParam("id") int id, DireccionDTO dto) throws ValidacionException {
+    public Response actualizar(@PathParam("id") int id, DireccionDTO dto) throws BLException {
         if (dto.getIdDireccion() != id) {
             throw new ValidacionException("El id de la ruta y el del cuerpo no coinciden.");
+        }
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirDireccion(
+                pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion), id);
+        Direccion actual = direccionBL.load(id);
+        if (actual == null) {
+            throw new NoEncontradoException("No existe la direccion con ID " + id + ".");
         }
         // Inactivar desde el formulario sigue la misma regla que dar de baja.
         if ("INACTIVO".equals(dto.getEstado()) && contarOficinasActivas(id) > 0) {
             throw new ValidacionException("No se puede inactivar: la direccion todavia tiene oficinas activas.");
         }
-        Direccion actualizada = direccionBL.update(DireccionMapper.toModelo(dto));
+        // Sin 'estado' en el cuerpo se conserva el actual (antes se reactivaba la direccion).
+        Direccion actualizada = direccionBL.update(DireccionMapper.toModelo(dto, actual.getTipoEstado()));
         return Response.ok(DireccionMapper.toDTO(actualizada, contarOficinasActivas(id))).build();
     }
 
     @DELETE
     @Path("/{id}")
-    public Response darDeBaja(@PathParam("id") int id) {
+    public Response darDeBaja(@PathParam("id") int id) throws BLException {
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirDireccion(
+                pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion), id);
         direccionBL.remove(id);
         return Response.noContent().build();
     }

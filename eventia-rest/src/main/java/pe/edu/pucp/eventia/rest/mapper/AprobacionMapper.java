@@ -40,6 +40,8 @@ public final class AprobacionMapper {
         dto.setResponsable(ap.getResponsable() != null ? ap.getResponsable() : "");
         dto.setMotivoRechazo(ap.getMotivoRechazo() != null ? ap.getMotivoRechazo() : "");
         dto.setTieneConflicto(ap.isTieneConflicto());
+        dto.setAforoEsperado(ap.getAforoEsperado());
+        dto.setDescripcionEvento(ap.getDescripcionEvento() != null ? ap.getDescripcionEvento() : "");
         return dto;
     }
 

@@ -133,6 +133,15 @@ public class InscripcionBLImpl implements InscripcionBL {
     }
 
     @Override
+    public List<CatalogoEvento> listarEventosPanel(String estado) throws BLException {
+        try {
+            return inscripcionDAO.listarEventosPanel(estado == null ? null : estado.trim().toUpperCase());
+        } catch (SQLException e) {
+            throw mapearErrorSQL(e);
+        }
+    }
+
+    @Override
     public CatalogoEvento obtenerCatalogoPorId(String idEvento) throws BLException {
         if (idEvento == null || idEvento.trim().isEmpty()) {
             throw new ValidacionException("El codigo del evento es requerido.");
@@ -168,8 +177,11 @@ public class InscripcionBLImpl implements InscripcionBL {
         if (idInscripcion <= 0) {
             throw new ValidacionException("El ID de la inscripcion debe ser un numero positivo.");
         }
+        if (identificador == null || identificador.isBlank()) {
+            throw new ValidacionException("El parametro 'usuario' es requerido para anular una inscripcion.");
+        }
         try {
-            inscripcionDAO.anular(idInscripcion, identificador != null ? identificador.trim() : null);
+            inscripcionDAO.anular(idInscripcion, identificador.trim());
         } catch (SQLException e) {
             throw mapearErrorSQL(e);
         }
@@ -224,6 +236,10 @@ public class InscripcionBLImpl implements InscripcionBL {
         String msg = e.getMessage();
         if (msg != null && (msg.contains("no existe") || msg.contains("No se encontró"))) {
             return new NoEncontradoException(msg);
+        }
+        // 1062 / 23000: clave duplicada (UNIQUE idAsistente+idEvento) cuando dos peticiones del mismo usuario compiten.
+        if (e.getErrorCode() == 1062 || "23000".equals(e.getSQLState())) {
+            return new ValidacionException("Ya te encuentras inscrito en este evento.");
         }
         if ("45000".equals(e.getSQLState()) || e.getErrorCode() == 1644) {
             return new ValidacionException(msg);

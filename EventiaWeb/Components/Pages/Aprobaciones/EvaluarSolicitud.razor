@@ -2,7 +2,7 @@
 
 @if (solicitud is null)
 {
-    <NoEncontrado Titulo="No encontramos esta solicitud" Mensaje="@($"No existe una solicitud con el número {Id}.")" Volver="@Bandeja" TextoVolver="Ir a la bandeja" />
+    <NoEncontrado Titulo="No encontramos esta solicitud" Mensaje="@(string.IsNullOrEmpty(errorCarga) ? $"No existe una solicitud con el número {Id}." : errorCarga)" Volver="@Bandeja" TextoVolver="Ir a la bandeja" />
 }
 else if (!EsDeMiPaso)
 {
@@ -34,12 +34,12 @@ else
                 <div class="card-header">Ficha del evento</div>
                 <div class="card-body">
                     <div class="row g-3">
-                        <div class="col-sm-6"><div class="text-muted small">Tipo</div>@DatosDemo.Etiqueta(evento.TipoEvento) · @DatosDemo.Etiqueta(evento.TipoModalidad)</div>
+                        <div class="col-sm-6"><div class="text-muted small">Tipo</div>@Catalogos.Etiqueta(evento.TipoEvento) · @Catalogos.Etiqueta(evento.TipoModalidad)</div>
                         <div class="col-sm-6"><div class="text-muted small">Facultad</div>@evento.Facultad</div>
                         <div class="col-sm-6"><div class="text-muted small">Fecha y horario</div>@evento.Fecha.ToString("dd/MM/yyyy") · @evento.Horario</div>
                         <div class="col-sm-6"><div class="text-muted small">Espacio</div>@evento.Espacio</div>
                         <div class="col-sm-6"><div class="text-muted small">Capacidad solicitada</div>@evento.Capacidad personas</div>
-                        <div class="col-sm-6"><div class="text-muted small">Categoría del organizador</div>@DatosDemo.Etiqueta(solicitud.Categoria) · nivel @solicitud.NivelPrioridad</div>
+                        <div class="col-sm-6"><div class="text-muted small">Categoría del organizador</div>@Catalogos.Etiqueta(solicitud.Categoria) · nivel @solicitud.NivelPrioridad</div>
                         <div class="col-12">
                             <div class="text-muted small">Descripción</div>
                             <div class="texto-enriquecido">@((MarkupString)evento.Descripcion)</div>
@@ -112,6 +112,10 @@ else
                             <button type="button" class="btn flex-fill @(rechazar ? "btn-outline-success" : "btn-success")" @onclick="() => rechazar = false"><i class="bi bi-check-lg me-1"></i>Aprobar</button>
                             <button type="button" class="btn flex-fill @(rechazar ? "btn-danger" : "btn-outline-danger")" @onclick="() => rechazar = true"><i class="bi bi-x-lg me-1"></i>Rechazar</button>
                         </div>
+                            @if (!string.IsNullOrEmpty(errorServidor))
+                            {
+                                <div class="alert alert-danger small py-2 mb-2">@errorServidor</div>
+                            }
                         @if (rechazar)
                         {
                             <label for="motivo" class="form-label">Motivo del rechazo</label>
@@ -159,7 +163,7 @@ else
                         }
                         @if (solicitud.Estado == "APROBADO" && !EsPasoAutoridad && Sesion.Es("Administrador"))
                         {
-                            @if (DatosDemo.BuscarActaRecepcionPorEvento(solicitud.IdEvento) is null)
+                            @if (!tieneActaEntrada)
                             {
                                 <a href="@Rutas.ActaRecepcionRegistrar(solicitud.IdEvento)" class="btn btn-primary w-100 mb-2">
                                     <i class="bi bi-file-earmark-plus me-1"></i>Crear Acta de Entrega
@@ -187,7 +191,7 @@ else
                                 <i class="bi bi-calendar2-week me-1"></i>Reprogramar evento
                             </a>
 
-                            @if (DatosDemo.PuedeCancelarAdministrador(evento))
+                            @if (HorasRestantes >= 48)   @* RF-09: el administrador solo cancela con 48 h o más *@
                             {
                                 <a href="@Rutas.EventoCancelar(evento.IdEvento)" class="btn btn-outline-danger w-100">
                                     <i class="bi bi-x-octagon me-1"></i>Cancelar evento (motivo obligatorio)

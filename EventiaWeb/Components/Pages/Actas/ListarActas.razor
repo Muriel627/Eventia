@@ -232,7 +232,7 @@ else
                                 </td>
                                 <td>@EstadoFirmaBadge(r.EstadoFirma)</td>
                                 <td class="text-end text-nowrap">
-                                    @if (r.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(r.Organizador))
+                                    @if (r.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(r.IdOrganizador))
                                     {
                                         <a href="@Rutas.ActaVer(r.IdActa)" class="btn btn-sm btn-warning">
                                             <i class="bi bi-pen me-1"></i>Firmar
@@ -348,7 +348,7 @@ else
                                 </td>
                                 <td>@EstadoFirmaBadge(s.EstadoFirma)</td>
                                 <td class="text-end text-nowrap">
-                                    @if (s.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(s.Organizador))
+                                    @if (s.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(s.IdOrganizador))
                                     {
                                         <a href="@Rutas.ActaVer(s.IdActa)" class="btn btn-sm btn-warning">
                                             <i class="bi bi-pen me-1"></i>Firmar
@@ -394,10 +394,10 @@ else
     }
 
     private List<ActaRecepcionVM> PendientesRecepcion =>
-        recepciones.Where(a => a.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(a.Organizador)).ToList();
+        recepciones.Where(a => a.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(a.IdOrganizador)).ToList();
 
     private List<ActaSalidaVM> PendientesSalida =>
-        salidas.Where(a => a.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(a.Organizador)).ToList();
+        salidas.Where(a => a.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(a.IdOrganizador)).ToList();
 
     // Estado de las dos firmas digitales del acta.
     private static RenderFragment EstadoFirmaBadge(string estado) => __builder =>

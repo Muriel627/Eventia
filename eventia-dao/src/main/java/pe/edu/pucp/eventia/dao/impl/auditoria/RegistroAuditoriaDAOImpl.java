@@ -54,6 +54,41 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
         return auditoria;
     }
 
+    @Override
+    public int idUsuarioDeAsistente(int idAsistente) {
+        String sql = "SELECT idUsuario FROM USUARIO WHERE idAsistente = ?";
+        try (Connection conn = conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idAsistente);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al buscar el usuario del asistente " + idAsistente + ": " + e.getMessage());
+            return 0;
+        }
+    }
+
+    @Override
+    public int idUsuarioDeIdentificador(String identificador) {
+        if (identificador == null || identificador.isBlank()) {
+            return 0;
+        }
+        String sql = "SELECT u.idUsuario FROM USUARIO u JOIN vw_cuenta c ON c.idAsistente = u.idAsistente "
+                + "WHERE c.codigoPUCP = ? OR LOWER(c.correoElectronico) = LOWER(?) LIMIT 1";
+        try (Connection conn = conectar();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, identificador.trim());
+            ps.setString(2, identificador.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al buscar el usuario '" + identificador + "': " + e.getMessage());
+            return 0;
+        }
+    }
+
     /** La bitacora no se modifica. */
     @Override
     public RegistroAuditoria update(RegistroAuditoria auditoria) {
@@ -98,14 +133,35 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
 
     @Override
     public List<RegistroAuditoria> listarConFiltros(String texto, String accion, LocalDateTime desde, LocalDateTime hasta) {
+        return listarConFiltros(texto, accion, desde, hasta, 0);
+    }
+
+    @Override
+    public pe.edu.pucp.eventia.model.auditoria.VerificacionAuditoria verificarCadena() {
+        try (Connection conn = conectar();
+             CallableStatement cs = conn.prepareCall("{call sp_verificar_auditoria()}");
+             ResultSet rs = cs.executeQuery()) {
+            if (rs.next()) {
+                return new pe.edu.pucp.eventia.model.auditoria.VerificacionAuditoria(
+                        rs.getBoolean("integra"), rs.getInt("revisados"), rs.getInt("sinSello"), rs.getInt("primerAlterado"));
+            }
+        } catch (SQLException e) {
+            System.err.println("Error en sp_verificar_auditoria (ejecute sql/MySQL/procedimientos-auditoria.sql): " + e.getMessage());
+        }
+        return null;   // no se pudo verificar: NO se afirma que este integra
+    }
+
+    @Override
+    public List<RegistroAuditoria> listarConFiltros(String texto, String accion, LocalDateTime desde, LocalDateTime hasta, int limite) {
         List<RegistroAuditoria> lista = new ArrayList<>();
-        String sql = "{call sp_listar_auditorias_filtro(?, ?, ?, ?)}";
+        String sql = "{call sp_listar_auditorias_filtro(?, ?, ?, ?, ?)}";
         try (Connection conn = conectar();
              CallableStatement cs = conn.prepareCall(sql)) {
             if (texto != null && !texto.isBlank()) cs.setString(1, texto.trim()); else cs.setNull(1, Types.VARCHAR);
             if (accion != null && !accion.isBlank()) cs.setString(2, accion.trim()); else cs.setNull(2, Types.VARCHAR);
             if (desde != null) cs.setTimestamp(3, Timestamp.valueOf(desde)); else cs.setNull(3, Types.TIMESTAMP);
             if (hasta != null) cs.setTimestamp(4, Timestamp.valueOf(hasta)); else cs.setNull(4, Types.TIMESTAMP);
+            cs.setInt(5, limite > 0 ? limite : Integer.MAX_VALUE);
 
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -124,6 +180,8 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
                     aud.setIdEntidadAfectada(rs.getInt("idEntidadAfectada"));
                     try { aud.setIdEvento(rs.getString("idEvento")); } catch (SQLException ignored) {}
                     try { aud.setNombreEvento(rs.getString("nombreEvento")); } catch (SQLException ignored) {}
+                    try { aud.setHashPrevio(rs.getString("hashPrevio")); } catch (SQLException ignored) {}
+                    try { aud.setHashRegistro(rs.getString("hashRegistro")); } catch (SQLException ignored) {}
                     aud.setEstadoAnterior(rs.getString("estadoAnterior"));
                     aud.setEstadoNuevo(rs.getString("estadoNuevo"));
                     aud.setMotivo(rs.getString("motivo"));

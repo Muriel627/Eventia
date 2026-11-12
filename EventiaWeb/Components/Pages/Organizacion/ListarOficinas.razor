@@ -41,9 +41,9 @@
                 <label for="estado" class="form-label">Estado</label>
                 <select id="estado" class="form-select" @bind="estado">
                     <option value="">Todos</option>
-                    @foreach (var s in DatosOrganizacion.Estados)
+                    @foreach (var s in Catalogos.Estados)
                     {
-                        <option value="@s">@DatosDemo.Etiqueta(s)</option>
+                        <option value="@s">@Catalogos.Etiqueta(s)</option>
                     }
                 </select>
             </div>

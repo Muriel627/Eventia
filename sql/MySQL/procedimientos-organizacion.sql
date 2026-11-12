@@ -71,9 +71,13 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La direccion padre no existe o esta inactiva.';
     END IF;
 
+    -- Una oficina tiene UN solo administrador (nueva oficina: ninguno todavia); una persona puede
+    -- administrar varias oficinas. Debe ser una persona activa que no sea estudiante.
     IF p_idAdministrador IS NOT NULL
-       AND EXISTS (SELECT 1 FROM ADMINISTRADOR WHERE idAsistente = p_idAdministrador) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La persona elegida ya administra otra oficina.';
+       AND NOT EXISTS (SELECT 1 FROM ASISTENTE a JOIN CATEGORIA_USUARIO c ON c.idCategoriaUsuario = a.idCategoriaUsuario
+                        WHERE a.idAsistente = p_idAdministrador AND a.esActivo = 'ACTIVO'
+                          AND a.tipoCuenta = 'PERSONA' AND c.nombre <> 'ESTUDIANTE') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El administrador debe ser una persona activa que no sea estudiante.';
     END IF;
 
     START TRANSACTION;

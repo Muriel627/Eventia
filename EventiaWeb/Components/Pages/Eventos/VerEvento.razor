@@ -83,25 +83,7 @@ else
                     <div class="progress mb-3" style="height:8px">
                         <div class="progress-bar" style="width:@(evento.PorcentajeOcupacion)%"></div>
                     </div>
-                    @if (evento.Estado is "APROBADO" or "REPROGRAMADO")
-                    {
-                        @if (yaInscrito)
-                        {
-                            <button type="button" class="btn btn-success w-100 mb-2" disabled>
-                                <i class="bi bi-check2-circle me-1"></i>Ya estás inscrito
-                            </button>
-                        }
-                        else if (evento.Capacidad > 0 && evento.CantidadInscritos >= evento.Capacidad)
-                        {
-                            <button type="button" class="btn btn-secondary w-100 mb-2" disabled>
-                                <i class="bi bi-x-circle me-1"></i>Sin vacantes
-                            </button>
-                        }
-                        else
-                        {
-                            <a href="@Rutas.InscripcionRegistrar(evento.IdEvento)" class="btn btn-primary w-100 mb-2">Inscribirme</a>
-                        }
-                    }
+                    <BotonInscripcion Evento="evento" YaInscrito="yaInscrito" Bloque="true" />
                     <a href="@Rutas.EventosListar" class="btn btn-outline-secondary w-100 mb-3">Volver al catálogo</a>
 
                     @* ======================================================= *@

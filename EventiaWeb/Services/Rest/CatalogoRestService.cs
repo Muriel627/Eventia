@@ -5,9 +5,11 @@ namespace EventiaWeb.Services.Rest;
 public class CatalogoRestService : ICatalogoService
 {
     private readonly string _baseUrl;
+    private readonly ClienteSeguro _api;
 
-    public CatalogoRestService(IConfiguration config)
+    public CatalogoRestService(IConfiguration config, ClienteSeguro api)
     {
+        _api = api;
         _baseUrl = (config["RestApi:BaseUrl"] ?? "http://localhost:8080/eventia-rest/api/v1").TrimEnd('/');
     }
 
@@ -35,5 +37,10 @@ public class CatalogoRestService : ICatalogoService
         var url = $"{_baseUrl}/eventos-publicados/{Uri.EscapeDataString(idEvento)}";
         return await HttpUtils.DoGet<CatalogoEventoDTO>(url);
     }
-}
 
+    public async Task<List<CatalogoEventoDTO>> ListarPanelAsync(string? estado = null)
+    {
+        var query = string.IsNullOrWhiteSpace(estado) ? "" : $"?estado={Uri.EscapeDataString(estado)}";
+        return await _api.Get<List<CatalogoEventoDTO>>($"{_baseUrl}/eventos/panel{query}");
+    }
+}

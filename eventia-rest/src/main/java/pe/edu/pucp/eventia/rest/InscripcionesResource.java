@@ -9,6 +9,8 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import pe.edu.pucp.eventia.bl.error.BLException;
 import pe.edu.pucp.eventia.bl.error.ValidacionException;
@@ -20,6 +22,7 @@ import pe.edu.pucp.eventia.rest.dto.InscripcionDTO;
 import pe.edu.pucp.eventia.rest.dto.InscripcionRegistroDTO;
 import pe.edu.pucp.eventia.rest.dto.RespuestaInscripcionDTO;
 import pe.edu.pucp.eventia.rest.mapper.InscripcionMapper;
+import pe.edu.pucp.eventia.rest.seguridad.Identidad;
 
 import java.net.URI;
 import java.util.List;
@@ -32,12 +35,22 @@ public class InscripcionesResource {
 
     private final InscripcionBL inscripcionBL = new InscripcionBLImpl();
 
+    @Context
+    private ContainerRequestContext peticion;
+
     @POST
     public Response inscribir(InscripcionRegistroDTO dto) throws BLException {
         if (dto == null) {
             throw new ValidacionException("Los datos de la inscripcion son requeridos.");
         }
-        ResultadoInscripcion res = inscripcionBL.inscribir(dto.getUsuario(), dto.getIdEvento());
+        // Solo se inscribe la propia cuenta autenticada (403 si el cuerpo trae a otra persona).
+        var cuenta = Identidad.cuenta(peticion);
+        if (!cuenta.puedeAsistir()) {
+            throw new pe.edu.pucp.eventia.bl.error.AccesoDenegadoException(
+                    "Las organizaciones estudiantiles solo organizan eventos: no se inscriben como asistentes.");
+        }
+        String usuario = Identidad.propio(cuenta, dto.getUsuario());
+        ResultadoInscripcion res = inscripcionBL.inscribir(usuario, dto.getIdEvento());
         RespuestaInscripcionDTO resp = new RespuestaInscripcionDTO(
                 res.getIdInscripcion(),
                 res.getIdEvento(),
@@ -52,17 +65,15 @@ public class InscripcionesResource {
     @PATCH
     @Path("/{id}/anular")
     public Response anular(@PathParam("id") int id, @QueryParam("usuario") String usuario) throws BLException {
-        inscripcionBL.anular(id, usuario);
+        inscripcionBL.anular(id, Identidad.propio(Identidad.cuenta(peticion), usuario));
         return Response.ok(Map.of("mensaje", "Inscripcion anulada correctamente.")).build();
     }
 
     @GET
     @Path("/mias")
     public Response listarMias(@QueryParam("usuario") String usuario) throws BLException {
-        if (usuario == null || usuario.trim().isEmpty()) {
-            throw new ValidacionException("El parametro 'usuario' es requerido.");
-        }
-        List<InscripcionResumen> lista = inscripcionBL.listarMisInscripciones(usuario.trim());
+        String propio = Identidad.propio(Identidad.cuenta(peticion), usuario);
+        List<InscripcionResumen> lista = inscripcionBL.listarMisInscripciones(propio);
         List<InscripcionDTO> dtos = InscripcionMapper.toDTOList(lista);
         return Response.ok(dtos).build();
     }
@@ -70,10 +81,8 @@ public class InscripcionesResource {
     @GET
     @Path("/asistidas")
     public Response listarAsistidas(@QueryParam("usuario") String usuario) throws BLException {
-        if (usuario == null || usuario.trim().isEmpty()) {
-            throw new ValidacionException("El parametro 'usuario' es requerido.");
-        }
-        List<InscripcionResumen> lista = inscripcionBL.listarEventosAsistidos(usuario.trim());
+        String propio = Identidad.propio(Identidad.cuenta(peticion), usuario);
+        List<InscripcionResumen> lista = inscripcionBL.listarEventosAsistidos(propio);
         List<InscripcionDTO> dtos = InscripcionMapper.toDTOList(lista);
         return Response.ok(dtos).build();
     }

@@ -326,8 +326,7 @@ else
         {
             evento = await Eventos.Reprogramar(evento.IdEvento, Sesion.Identificador, PorAdministrador,
                                                idNuevoEspacio, nuevaFecha, nuevaHoraInicio, nuevaHoraFin, textoMotivo);
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "EVENTO_REPROGRAMADO", evento.IdEvento,
-                               estadoAnterior, evento.Estado, textoMotivo);
+            // La auditoría de esta acción la registra el servidor (con la cuenta de la sesión).
             mostrarModal = true;
         }
         catch (ServicioException ex)

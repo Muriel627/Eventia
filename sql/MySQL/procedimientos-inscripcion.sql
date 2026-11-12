@@ -78,6 +78,53 @@ DROP PROCEDURE IF EXISTS _tmp_agregar_uq_inscripcion;
 -- 2. Procedimientos de Catálogo (RF-06, RF-07)
 -- ---------------------------------------------------------------------
 
+-- Panel de control del administrador: eventos de TODOS los estados (el catalogo solo publica los aprobados).
+DROP PROCEDURE IF EXISTS sp_panel_eventos;
+DELIMITER $$
+CREATE PROCEDURE sp_panel_eventos(
+    IN p_estado VARCHAR(20)
+)
+BEGIN
+    SELECT 
+        e.idEvento,
+        e.nombre,
+        e.descripcion,
+        e.tipoEvento,
+        e.tipoModalidad,
+        e.tipoEstadoEvento AS estado,
+        e.fecha,
+        e.horaInicio,
+        e.horaFin,
+        e.idEspacio,
+        esp.nombre AS espacio,
+        esp.ubicacion,
+        e.idOrganizador,
+        COALESCE(NULLIF(org.unidad, ''), CONCAT(a.nombres, ' ', a.apellidoPaterno)) AS organizador,
+        COALESCE(NULLIF(org.unidad, ''), o.nombre, 'Comunidad PUCP') AS facultad,
+        COALESCE(e.capacidad, esp.capacidadMaxima, 50) AS capacidad,
+        (
+            SELECT COUNT(*) 
+            FROM INSCRIPCION i 
+            WHERE i.idEvento = e.idEvento 
+              AND i.estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA')
+        ) AS cantidadInscritos,
+        GREATEST(0, CAST(COALESCE(e.capacidad, esp.capacidadMaxima, 50) AS SIGNED) - CAST((
+            SELECT COUNT(*) 
+            FROM INSCRIPCION i 
+            WHERE i.idEvento = e.idEvento 
+              AND i.estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA')
+        ) AS SIGNED)) AS vacantesDisponibles
+    FROM EVENTO e
+    JOIN ESPACIO esp ON esp.idEspacio = e.idEspacio
+    JOIN ORGANIZADOR org ON org.idAsistente = e.idOrganizador
+    JOIN ASISTENTE a ON a.idAsistente = org.idAsistente
+    LEFT JOIN ADMINISTRADOR ad ON ad.idAsistente = a.idAsistente
+    LEFT JOIN OFICINA o ON o.idOficina = ad.idOficina
+    WHERE (p_estado IS NULL OR p_estado = '' OR e.tipoEstadoEvento = p_estado)
+    ORDER BY e.fecha DESC, e.idEvento;
+END$$
+DELIMITER ;
+
 DROP PROCEDURE IF EXISTS sp_catalogo_eventos;
 DELIMITER $$
 CREATE PROCEDURE sp_catalogo_eventos(
@@ -186,7 +233,8 @@ BEGIN
     JOIN ASISTENTE a ON a.idAsistente = org.idAsistente
     LEFT JOIN ADMINISTRADOR ad ON ad.idAsistente = a.idAsistente
     LEFT JOIN OFICINA o ON o.idOficina = ad.idOficina
-    WHERE e.idEvento = p_idEvento;
+    WHERE e.idEvento = p_idEvento
+      AND e.tipoEstadoEvento NOT IN ('PENDIENTE', 'RECHAZADO');
 END$$
 DELIMITER ;
 
@@ -236,6 +284,13 @@ BEGIN
     DECLARE v_estadoExistente VARCHAR(20);
     DECLARE v_eventoCruce VARCHAR(150);
 
+    -- Cualquier error (incluido SIGNAL) deshace la transaccion y libera el bloqueo del evento.
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
     SET p_mensajeAviso = NULL;
 
     -- 1. Resolver asistente
@@ -245,32 +300,44 @@ BEGIN
             SET MESSAGE_TEXT = 'Usuario o asistente no encontrado en el sistema.';
     END IF;
 
-    -- 2. Validar que el evento exista y esté aprobado o reprogramado
+    -- Concurrencia: toda la secuencia validar-cupo + insertar es atomica y se serializa por evento.
+    -- FOR UPDATE bloquea la fila del EVENTO: una segunda inscripcion al mismo evento espera aqui hasta
+    -- que la primera haga COMMIT, y entonces cuenta los inscritos ya actualizados (no se pasa del aforo).
+    START TRANSACTION;
+
+    -- 2. Validar que el evento exista, este aprobado/reprogramado y aun no haya comenzado
     SELECT COALESCE(capacidad, 50), fecha, horaInicio, horaFin
     INTO v_capacidad, v_fecha, v_horaInicio, v_horaFin
     FROM EVENTO
     WHERE idEvento = p_idEvento
       AND tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-    LIMIT 1;
+    LIMIT 1
+    FOR UPDATE;
 
     IF v_fecha IS NULL THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'El evento no existe o no se encuentra publicado para inscripciones.';
     END IF;
 
-    -- 3. Validar duplicado
+    IF TIMESTAMP(v_fecha, v_horaInicio) <= NOW() THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'El evento ya comenzó o finalizó: las inscripciones están cerradas.';
+    END IF;
+
+    -- 3. Validar duplicado (FOR UPDATE: si hay una inscripcion previa, nadie mas la modifica a la vez)
     SELECT idInscripcion, estadoInscripcion
     INTO v_idExistente, v_estadoExistente
     FROM INSCRIPCION
     WHERE idAsistente = v_idAsistente AND idEvento = p_idEvento
-    LIMIT 1;
+    LIMIT 1
+    FOR UPDATE;
 
     IF v_estadoExistente IN ('PENDIENTE', 'CONFIRMADA') THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Ya te encuentras inscrito en este evento.';
     END IF;
 
-    -- 4. Validar vacantes contra EVENTO.capacidad (Contrato C2)
+    -- 4. Validar vacantes contra EVENTO.capacidad (Contrato C2), con el evento ya bloqueado
     SELECT COUNT(*) INTO v_inscritos
     FROM INSCRIPCION
     WHERE idEvento = p_idEvento AND estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA');
@@ -310,6 +377,8 @@ BEGIN
         VALUES (v_idAsistente, p_idEvento, NOW(), 'CONFIRMADA', FALSE);
         SET p_idInscripcion = LAST_INSERT_ID();
     END IF;
+
+    COMMIT;
 END$$
 DELIMITER ;
 
@@ -324,14 +393,20 @@ BEGIN
     DECLARE v_idAsistente INT UNSIGNED;
     DECLARE v_inscripcionValida INT UNSIGNED;
 
+    -- Solo el titular puede anular: el identificador es obligatorio y debe corresponder a un asistente real.
     IF p_identificador IS NOT NULL AND p_identificador <> '' THEN
         CALL sp_resolver_asistente(p_identificador, v_idAsistente);
+    END IF;
+
+    IF v_idAsistente IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'No se pudo identificar al usuario que anula la inscripción.';
     END IF;
 
     SELECT idInscripcion INTO v_inscripcionValida
     FROM INSCRIPCION
     WHERE idInscripcion = p_idInscripcion
-      AND (v_idAsistente IS NULL OR idAsistente = v_idAsistente)
+      AND idAsistente = v_idAsistente
       AND estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA')
     LIMIT 1;
 

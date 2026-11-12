@@ -26,8 +26,7 @@
             <NavLink class="nav-link" href="@Rutas.ArticulosListar"><i class="bi bi-box-seam"></i> Catálogo de artículos</NavLink>
             <NavLink class="nav-link" href="@Rutas.ActasListar"><i class="bi bi-clipboard2-check"></i> Actas de espacios</NavLink>
             <NavLink class="nav-link" href="@Rutas.UsuariosListar"><i class="bi bi-people"></i> Usuarios y roles</NavLink>
-            <NavLink class="nav-link" href="@Rutas.DireccionesListar"><i class="bi bi-diagram-3"></i> Direcciones</NavLink>
-            <NavLink class="nav-link" href="@Rutas.OficinasListar"><i class="bi bi-buildings"></i> Oficinas</NavLink>
+            <NavLink class="nav-link" href="@Rutas.OficinasListar"><i class="bi bi-buildings"></i> Mi oficina</NavLink>
             <NavLink class="nav-link" href="@Rutas.EspaciosBuscar"><i class="bi bi-search"></i> Reservar espacio</NavLink>
             <NavLink class="nav-link" href="@Rutas.AuditoriaListar"><i class="bi bi-journal-text"></i> Auditoría</NavLink>
             <NavLink class="nav-link" href="@Rutas.ReportesVer"><i class="bi bi-bar-chart-line"></i> Reportes</NavLink>
@@ -41,8 +40,12 @@
         else
         {
             <NavLink class="nav-link" href="@Rutas.EventosListar"><i class="bi bi-grid"></i> Eventos</NavLink>
-            <NavLink class="nav-link" href="@Rutas.InscripcionesListar"><i class="bi bi-ticket-perforated"></i> Mis inscripciones</NavLink>
-            <NavLink class="nav-link" href="@Rutas.EventosAsistidos"><i class="bi bi-calendar2-check"></i> Eventos asistidos</NavLink>
+            @if (Sesion.Tiene("Asistente"))
+            {
+                // Las organizaciones estudiantiles solo organizan: no se inscriben como asistentes.
+                <NavLink class="nav-link" href="@Rutas.InscripcionesListar"><i class="bi bi-ticket-perforated"></i> Mis inscripciones</NavLink>
+                <NavLink class="nav-link" href="@Rutas.EventosAsistidos"><i class="bi bi-calendar2-check"></i> Eventos asistidos</NavLink>
+            }
             <NavLink class="nav-link" href="@Rutas.NotificacionesListar"><i class="bi bi-bell"></i> Notificaciones
                 <ContadorNotificaciones />
             </NavLink>
@@ -60,6 +63,12 @@
                 <div class="nav-section">Autoridad</div>
                 <NavLink class="nav-link" href="@Rutas.AprobacionesAutoridad"><i class="bi bi-patch-check"></i> Visto bueno</NavLink>
                 <NavLink class="nav-link" href="@Rutas.ActasListar"><i class="bi bi-clipboard2-check"></i> Actas e inspección</NavLink>
+
+                <div class="nav-section">Gestión institucional</div>
+                <NavLink class="nav-link" href="@Rutas.DireccionesListar"><i class="bi bi-diagram-3"></i> Direcciones</NavLink>
+                <NavLink class="nav-link" href="@Rutas.OficinasListar"><i class="bi bi-buildings"></i> Oficinas</NavLink>
+                <NavLink class="nav-link" href="@Rutas.EspaciosListar"><i class="bi bi-building"></i> Espacios</NavLink>
+                <NavLink class="nav-link" href="@Rutas.ArticulosListar"><i class="bi bi-box-seam"></i> Catálogo de artículos</NavLink>
             }
         }
     </nav>

@@ -325,7 +325,7 @@
                                 <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                                 <td class="text-nowrap">
                                     <AccionesFila>
-                                        <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
+                                        <BotonInscripcion Evento="ev" YaInscrito="@idsInscritos.Contains(ev.IdEvento)" />
                                     </AccionesFila>
                                 </td>
                             </tr>
@@ -382,7 +382,7 @@
                                     <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                                     <td class="text-nowrap">
                                         <AccionesFila>
-                                            <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
+                                            <BotonInscripcion Evento="ev" YaInscrito="@idsInscritos.Contains(ev.IdEvento)" />
                                         </AccionesFila>
                                     </td>
                                 </tr>
@@ -456,7 +456,7 @@
                                 <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                                 <td class="text-nowrap">
                                     <AccionesFila>
-                                        <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
+                                        <BotonInscripcion Evento="ev" YaInscrito="@idsInscritos.Contains(ev.IdEvento)" />
                                     </AccionesFila>
                                 </td>
                             </tr>
@@ -533,7 +533,7 @@ else
                                     <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                                     <td class="text-nowrap">
                                         <AccionesFila>
-                                            <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
+                                            <BotonInscripcion Evento="ev" YaInscrito="@idsInscritos.Contains(ev.IdEvento)" />
                                         </AccionesFila>
                                     </td>
                                 </tr>
@@ -605,7 +605,7 @@ else
                             <td>@ev.CantidadInscritos / @ev.Capacidad</td>
                             <td class="text-nowrap">
                                 <AccionesFila>
-                                    <a href="@Rutas.InscripcionRegistrar(ev.IdEvento)" class="btn btn-sm btn-primary ms-1">Inscribirme</a>
+                                    <BotonInscripcion Evento="ev" YaInscrito="@idsInscritos.Contains(ev.IdEvento)" />
                                 </AccionesFila>
                             </td>
                         </tr>

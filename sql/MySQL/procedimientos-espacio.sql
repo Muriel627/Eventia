@@ -13,7 +13,7 @@ USE eventia;
 -- 1. ALTER (por si la BD de RDS aun tiene el esquema antiguo)
 -- ---------------------------------------------------------------------
 ALTER TABLE ESPACIO MODIFY tipoEspacio
-    ENUM('AULA','AUDITORIO','LABORATORIO','SALA_ESTUDIO','SALA_CONFERENCIAS','ZONA_DEPORTIVA','OTRO') NOT NULL;
+    ENUM('SALON','LABORATORIO','AUDITORIO','CANCHA_DEPORTIVA','SALA_ESTUDIO','SALA_USOS_MULTIPLES','AREA_VERDE') NOT NULL;
 ALTER TABLE ESPACIO MODIFY estado
     ENUM('DISPONIBLE','EN_MANTENIMIENTO','DANIADO','DE_BAJA') NOT NULL DEFAULT 'DISPONIBLE';
 
@@ -96,11 +96,11 @@ END IF;
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La ubicacion es obligatoria';
 END IF;
     IF p_tipoEspacio IS NULL OR p_tipoEspacio NOT IN
-       ('AULA','AUDITORIO','LABORATORIO','SALA_ESTUDIO','SALA_CONFERENCIAS','ZONA_DEPORTIVA','OTRO') THEN
+       ('SALON','LABORATORIO','AUDITORIO','CANCHA_DEPORTIVA','SALA_ESTUDIO','SALA_USOS_MULTIPLES','AREA_VERDE') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tipo de espacio no valido';
 END IF;
-    IF p_capacidadMaxima IS NULL OR p_capacidadMaxima <= 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La capacidad maxima debe ser mayor a 0';
+    IF p_capacidadMaxima IS NULL OR p_capacidadMaxima < 1 OR p_capacidadMaxima > 65535 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La capacidad maxima debe estar entre 1 y 65535';
 END IF;
     IF p_idOficina IS NULL
        OR NOT EXISTS (SELECT 1 FROM OFICINA WHERE idOficina = p_idOficina) THEN
@@ -143,11 +143,11 @@ END IF;
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La ubicacion es obligatoria';
 END IF;
     IF p_tipoEspacio IS NULL OR p_tipoEspacio NOT IN
-       ('AULA','AUDITORIO','LABORATORIO','SALA_ESTUDIO','SALA_CONFERENCIAS','ZONA_DEPORTIVA','OTRO') THEN
+       ('SALON','LABORATORIO','AUDITORIO','CANCHA_DEPORTIVA','SALA_ESTUDIO','SALA_USOS_MULTIPLES','AREA_VERDE') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tipo de espacio no valido';
 END IF;
-    IF p_capacidadMaxima IS NULL OR p_capacidadMaxima <= 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La capacidad maxima debe ser mayor a 0';
+    IF p_capacidadMaxima IS NULL OR p_capacidadMaxima < 1 OR p_capacidadMaxima > 65535 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La capacidad maxima debe estar entre 1 y 65535';
 END IF;
     IF p_idOficina IS NULL
        OR NOT EXISTS (SELECT 1 FROM OFICINA WHERE idOficina = p_idOficina) THEN
@@ -322,8 +322,8 @@ BEGIN
     DECLARE v_estadoArticulo VARCHAR(20) DEFAULT NULL;
     DECLARE v_idItem         INT DEFAULT NULL;
 
-    IF p_cantidad IS NULL OR p_cantidad <= 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad debe ser mayor a 0';
+    IF p_cantidad IS NULL OR p_cantidad < 1 OR p_cantidad > 65535 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad debe estar entre 1 y 65535';
 END IF;
     IF NULLIF(TRIM(p_nombre),'') IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del articulo es obligatorio';
@@ -351,6 +351,9 @@ WHERE idEspacio = p_idEspacio AND idArticulo = v_idArticulo;
 
 IF v_idItem IS NOT NULL THEN
         -- si ya estaba en el espacio, solo suma la cantidad (el estado no cambia)
+IF (SELECT cantidad FROM ITEM_INVENTARIO WHERE idItem = v_idItem) + p_cantidad > 65535 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad total del articulo en el espacio no puede superar 65535';
+END IF;
 UPDATE ITEM_INVENTARIO SET cantidad = cantidad + p_cantidad WHERE idItem = v_idItem;
 SET p_idItem = v_idItem;
 ELSE
@@ -371,8 +374,8 @@ BEGIN
     DECLARE v_estadoArticulo VARCHAR(20) DEFAULT NULL;
     DECLARE v_idEspacio      INT DEFAULT NULL;
 
-    IF p_cantidad IS NULL OR p_cantidad < 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad no puede ser negativa';
+    IF p_cantidad IS NULL OR p_cantidad < 0 OR p_cantidad > 65535 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad debe estar entre 0 y 65535';
 END IF;
     IF NULLIF(TRIM(p_nombre),'') IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El nombre del articulo es obligatorio';
@@ -450,6 +453,8 @@ CREATE PROCEDURE sp_insertar_bloqueo_mantenimiento(
     IN  p_estado          VARCHAR(50)
 )
 BEGIN
+    DECLARE v_conflictos INT DEFAULT 0;
+    DECLARE v_primerEvento VARCHAR(200) DEFAULT NULL;
     IF NOT EXISTS (SELECT 1 FROM ESPACIO WHERE idEspacio = p_idEspacio) THEN
         SIGNAL SQLSTATE '45001' SET MESSAGE_TEXT = 'El espacio no existe';
 END IF;
@@ -459,6 +464,22 @@ END IF;
     IF p_fechaHoraInicio IS NULL OR p_fechaHoraFin IS NULL OR p_fechaHoraFin <= p_fechaHoraInicio THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha fin debe ser posterior a la fecha inicio';
 END IF;
+
+    -- Un mantenimiento no puede pisar eventos ya pedidos o aprobados en ese espacio:
+    -- primero hay que cancelarlos o reprogramarlos.
+    SELECT COUNT(*), MIN(CONCAT(ev.nombre, ' (', DATE_FORMAT(ev.fecha, '%d/%m/%Y'), ')'))
+      INTO v_conflictos, v_primerEvento
+      FROM EVENTO ev
+     WHERE ev.idEspacio = p_idEspacio
+       AND ev.tipoEstadoEvento IN ('PENDIENTE','APROBADO','REPROGRAMADO')
+       AND TIMESTAMP(ev.fecha, ev.horaInicio) < p_fechaHoraFin
+       AND p_fechaHoraInicio < TIMESTAMP(ev.fecha, ev.horaFin);
+    IF COALESCE(p_estado,'ACTIVO') = 'ACTIVO' AND v_conflictos > 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = CONCAT('No se puede programar el mantenimiento: hay ', v_conflictos,
+                ' evento(s) en ese horario, por ejemplo ', v_primerEvento,
+                '. Cancelalos o reprogramalos primero');
+    END IF;
     IF COALESCE(p_estado,'ACTIVO') NOT IN ('ACTIVO','INACTIVO') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Estado del bloqueo no valido';
 END IF;
@@ -476,8 +497,11 @@ CREATE PROCEDURE sp_modificar_bloqueo_mantenimiento(
 )
 BEGIN
     DECLARE v_estado VARCHAR(20) DEFAULT NULL;
+    DECLARE v_idEspacio INT DEFAULT NULL;
+    DECLARE v_conflictos INT DEFAULT 0;
+    DECLARE v_primerEvento VARCHAR(200) DEFAULT NULL;
 
-SELECT estado INTO v_estado FROM BLOQUEO_MANTENIMIENTO WHERE idBloqueo = p_idBloqueo;
+SELECT estado, idEspacio INTO v_estado, v_idEspacio FROM BLOQUEO_MANTENIMIENTO WHERE idBloqueo = p_idBloqueo;
 IF v_estado IS NULL THEN
         SIGNAL SQLSTATE '45001' SET MESSAGE_TEXT = 'El bloqueo no existe';
 END IF;
@@ -490,6 +514,22 @@ END IF;
     IF p_fechaHoraInicio IS NULL OR p_fechaHoraFin IS NULL OR p_fechaHoraFin <= p_fechaHoraInicio THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha fin debe ser posterior a la fecha inicio';
 END IF;
+
+    -- Un mantenimiento no puede pisar eventos ya pedidos o aprobados en ese espacio:
+    -- primero hay que cancelarlos o reprogramarlos.
+    SELECT COUNT(*), MIN(CONCAT(ev.nombre, ' (', DATE_FORMAT(ev.fecha, '%d/%m/%Y'), ')'))
+      INTO v_conflictos, v_primerEvento
+      FROM EVENTO ev
+     WHERE ev.idEspacio = v_idEspacio
+       AND ev.tipoEstadoEvento IN ('PENDIENTE','APROBADO','REPROGRAMADO')
+       AND TIMESTAMP(ev.fecha, ev.horaInicio) < p_fechaHoraFin
+       AND p_fechaHoraInicio < TIMESTAMP(ev.fecha, ev.horaFin);
+    IF v_conflictos > 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = CONCAT('No se puede programar el mantenimiento: hay ', v_conflictos,
+                ' evento(s) en ese horario, por ejemplo ', v_primerEvento,
+                '. Cancelalos o reprogramalos primero');
+    END IF;
 
 UPDATE BLOQUEO_MANTENIMIENTO
 SET motivo = TRIM(p_motivo), fechaHoraInicio = p_fechaHoraInicio, fechaHoraFin = p_fechaHoraFin

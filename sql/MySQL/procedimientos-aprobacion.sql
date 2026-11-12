@@ -37,6 +37,8 @@ BEGIN
            e.fecha,
            e.horaInicio,
            e.horaFin,
+           e.capacidad                                                  AS aforoEsperado,
+           e.descripcion                                                AS descripcionEvento,
            esp.nombre                                                   AS espacio,
            esp.idEspacio,
            o.nombre                                                     AS oficina,
@@ -97,6 +99,8 @@ BEGIN
            e.fecha,
            e.horaInicio,
            e.horaFin,
+           e.capacidad                                                  AS aforoEsperado,
+           e.descripcion                                                AS descripcionEvento,
            esp.nombre                                                   AS espacio,
            esp.idEspacio,
            o.nombre                                                     AS oficina,
@@ -144,7 +148,9 @@ BEGIN
 END$$
 
 -- RF-08: Registra la decision de una solicitud de aprobacion en una transaccion.
--- Si la Autoridad aprueba, crea el paso ADMINISTRADOR_ESPACIO.
+-- Si la Autoridad aprueba, crea el paso ADMINISTRADOR_ESPACIO (salvo que la ruta sea de una sola
+-- aprobación: Administrador que reserva en su propia dirección; entonces el evento queda APROBADO).
+-- Solo la Autoridad de la dirección del espacio puede dar el visto bueno (sp_autoridad_puede_aprobar).
 -- Si el Administrador aprueba, el evento pasa a APROBADO.
 -- Si cualquiera rechaza, el evento pasa a RECHAZADO (motivo obligatorio).
 CREATE PROCEDURE sp_registrar_decision(
@@ -157,6 +163,10 @@ BEGIN
     DECLARE v_idEvento VARCHAR(20);
     DECLARE v_tipo     VARCHAR(30);
     DECLARE v_estadoActual VARCHAR(30);
+    DECLARE v_idOrganizador INT UNSIGNED;
+    DECLARE v_idEspacio     INT UNSIGNED;
+    DECLARE v_puede         TINYINT DEFAULT 0;
+    DECLARE v_ruta          VARCHAR(20);
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
@@ -180,6 +190,19 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La solicitud ya fue evaluada previamente.';
     END IF;
 
+    SELECT idOrganizador, idEspacio INTO v_idOrganizador, v_idEspacio FROM EVENTO WHERE idEvento = v_idEvento;
+    IF v_tipo = 'AUTORIDAD' THEN
+        CALL sp_autoridad_puede_aprobar(p_responsable, v_idEvento, v_puede);
+    ELSE
+        CALL sp_administrador_puede_aprobar(p_responsable, v_idEvento, v_puede);
+    END IF;
+    IF v_tipo = 'AUTORIDAD' AND v_puede = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Solo la Autoridad de la dirección a la que pertenece el espacio puede dar el visto bueno.';
+    END IF;
+    IF v_tipo = 'ADMINISTRADOR_ESPACIO' AND v_puede = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Solo el administrador de la oficina a cargo del espacio puede aprobar su uso.';
+    END IF;
+
     IF p_decision = 'APROBADO' THEN
         UPDATE REGISTRO_APROBACION
         SET estadoAprobacion = 'APROBADO',
@@ -188,7 +211,11 @@ BEGIN
             motivoRechazo    = NULL
         WHERE idAprobacion = p_idAprobacion;
 
-        IF v_tipo = 'AUTORIDAD' THEN
+        CALL sp_ruta_aprobacion(v_idOrganizador, v_idEspacio, v_ruta);
+        IF v_tipo = 'AUTORIDAD' AND v_ruta = 'AUTORIDAD' THEN
+            -- Administrador que reserva en SU dirección: la Autoridad es la única aprobación.
+            UPDATE EVENTO SET tipoEstadoEvento = 'APROBADO' WHERE idEvento = v_idEvento;
+        ELSEIF v_tipo = 'AUTORIDAD' THEN
             -- Crear el paso de ADMINISTRADOR_ESPACIO si no existe ya
             INSERT INTO REGISTRO_APROBACION (idEvento, tipoAprobacion, estadoAprobacion, esObligatoria, fechaEmision)
             VALUES (v_idEvento, 'ADMINISTRADOR_ESPACIO', 'PENDIENTE', TRUE, NOW())

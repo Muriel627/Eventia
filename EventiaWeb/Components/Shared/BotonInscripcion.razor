@@ -1,0 +1,31 @@
+@* Botón de inscripción que refleja el estado real: ya inscrito, sin vacantes o disponible. *@
+@if (Evento.Estado is not ("APROBADO" or "REPROGRAMADO"))
+{
+    @* Evento no publicado: sin botón. *@
+}
+else if (YaInscrito)
+{
+    <button type="button" class="@Clase btn-success" disabled>
+        <i class="bi bi-check2-circle me-1"></i>Ya estás inscrito
+    </button>
+}
+else if (SinVacantes)
+{
+    <button type="button" class="@Clase btn-secondary" disabled>
+        <i class="bi bi-x-circle me-1"></i>Sin vacantes
+    </button>
+}
+else
+{
+    <a href="@Rutas.InscripcionRegistrar(Evento.IdEvento)" class="@Clase btn-primary">Inscribirme</a>
+}
+
+@code {
+    [Parameter, EditorRequired] public EventoVM Evento { get; set; } = default!;
+    [Parameter] public bool YaInscrito { get; set; }
+    /// <summary>Botón de ancho completo (detalle) en vez de botón pequeño de tabla.</summary>
+    [Parameter] public bool Bloque { get; set; }
+
+    private bool SinVacantes => Evento.Capacidad > 0 && Evento.CantidadInscritos >= Evento.Capacidad;
+    private string Clase => Bloque ? "btn w-100 mb-2" : "btn btn-sm ms-1";
+}

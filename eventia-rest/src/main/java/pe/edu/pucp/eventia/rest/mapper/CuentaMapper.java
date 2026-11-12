@@ -2,6 +2,7 @@ package pe.edu.pucp.eventia.rest.mapper;
 
 import pe.edu.pucp.eventia.bl.error.ValidacionException;
 import pe.edu.pucp.eventia.bl.impl.usuario.CuentaBLImpl;
+import pe.edu.pucp.eventia.model.enums.TipoCuenta;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.usuario.Asistente;
 import pe.edu.pucp.eventia.model.usuario.CuentaEventia;
@@ -17,15 +18,16 @@ public final class CuentaMapper {
     private CuentaMapper() {
     }
 
-    public static CuentaDTO toCuentaDTO(CuentaEventia c) {
+    public static CuentaDTO toCuentaDTO(CuentaEventia c, String token) {
         CuentaDTO dto = new CuentaDTO();
+        dto.setToken(token);
         dto.setIdAsistente(c.idAsistente());
         dto.setCodigo(c.esOrganizacion() ? "" : c.codigoPUCP());   // las organizaciones no tienen codigo PUCP
         dto.setCorreo(c.correo());
         dto.setNombre(c.nombreCompleto());
         dto.setNombreCorto(c.esOrganizacion()
                 ? c.nombres()
-                : c.nombres().split(" ")[0] + " " + c.apellidoPaterno());
+                : (c.nombres().trim().split("\s+")[0] + " " + c.apellidoPaterno()).trim());
         dto.setTipoCuenta(c.tipoCuenta());
         dto.setCargo(c.cargo());
         dto.setCategoria(c.categoria());
@@ -34,6 +36,7 @@ public final class CuentaMapper {
         dto.setAdministraOficina(c.administraOficina());
         dto.setOficina(c.oficina() == null ? "" : c.oficina());
         dto.setRolMasAlto(c.rolMasAlto());
+        dto.setRoles(c.roles());
         return dto;
     }
 
@@ -50,6 +53,8 @@ public final class CuentaMapper {
         dto.setEstado(c.estado());
         dto.setRol(c.rolMasAlto());
         dto.setOficina(c.oficina());
+        dto.setTipoCuenta(c.tipoCuenta());
+        dto.setFemenino(c.femenino());
         dto.setUltimoAcceso(c.ultimoAcceso() == null ? null : c.ultimoAcceso().toString());
         return dto;
     }
@@ -72,7 +77,16 @@ public final class CuentaMapper {
         a.setApellidoMaterno(dto.getApellidoMaterno());
         a.setCorreoElectronico(dto.getCorreo());
         a.setCategoriaUsuario(CuentaBLImpl.categoria(dto.getCategoria()));
-        a.setEsActivo("INACTIVO".equals(dto.getEstado()) ? TipoEstado.INACTIVO : TipoEstado.ACTIVO);
+        if (dto.getTipoCuenta() != null && !dto.getTipoCuenta().isBlank()) {
+            try {
+                a.setTipoCuenta(TipoCuenta.valueOf(dto.getTipoCuenta().trim().toUpperCase()));
+            } catch (IllegalArgumentException ex) {
+                throw new ValidacionException("Tipo de cuenta invalido: use PERSONA u ORGANIZACION_ESTUDIANTIL.");
+            }
+        }
+        a.setFemenino(dto.getFemenino());   // null = conservar el valor actual
+        // El estado del cuerpo NO se usa: se crea ACTIVO y solo cambia por PATCH /usuarios/{id}/estado.
+        a.setEsActivo(TipoEstado.ACTIVO);
         return a;
     }
 }
