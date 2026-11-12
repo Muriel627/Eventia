@@ -7,5 +7,8 @@ public interface ICatalogoService
                                                    string? modalidad = null, string? texto = null);
 
     Task<CatalogoEventoDTO?> ObtenerEventoAsync(string idEvento);
+
+    // Panel del administrador: eventos de TODOS los estados (vacío = todos). Requiere sesión de Administrador.
+    Task<List<CatalogoEventoDTO>> ListarPanelAsync(string? estado = null);
 }
 

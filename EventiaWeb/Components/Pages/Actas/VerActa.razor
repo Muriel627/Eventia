@@ -21,6 +21,7 @@ else
     var evento = esRecepcion ? actaRecepcion!.Evento : actaSalida!.Evento;
     var espacio = esRecepcion ? actaRecepcion!.Espacio : actaSalida!.Espacio;
     var ubicacion = esRecepcion ? actaRecepcion!.Ubicacion : actaSalida!.Ubicacion;
+    var idOrganizador = esRecepcion ? actaRecepcion!.IdOrganizador : actaSalida!.IdOrganizador;
     var organizador = esRecepcion ? actaRecepcion!.Organizador : actaSalida!.Organizador;
     var fechaHora = esRecepcion ? actaRecepcion!.FechaHoraRegistro : actaSalida!.FechaHoraRegistro;
     var estadoEspacio = esRecepcion ? actaRecepcion!.EstadoEspacio : actaSalida!.EstadoEspacio;
@@ -29,10 +30,10 @@ else
     var inventario = esRecepcion ? actaRecepcion!.Inventario : actaSalida!.Inventario;
     var firmaAdmin = esRecepcion ? actaRecepcion!.FirmaAdministrador : actaSalida!.FirmaAdministrador;
     var firmaOrg = esRecepcion ? actaRecepcion!.FirmaOrganizador : actaSalida!.FirmaOrganizador;
-    var puedeFirmar = Sesion.ActuaComoOrganizador(organizador)
+    var puedeFirmar = Sesion.ActuaComoOrganizador(idOrganizador)
                       && firmaAdmin is not null && firmaOrg is null;
 
-    @if (!Sesion.Es("Administrador", "Autoridad") && (!Sesion.Es("Organizador") || !Sesion.EsMiOrganizacion(organizador)))
+    @if (!Sesion.Es("Administrador", "Autoridad") && (!Sesion.Es("Organizador") || !Sesion.EsMiOrganizacion(idOrganizador)))
     {
         <AccesoRestringido Roles="@(new[] { "Administrador", "Autoridad", "Organizador" })" />
     }
@@ -428,11 +429,7 @@ else
             var idEvento = esRecepcion ? actaRecepcion?.IdEvento : actaSalida?.IdEvento;
             var firma = esRecepcion ? actaRecepcion?.FirmaOrganizador : actaSalida?.FirmaOrganizador;
 
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ACTA_FIRMADA_ORGANIZADOR", idEvento ?? IdActa,
-                               "PENDIENTE_FIRMA_ORGANIZADOR", "FIRMADA",
-                               string.IsNullOrWhiteSpace(observacionFirma)
-                                   ? $"Firma conforme del acta {IdActa}"
-                                   : $"Firma del acta {IdActa} con observación: {observacionFirma.Trim()}");
+            // La auditoría de esta acción la registra el servidor (con la cuenta de la sesión).
 
             mensajeFirma = $"Firmaste el acta {IdActa}. Código de verificación: {firma?.CodigoVerificacion}. " +
                            "El acta quedó cerrada con la firma de ambas partes.";

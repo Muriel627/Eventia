@@ -9,39 +9,73 @@ namespace EventiaWeb.Services.Rest;
 public class NotificacionService : INotificacionService
 {
     private readonly string urlBase;
+    private readonly ClienteSeguro api;
 
     public event Action? Cambiaron;
 
-    public NotificacionService(IConfiguration configuracion)
+    // Copia de la última respuesta (ver ObtenerResumen).
+    private static readonly TimeSpan VigenciaResumen = TimeSpan.FromSeconds(3);
+    private Task<ResumenNotificaciones>? resumenEnCurso;
+    private DateTime resumenDesde;
+    private int? ultimoContador;
+
+    public NotificacionService(IConfiguration configuracion, ClienteSeguro api)
     {
+        this.api = api;
         urlBase = $"{configuracion["RestApi:BaseUrl"]!}/notificaciones";
     }
 
     public async Task<List<NotificacionVM>> Listar(string usuario) =>
-        (await HttpUtils.DoGet<List<NotificacionDTO>>($"{urlBase}?usuario={Uri.EscapeDataString(usuario)}"))
+        (await api.Get<List<NotificacionDTO>>($"{urlBase}?usuario={Uri.EscapeDataString(usuario)}"))
             .Select(ToViewModel).ToList();
 
+    public Task<ResumenNotificaciones> ObtenerResumen(string usuario, int limite = 5)
+    {
+        if (resumenEnCurso is not null && DateTime.UtcNow - resumenDesde < VigenciaResumen && !resumenEnCurso.IsFaulted)
+            return resumenEnCurso;
+
+        resumenDesde = DateTime.UtcNow;
+        resumenEnCurso = CargarResumen(usuario, limite);
+        return resumenEnCurso;
+    }
+
+    private async Task<ResumenNotificaciones> CargarResumen(string usuario, int limite)
+    {
+        var dto = await api.Get<ResumenNotificacionesDTO>(
+            $"{urlBase}/resumen?usuario={Uri.EscapeDataString(usuario)}&limite={limite}");
+        var resumen = new ResumenNotificaciones(dto.NoLeidas, dto.Ultimas.Select(ToViewModel).ToList());
+
+        // Si llegó algo nuevo mientras el usuario seguía en la misma pantalla, se avisa a los demás componentes.
+        var cambio = ultimoContador is not null && ultimoContador != resumen.NoLeidas;
+        ultimoContador = resumen.NoLeidas;
+        if (cambio) Cambiaron?.Invoke();
+        return resumen;
+    }
+
     public async Task<int> ContarNoLeidas(string usuario) =>
-        (await HttpUtils.DoGet<ContadorDTO>($"{urlBase}/no-leidas?usuario={Uri.EscapeDataString(usuario)}")).Cantidad;
+        (await api.Get<ContadorDTO>($"{urlBase}/no-leidas?usuario={Uri.EscapeDataString(usuario)}")).Cantidad;
 
     public async Task MarcarLeida(int idNotificacion, string usuario)
     {
-        await HttpUtils.DoPatch<object, ContadorDTO>(
+        await api.Patch<object, ContadorDTO>(
             $"{urlBase}/{idNotificacion}/leida?usuario={Uri.EscapeDataString(usuario)}", new { });
+        resumenEnCurso = null;
         Cambiaron?.Invoke();
     }
 
     public async Task<int> MarcarTodasLeidas(string usuario)
     {
-        var resultado = await HttpUtils.DoPatch<object, ContadorDTO>(
+        var resultado = await api.Patch<object, ContadorDTO>(
             $"{urlBase}/leidas?usuario={Uri.EscapeDataString(usuario)}", new { });
+        resumenEnCurso = null;
         Cambiaron?.Invoke();
         return resultado.Cantidad;
     }
 
     public async Task Eliminar(int idNotificacion, string usuario)
     {
-        await HttpUtils.DoDelete($"{urlBase}/{idNotificacion}?usuario={Uri.EscapeDataString(usuario)}");
+        await api.Delete($"{urlBase}/{idNotificacion}?usuario={Uri.EscapeDataString(usuario)}");
+        resumenEnCurso = null;
         Cambiaron?.Invoke();
     }
 

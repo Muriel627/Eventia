@@ -30,6 +30,8 @@ public class AprobacionDTO implements Serializable {
     private String observacion;
     private boolean tieneConflicto;
     private Integer posicionListaEspera;
+    private int aforoEsperado;
+    private String descripcionEvento;
 
     public AprobacionDTO() {}
 
@@ -113,5 +115,10 @@ public class AprobacionDTO implements Serializable {
 
     public Integer getPosicionListaEspera() { return posicionListaEspera; }
     public void setPosicionListaEspera(Integer posicionListaEspera) { this.posicionListaEspera = posicionListaEspera; }
-}
 
+    public int getAforoEsperado() { return aforoEsperado; }
+    public void setAforoEsperado(int aforoEsperado) { this.aforoEsperado = aforoEsperado; }
+
+    public String getDescripcionEvento() { return descripcionEvento; }
+    public void setDescripcionEvento(String descripcionEvento) { this.descripcionEvento = descripcionEvento; }
+}

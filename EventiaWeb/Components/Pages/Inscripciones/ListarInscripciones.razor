@@ -111,8 +111,16 @@ else if (pestañaActiva == "vigentes")
                             <td class="text-nowrap">
                                 @if (ins.Estado != "CANCELADA")
                                 {
-                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Anular inscripción" @onclick="() => PrepararAnulacion(ins)">
-                                        <i class="bi bi-x-circle me-1"></i>Anular
+                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Anular inscripción" disabled="@anulando" @onclick="() => PrepararAnulacion(ins)">
+                                        @if (anulando && inscripcionAAnular?.IdInscripcion == ins.IdInscripcion)
+                                        {
+                                            <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                            <span>Anulando...</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-x-circle me-1"></i><span>Anular</span>
+                                        }
                                     </button>
                                 }
                             </td>
@@ -207,6 +215,7 @@ else
     private string filtroEstado = "";
     private bool cargando = true;
     private bool mostrarModalAnular;
+    private bool anulando;
     private string? mensajeFeedback;
     private string? errorMensaje;
 
@@ -273,7 +282,9 @@ else
 
     private async Task ConfirmarAnulacionAsync()
     {
-        if (inscripcionAAnular is null) return;
+        if (inscripcionAAnular is null || anulando) return;
+        anulando = true;
+        errorMensaje = null;
         try
         {
             await InscripcionService.AnularAsync(inscripcionAAnular.IdInscripcion, Sesion.Identificador);
@@ -286,6 +297,7 @@ else
         }
         finally
         {
+            anulando = false;
             inscripcionAAnular = null;
         }
     }

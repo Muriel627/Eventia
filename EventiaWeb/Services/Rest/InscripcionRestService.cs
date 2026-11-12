@@ -5,9 +5,11 @@ namespace EventiaWeb.Services.Rest;
 public class InscripcionRestService : IInscripcionService
 {
     private readonly string _baseUrl;
+    private readonly ClienteSeguro api;
 
-    public InscripcionRestService(IConfiguration config)
+    public InscripcionRestService(IConfiguration config, ClienteSeguro api)
     {
+        this.api = api;
         _baseUrl = (config["RestApi:BaseUrl"] ?? "http://localhost:8080/eventia-rest/api/v1").TrimEnd('/');
     }
 
@@ -19,25 +21,25 @@ public class InscripcionRestService : IInscripcionService
             IdEvento = idEvento,
             Usuario = usuario
         };
-        return await HttpUtils.DoPost<InscripcionRegistroDTO, RespuestaInscripcionDTO>(url, cuerpo);
+        return await api.Post<InscripcionRegistroDTO, RespuestaInscripcionDTO>(url, cuerpo);
     }
 
     public async Task AnularAsync(int idInscripcion, string usuario)
     {
         var url = $"{_baseUrl}/inscripciones/{idInscripcion}/anular?usuario={Uri.EscapeDataString(usuario)}";
-        await HttpUtils.DoPatch<object, object>(url, new { });
+        await api.Patch<object, object>(url, new { });
     }
 
     public async Task<List<InscripcionDTO>> ListarMisInscripcionesAsync(string usuario)
     {
         var url = $"{_baseUrl}/inscripciones/mias?usuario={Uri.EscapeDataString(usuario)}";
-        return await HttpUtils.DoGet<List<InscripcionDTO>>(url);
+        return await api.Get<List<InscripcionDTO>>(url);
     }
 
     public async Task<List<InscripcionDTO>> ListarEventosAsistidosAsync(string usuario)
     {
         var url = $"{_baseUrl}/inscripciones/asistidas?usuario={Uri.EscapeDataString(usuario)}";
-        return await HttpUtils.DoGet<List<InscripcionDTO>>(url);
+        return await api.Get<List<InscripcionDTO>>(url);
     }
 }
 

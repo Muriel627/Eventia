@@ -1,4 +1,5 @@
 @page "/espacios/buscar"
+@using EventiaWeb.Services.Rest
 
 <PageTitle>Buscar espacios - Eventia</PageTitle>
 
@@ -26,15 +27,15 @@
             </div>
             <div class="col-md-6 col-lg-3">
                 <label for="capacidad" class="form-label">Capacidad mínima</label>
-                <input id="capacidad" type="number" class="form-control" min="1" @bind="capacidad" />
+                <input id="capacidad" type="number" class="form-control" min="1" max="65535" step="1" @bind="capacidad" />
             </div>
             <div class="col-md-6 col-lg-3">
                 <label for="tipo" class="form-label">Tipo de espacio</label>
                 <select id="tipo" class="form-select" @bind="tipo">
                     <option value="">Todos</option>
-                    @foreach (var t in DatosDemo.TiposEspacio)
+                    @foreach (var t in Catalogos.TiposEspacio)
                     {
-                        <option value="@t">@DatosDemo.Etiqueta(t)</option>
+                        <option value="@t">@Catalogos.Etiqueta(t)</option>
                     }
                 </select>
             </div>
@@ -53,7 +54,15 @@
     </span>
 </p>
 
-@if (resultados.Count == 0)
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-warning" role="status">@error</div>
+}
+else if (cargando)
+{
+    <div class="alert alert-info" role="status">Buscando espacios...</div>
+}
+else if (resultados.Count == 0)
 {
     <div class="alert alert-info" role="status">No se encontraron espacios con esos filtros.</div>
 }
@@ -69,21 +78,26 @@ else
                             <h3 class="h6 fw-bold mb-0">@r.Espacio.Nombre</h3>
                             <span class="estado @r.Clase"><span class="estado-punto"></span>@r.Texto</span>
                         </div>
-                        <div class="small text-muted mb-3">@DatosDemo.Etiqueta(r.Espacio.TipoEspacio) · @r.Espacio.Ubicacion · @r.Espacio.CapacidadMaxima personas</div>
+                        <div class="small text-muted mb-3">@Catalogos.Etiqueta(r.Espacio.TipoEspacio) · @r.Espacio.Ubicacion · @r.Espacio.CapacidadMaxima personas</div>
 
-                        @if (r.Cruce is not null)
+                        @if (r.Texto == "Ocupado")
                         {
                             <div class="alert alert-warning small py-2">
-                                Reservado por <strong>@r.Cruce.Organizador</strong> de @r.Cruce.Horario. Puedes entrar a la lista de espera.
+                                Ya hay una reserva en ese horario. Puedes entrar a la lista de espera.
+                            </div>
+                        }
+                        else if (r.Bloqueo is not null)
+                        {
+                            <div class="alert alert-secondary small py-2">
+                                <i class="bi bi-tools me-1"></i>Bloqueado por mantenimiento del
+                                <strong>@r.Bloqueo.Inicio.ToString("dd/MM/yyyy HH:mm")</strong> al
+                                <strong>@r.Bloqueo.Fin.ToString("dd/MM/yyyy HH:mm")</strong>.
                             </div>
                         }
                         else if (r.Texto == "En mantenimiento")
                         {
                             <div class="alert alert-secondary small py-2">
-                                <i class="bi bi-tools me-1"></i>Bloqueado por mantenimiento del
-                                <strong>@(r.Espacio.FechaInicioMant?.ToString("dd/MM/yyyy") ?? "19/11/2026")</strong> al
-                                <strong>@(r.Espacio.FechaFinMant?.ToString("dd/MM/yyyy") ?? "21/11/2026")</strong>
-                                (de @(r.Espacio.HoraInicioMant?.ToString("HH:mm") ?? "08:00") a @(r.Espacio.HoraFinMant?.ToString("HH:mm") ?? "18:00")).
+                                <i class="bi bi-tools me-1"></i>El espacio no está disponible por el momento (@Catalogos.Etiqueta(r.Espacio.Estado)).
                             </div>
                         }
 
@@ -92,7 +106,7 @@ else
                             {
                                 <a href="@UrlSolicitud(r.Espacio, false)" class="btn btn-primary btn-sm w-100">Solicitar reserva</a>
                             }
-                            else if (r.Cruce is not null)
+                            else if (r.Texto == "Ocupado")
                             {
                                 <a href="@UrlSolicitud(r.Espacio, true)" class="btn btn-outline-primary btn-sm w-100">Unirme a la lista de espera</a>
                             }

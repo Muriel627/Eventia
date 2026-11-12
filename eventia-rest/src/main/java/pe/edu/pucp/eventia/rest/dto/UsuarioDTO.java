@@ -14,6 +14,8 @@ public class UsuarioDTO {
     private String rol;
     private String oficina;
     private String ultimoAcceso;
+    private String tipoCuenta;    // PERSONA u ORGANIZACION_ESTUDIANTIL (opcional al guardar)
+    private Boolean femenino;     // opcional al guardar: si falta se conserva el valor actual
 
     public UsuarioDTO() {
     }
@@ -112,5 +114,21 @@ public class UsuarioDTO {
 
     public void setUltimoAcceso(String ultimoAcceso) {
         this.ultimoAcceso = ultimoAcceso;
+    }
+
+    public String getTipoCuenta() {
+        return tipoCuenta;
+    }
+
+    public void setTipoCuenta(String tipoCuenta) {
+        this.tipoCuenta = tipoCuenta;
+    }
+
+    public Boolean getFemenino() {
+        return femenino;
+    }
+
+    public void setFemenino(Boolean femenino) {
+        this.femenino = femenino;
     }
 }

@@ -41,6 +41,40 @@ public class AuditoriaBLImpl implements AuditoriaBL {
     }
 
     @Override
+    public RegistroAuditoria registrarAccionDeAsistente(int idAsistente, String accion, String entidad, int idEntidad,
+                                                        String estadoAnterior, String estadoNuevo, String motivo) {
+        int idUsuario = idAsistente > 0 ? auditoriaDAO.idUsuarioDeAsistente(idAsistente) : AuditoriaBL.USUARIO_SISTEMA;
+        return registrarAccion(idUsuario, accion, entidad, idEntidad, estadoAnterior, estadoNuevo, motivo);
+    }
+
+    @Override
+    public RegistroAuditoria registrarAccionDeIdentificador(String identificador, String accion, String entidad,
+                                                            int idEntidad, String estadoAnterior, String estadoNuevo,
+                                                            String motivo) {
+        int idUsuario = auditoriaDAO.idUsuarioDeIdentificador(identificador);
+        return registrarAccion(idUsuario, accion, entidad, idEntidad, estadoAnterior, estadoNuevo, motivo);
+    }
+
+    @Override
+    public void registrarAccionDeEvento(String identificador, String accion, String idEvento,
+                                        String estadoAnterior, String estadoNuevo, String motivo) {
+        try {
+            int numero = 0;
+            try {
+                numero = Integer.parseInt(idEvento == null ? "" : idEvento.replaceAll("\\D", ""));
+            } catch (NumberFormatException ignorada) {
+                // sin numero: se guarda con id 0
+            }
+            if (registrarAccionDeIdentificador(identificador, accion, "EVENTO", numero,
+                    estadoAnterior, estadoNuevo, motivo) == null) {
+                System.err.println("No se pudo guardar la auditoria " + accion + " del evento " + idEvento);
+            }
+        } catch (RuntimeException ex) {
+            System.err.println("Error al auditar " + accion + " del evento " + idEvento + ": " + ex.getMessage());
+        }
+    }
+
+    @Override
     public RegistroAuditoria registrarAccion(int idUsuario, String accion, String entidad, int idEntidad,
                                              String estadoAnterior, String estadoNuevo, String motivo) {
         return registrarAuditoria(crear(idUsuario, accion, entidad, idEntidad, estadoAnterior, estadoNuevo, motivo));
@@ -61,6 +95,17 @@ public class AuditoriaBLImpl implements AuditoriaBL {
     @Override
     public List<RegistroAuditoria> listarConFiltros(String texto, String accion, LocalDateTime desde, LocalDateTime hasta) {
         return auditoriaDAO.listarConFiltros(texto, accion, desde, hasta);
+    }
+
+    @Override
+    public List<RegistroAuditoria> listarConFiltros(String texto, String accion, LocalDateTime desde,
+                                                    LocalDateTime hasta, int limite) {
+        return auditoriaDAO.listarConFiltros(texto, accion, desde, hasta, limite);
+    }
+
+    @Override
+    public pe.edu.pucp.eventia.model.auditoria.VerificacionAuditoria verificarIntegridad() {
+        return auditoriaDAO.verificarCadena();
     }
 
     @Override

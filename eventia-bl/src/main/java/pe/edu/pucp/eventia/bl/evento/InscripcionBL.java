@@ -39,6 +39,9 @@ public interface InscripcionBL {
 
     CatalogoEvento obtenerCatalogoPorId(String idEvento) throws BLException;
 
+    /** Panel del administrador: eventos de todos los estados (estado vacio = todos). */
+    List<CatalogoEvento> listarEventosPanel(String estado) throws BLException;
+
     ResultadoInscripcion inscribir(String identificador, String idEvento) throws BLException;
 
     void anular(int idInscripcion, String identificador) throws BLException;

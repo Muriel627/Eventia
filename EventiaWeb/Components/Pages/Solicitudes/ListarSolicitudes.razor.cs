@@ -105,8 +105,7 @@ public partial class ListarSolicitudes
         try
         {
             var resultado = await Eventos.Cancelar(ev.IdEvento, Sesion.Identificador, false, motivo);
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, retiro ? "SOLICITUD_RETIRADA" : "EVENTO_CANCELADO",
-                               ev.IdEvento, ev.Estado, resultado.Estado, motivo.Trim());
+            // La auditoría de esta acción la registra el servidor (con la cuenta de la sesión).
             aviso = retiro
                 ? $"Se retiró la solicitud «{ev.Nombre}»."
                 : $"Se canceló «{ev.Nombre}»" + (ev.Inscritos > 0 ? $" y se avisó a los {ev.Inscritos} inscritos." : ".");

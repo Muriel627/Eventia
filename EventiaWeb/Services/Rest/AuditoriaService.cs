@@ -10,10 +10,12 @@ public interface IAuditoriaService
 
 public class AuditoriaService : IAuditoriaService
 {
+    private readonly ClienteSeguro api;
     private readonly string baseUrl;
 
-    public AuditoriaService(IConfiguration config)
+    public AuditoriaService(IConfiguration config, ClienteSeguro api)
     {
+        this.api = api;
         baseUrl = config["RestApi:BaseUrl"] ?? "http://localhost:8080/eventia-rest/api/v1";
     }
 
@@ -22,7 +24,7 @@ public class AuditoriaService : IAuditoriaService
         var fDesde = desde.HasValue ? desde.Value.ToString("yyyy-MM-dd") : "";
         var fHasta = hasta.HasValue ? hasta.Value.ToString("yyyy-MM-dd") : "";
         var url = $"{baseUrl}/auditoria?texto={Uri.EscapeDataString(texto ?? "")}&accion={Uri.EscapeDataString(accion ?? "")}&desde={fDesde}&hasta={fHasta}";
-        return await HttpUtils.DoGet<List<AuditoriaDTO>>(url);
+        return await api.Get<List<AuditoriaDTO>>(url);
     }
 
     public async Task<AuditoriaDTO> Registrar(AuditoriaDTO registro)

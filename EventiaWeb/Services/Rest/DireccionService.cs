@@ -5,21 +5,23 @@ namespace EventiaWeb.Services.Rest;
 
 public class DireccionService : IDireccionService
 {
+    private readonly ClienteSeguro api;   // envia el token de la sesion (ver ClienteSeguro)
     private readonly string urlBase;
 
-    public DireccionService(IConfiguration configuracion)
+    public DireccionService(IConfiguration configuracion, ClienteSeguro api)
     {
+        this.api = api;
         urlBase = $"{configuracion["RestApi:BaseUrl"]!}/direcciones";
     }
 
     public async Task<List<DireccionVM>> Listar() =>
-        (await HttpUtils.DoGet<List<DireccionDTO>>(urlBase)).Select(ToViewModel).ToList();
+        (await api.Get<List<DireccionDTO>>(urlBase)).Select(ToViewModel).ToList();
 
     public async Task<DireccionVM?> Obtener(int id)
     {
         try
         {
-            return ToViewModel(await HttpUtils.DoGet<DireccionDTO>($"{urlBase}/{id}"));
+            return ToViewModel(await api.Get<DireccionDTO>($"{urlBase}/{id}"));
         }
         catch (ServicioException ex) when (ex.EsNoEncontrado)
         {
@@ -28,12 +30,12 @@ public class DireccionService : IDireccionService
     }
 
     public async Task<DireccionVM> Registrar(DireccionVM direccion) =>
-        ToViewModel(await HttpUtils.DoPost<DireccionDTO, DireccionDTO>(urlBase, ToDto(direccion)));
+        ToViewModel(await api.Post<DireccionDTO, DireccionDTO>(urlBase, ToDto(direccion)));
 
     public async Task<DireccionVM> Actualizar(DireccionVM direccion) =>
-        ToViewModel(await HttpUtils.DoPut<DireccionDTO, DireccionDTO>($"{urlBase}/{direccion.IdDireccion}", ToDto(direccion)));
+        ToViewModel(await api.Put<DireccionDTO, DireccionDTO>($"{urlBase}/{direccion.IdDireccion}", ToDto(direccion)));
 
-    public Task DarDeBaja(int id) => HttpUtils.DoDelete($"{urlBase}/{id}");
+    public Task DarDeBaja(int id) => api.Delete($"{urlBase}/{id}");
 
     private static DireccionVM ToViewModel(DireccionDTO dto) => new()
     {

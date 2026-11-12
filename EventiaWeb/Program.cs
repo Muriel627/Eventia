@@ -6,11 +6,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Sesión de demostración (una por usuario conectado). Solo para la vista.
+// Sesión del usuario conectado (una por circuito de Blazor).
 builder.Services.AddScoped<EventiaWeb.Services.SesionUsuario>();
 
 // Bitácora de auditoría: una sola para toda la aplicación (solo se le pueden agregar registros).
-builder.Services.AddSingleton<EventiaWeb.Services.BitacoraAuditoria>();
+builder.Services.AddScoped<EventiaWeb.Services.BitacoraAuditoria>();
 
 // Servicios de Persona 4 (Aprobaciones, Organizadores, Reportes, Auditoría)
 builder.Services.AddServiciosAprobaciones();

@@ -30,6 +30,9 @@ public interface InscripcionDAO extends BaseDAO<Inscripcion, Integer> {
 
     CatalogoEvento obtenerCatalogoPorId(String idEvento) throws SQLException;
 
+    /** Panel del administrador: eventos de todos los estados (estado vacio = todos). */
+    List<CatalogoEvento> listarEventosPanel(String estado) throws SQLException;
+
     ResultadoInscripcion inscribir(String identificador, String idEvento) throws SQLException;
 
     void anular(int idInscripcion, String identificador) throws SQLException;

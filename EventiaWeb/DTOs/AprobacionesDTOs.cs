@@ -388,6 +388,21 @@ public class VolumenFacultadDTO
     public double PromedioPorEvento { get; set; }
 }
 
+public class VerificacionAuditoriaDTO
+{
+    [JsonPropertyName("integra")]
+    public bool Integra { get; set; }
+
+    [JsonPropertyName("revisados")]
+    public int Revisados { get; set; }
+
+    [JsonPropertyName("sinSello")]
+    public int SinSello { get; set; }
+
+    [JsonPropertyName("primerAlterado")]
+    public int PrimerAlterado { get; set; }
+}
+
 public class AuditoriaDTO
 {
     [JsonPropertyName("idRegistro")]

@@ -8,7 +8,7 @@
     // TipoEstadoInscripcion, TipoEstadoRecurso, TipoEstado, EstadoNotificacion).
     [Parameter, EditorRequired] public string Estado { get; set; } = "";
 
-    private string Texto => DatosDemo.Etiqueta(Estado);
+    private string Texto => Catalogos.Etiqueta(Estado);
 
     private string Clase => Estado.ToUpperInvariant() switch
     {

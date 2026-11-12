@@ -50,6 +50,10 @@ public class OficinaDAOImpl implements OficinaDAO {
             cs.executeUpdate();
             return oficina;
         } catch (SQLException ex) {
+            // Los SIGNAL de negocio (45000/45001) suben tal cual; la BL los traduce a 400/404.
+            if ("45000".equals(ex.getSQLState()) || "45001".equals(ex.getSQLState())) {
+                throw new RuntimeException(ex.getMessage(), ex);
+            }
             System.err.println("Error al modificar oficina: " + ex.getMessage());
             return null;
         }
@@ -63,6 +67,10 @@ public class OficinaDAOImpl implements OficinaDAO {
             cs.setInt(1, idOficina);
             return cs.executeUpdate() > 0;
         } catch (SQLException ex) {
+            // Los SIGNAL de negocio (45000/45001) suben tal cual; la BL los traduce a 400/404.
+            if ("45000".equals(ex.getSQLState()) || "45001".equals(ex.getSQLState())) {
+                throw new RuntimeException(ex.getMessage(), ex);
+            }
             System.err.println("Error al eliminar oficina: " + ex.getMessage());
             return false;
         }

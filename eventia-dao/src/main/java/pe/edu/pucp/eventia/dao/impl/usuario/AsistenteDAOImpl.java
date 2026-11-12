@@ -4,6 +4,7 @@ import pe.edu.pucp.eventia.DBManager.DBManager;
 import pe.edu.pucp.eventia.dao.usuario.AsistenteDAO;
 import pe.edu.pucp.eventia.model.usuario.Asistente;
 import pe.edu.pucp.eventia.model.enums.CategoriaUsuario;
+import pe.edu.pucp.eventia.model.enums.TipoCuenta;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
 
 import java.sql.CallableStatement;
@@ -12,12 +13,35 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class AsistenteDAOImpl implements AsistenteDAO {
 
+    private static final Logger LOG = Logger.getLogger(AsistenteDAOImpl.class.getName());
+
+    /**
+     * Ninguna operacion devuelve "vacio/null/false" para ocultar un fallo de la base:
+     *  - dato invalido o duplicado (SQLSTATE 45000 de los SP, 23000 UNIQUE/FK) -> IllegalArgumentException
+     *    con el motivo (la API responde 400);
+     *  - cualquier otra falla (base caida, SQL roto) -> IllegalStateException (la API responde 500).
+     * "No existe" se reserva para cuando la consulta SI funciono y no hubo fila.
+     */
+    private static RuntimeException fallo(String accion, SQLException e) {
+        LOG.log(Level.SEVERE, "Error al " + accion + " (SQLState " + e.getSQLState() + ")", e);
+        String estado = e.getSQLState();
+        if ("45000".equals(estado)) {
+            return new IllegalArgumentException(e.getMessage(), e);
+        }
+        if ("23000".equals(estado)) {
+            return new IllegalArgumentException("Ya existe un usuario con ese documento, codigo PUCP o correo.", e);
+        }
+        return new IllegalStateException("No se pudo " + accion + " por un problema con la base de datos. Intente nuevamente.", e);
+    }
+
     @Override
     public Asistente save(Asistente entidad) {
-        String sql = "{CALL sp_insertar_asistente(?,?,?,?,?,?,?,?)}";
+        String sql = "{CALL sp_insertar_asistente(?,?,?,?,?,?,?,?,?,?)}";
         try (Connection conexion = DBManager.getInstance().getConnection();
              CallableStatement stmt = conexion.prepareCall(sql)) {
 
@@ -29,6 +53,9 @@ public class AsistenteDAOImpl implements AsistenteDAO {
             stmt.setString(6, entidad.getCorreoElectronico());
             stmt.setString(7, entidad.getEsActivo().name());
             stmt.setString(8, entidad.getCategoriaUsuario().name());
+            stmt.setString(9, entidad.getTipoCuenta() == null ? null : entidad.getTipoCuenta().name());
+            if (entidad.getFemenino() == null) stmt.setNull(10, java.sql.Types.TINYINT);
+            else stmt.setBoolean(10, entidad.getFemenino());
 
             boolean exitoso = stmt.execute();
             if (exitoso) {
@@ -39,14 +66,14 @@ public class AsistenteDAOImpl implements AsistenteDAO {
                 }
             }
         } catch (SQLException e) {
-            System.out.println("Error al insertar asistente: " + e.getMessage());
+            throw fallo("registrar al asistente", e);
         }
         return entidad;
     }
 
     @Override
     public Asistente update(Asistente entidad) {
-        String sql = "{CALL sp_modificar_asistente(?,?,?,?,?,?,?,?,?)}";
+        String sql = "{CALL sp_modificar_asistente(?,?,?,?,?,?,?,?,?,?,?)}";
         try (Connection conexion = DBManager.getInstance().getConnection();
              CallableStatement stmt = conexion.prepareCall(sql)) {
 
@@ -59,10 +86,13 @@ public class AsistenteDAOImpl implements AsistenteDAO {
             stmt.setString(7, entidad.getCorreoElectronico());
             stmt.setString(8, entidad.getEsActivo().name());
             stmt.setString(9, entidad.getCategoriaUsuario().name());
+            stmt.setString(10, entidad.getTipoCuenta() == null ? null : entidad.getTipoCuenta().name());
+            if (entidad.getFemenino() == null) stmt.setNull(11, java.sql.Types.TINYINT);
+            else stmt.setBoolean(11, entidad.getFemenino());
 
             stmt.executeUpdate();
         } catch (SQLException e) {
-            System.out.println("Error al modificar asistente: " + e.getMessage());
+            throw fallo("guardar los cambios del usuario", e);
         }
         return entidad;
     }
@@ -78,8 +108,7 @@ public class AsistenteDAOImpl implements AsistenteDAO {
             return filasAfectadas > 0;
 
         } catch (SQLException e) {
-            System.out.println("Error al dar de baja al asistente: " + e.getMessage());
-            return false;
+            throw fallo("dar de baja al asistente", e);
         }
     }
 
@@ -98,8 +127,7 @@ public class AsistenteDAOImpl implements AsistenteDAO {
             return null;
 
         } catch (SQLException e) {
-            System.out.println("Error al buscar asistente: " + e.getMessage());
-            return null;
+            throw fallo("consultar al asistente", e);
         }
     }
 
@@ -115,7 +143,7 @@ public class AsistenteDAOImpl implements AsistenteDAO {
                 lista.add(mapearFila(rs));
             }
         } catch (SQLException e) {
-            System.out.println("Error al listar asistentes: " + e.getMessage());
+            throw fallo("listar a los asistentes", e);
         }
         return lista;
     }
@@ -124,7 +152,7 @@ public class AsistenteDAOImpl implements AsistenteDAO {
     // OJO: CategoriaUsuario.valueOf(...) requiere que la columna "nombre"
     // de CATEGORIA_USUARIO coincida EXACTO con las constantes del enum.
     private Asistente mapearFila(ResultSet rs) throws SQLException {
-        return new Asistente(
+        Asistente a = new Asistente(
                 rs.getInt("idAsistente"),
                 rs.getString("documentoIdentidad"),
                 rs.getString("codigoPUCP"),
@@ -135,5 +163,19 @@ public class AsistenteDAOImpl implements AsistenteDAO {
                 TipoEstado.valueOf(rs.getString("esActivo")),
                 CategoriaUsuario.valueOf(rs.getString("categoriaUsuario"))
         );
+        String tipo = columnaOpcional(rs, "tipoCuenta");
+        if (tipo != null) a.setTipoCuenta(TipoCuenta.valueOf(tipo));
+        String fem = columnaOpcional(rs, "femenino");
+        if (fem != null) a.setFemenino("1".equals(fem) || "true".equalsIgnoreCase(fem));
+        return a;
+    }
+
+    // Tolerante: si el procedimiento aun no devuelve la columna (script SQL sin actualizar), devuelve null.
+    private static String columnaOpcional(ResultSet rs, String columna) {
+        try {
+            return rs.getString(columna);
+        } catch (SQLException ex) {
+            return null;
+        }
     }
 }

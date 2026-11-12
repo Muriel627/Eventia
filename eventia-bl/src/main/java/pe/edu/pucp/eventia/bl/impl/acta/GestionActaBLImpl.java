@@ -22,10 +22,13 @@ import java.security.NoSuchAlgorithmException;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -39,6 +42,8 @@ public class GestionActaBLImpl implements GestionActaBL {
     private final GestionActaDAO actaDAO = new GestionActaDAOImpl();
     private final CuentaDAO cuentaDAO = new CuentaDAOImpl();
     private final BandejaNotificacionDAO notificacionDAO = new BandejaNotificacionDAOImpl();
+    private final pe.edu.pucp.eventia.bl.auditoria.AuditoriaBL auditoriaBL =
+            new pe.edu.pucp.eventia.bl.impl.auditoria.AuditoriaBLImpl();
 
     // ------------------------------------------------------------------
     // Consultas
@@ -132,8 +137,12 @@ public class GestionActaBLImpl implements GestionActaBL {
             throw new ValidacionException("El evento ya tiene acta de entrada (" + evento.idActaRecepcion() + ").");
         }
 
+        datos = conteoVerificado(datos, evento, false);
+
         String idActa = "REC-" + evento.idEvento();
         guardar(idActa, "RECEPCION", datos, admin);
+        auditoriaBL.registrarAccionDeEvento(identificadorAdministrador, "REGISTRAR_ACTA_RECEPCION", evento.idEvento(),
+                "SIN_ACTA_DE_ENTRADA", "PENDIENTE_FIRMA_ORGANIZADOR", "Acta " + idActa + " registrada");
 
         avisar(evento.idOrganizador(), "Acta de entrada pendiente de tu firma",
                 "El administrador del espacio generó el acta de entrada de " + evento.espacio() + " para "
@@ -172,8 +181,13 @@ public class GestionActaBLImpl implements GestionActaBL {
             throw new ValidacionException("El evento todavia no se realiza: la salida se registra el dia del evento o despues.");
         }
 
+        datos = conteoVerificado(datos, evento, true);
+
         String idActa = "SAL-" + evento.idEvento();
         guardar(idActa, "SALIDA", datos, admin);
+        auditoriaBL.registrarAccionDeEvento(identificadorAdministrador, "REGISTRAR_ACTA_SALIDA", evento.idEvento(),
+                "SIN_ACTA_DE_SALIDA", "PENDIENTE_FIRMA_ORGANIZADOR",
+                "Acta " + idActa + " registrada" + (datos.huboDanios() ? " con daños reportados" : ""));
 
         avisar(evento.idOrganizador(), "Acta de salida pendiente de tu firma",
                 "El administrador registró la devolución de " + evento.espacio() + " (" + evento.nombre()
@@ -220,6 +234,10 @@ public class GestionActaBLImpl implements GestionActaBL {
             throw traducir(ex, "No se pudo registrar la firma.");
         }
 
+        auditoriaBL.registrarAccionDeEvento(identificadorOrganizador, "ACTA_FIRMADA_ORGANIZADOR", acta.idEvento(),
+                "PENDIENTE_FIRMA_ORGANIZADOR", "FIRMADA",
+                observacion == null || observacion.isBlank() ? "Firma conforme del acta " + idActa : observacion.trim());
+
         if (acta.idAdministradorFirmante() != null) {
             String detalle = observacion == null || observacion.isBlank()
                     ? " en conformidad."
@@ -260,6 +278,108 @@ public class GestionActaBLImpl implements GestionActaBL {
             }
         }
         return obtenerEventoParaActa(datos.idEvento());
+    }
+
+    // ------------------------------------------------------------------
+    // Conteo de inventario: el servidor decide contra que se compara
+    // ------------------------------------------------------------------
+    private static final int MAX_CANTIDAD = 65535;      // ACTA_ITEM.cantidad* es SMALLINT UNSIGNED
+    private static final int MAX_NOMBRE_ITEM = 80;      // ACTA_ITEM.nombreArticulo
+    private static final int MAX_OBSERVACION_ITEM = 255; // ACTA_ITEM.observacion
+    private static final int MAX_EQUIPAMIENTO = 100;    // ACTA_SALIDA.estadoEquipamientoFinal
+
+    private static String clave(String nombre) {
+        return nombre == null ? "" : nombre.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Lo que se esperaba contar. En la entrada: el inventario registrado del espacio. En la salida: lo que se
+     * VERIFICO en la entrada (si esa acta no tiene conteo, el inventario del espacio). Antes el servidor aceptaba
+     * la cantidad esperada que mandara el cliente, asi que un cliente podia igualarla a lo contado y esconder un faltante.
+     */
+    private List<ItemActa> baseDelConteo(EventoParaActa evento, boolean salida) throws BLException {
+        if (salida && evento.tieneRecepcion()) {
+            List<ItemActa> deEntrada = obtener(evento.idActaRecepcion()).items();
+            if (deEntrada != null && !deEntrada.isEmpty()) {
+                List<ItemActa> base = new ArrayList<>();
+                for (ItemActa i : deEntrada) {
+                    base.add(new ItemActa(i.idArticulo(), i.nombreArticulo(), i.cantidadVerificada(),
+                            i.cantidadVerificada(), "DISPONIBLE", null));
+                }
+                return base;
+            }
+        }
+        return inventarioDeEvento(evento.idEvento());
+    }
+
+    /**
+     * Comprueba el conteo contra la referencia y devuelve el acta con los datos del articulo tomados del servidor.
+     * Todo lo que falla aqui es un 400 con un mensaje claro (antes algunos casos terminaban en un 500 de la base).
+     */
+    private NuevaActa conteoVerificado(NuevaActa datos, EventoParaActa evento, boolean salida) throws BLException {
+        if (datos.estadoEquipamientoFinal() != null && datos.estadoEquipamientoFinal().trim().length() > MAX_EQUIPAMIENTO) {
+            throw new ValidacionException("El estado final del equipamiento admite hasta " + MAX_EQUIPAMIENTO + " caracteres.");
+        }
+
+        Map<String, ItemActa> referencia = new LinkedHashMap<>();
+        for (ItemActa b : baseDelConteo(evento, salida)) {
+            referencia.put(clave(b.nombreArticulo()), b);
+        }
+
+        List<ItemActa> corregidos = new ArrayList<>();
+        Set<String> contados = new HashSet<>();
+        boolean hayDanioOFaltante = false;
+        for (ItemActa item : datos.items()) {
+            String nombre = item.nombreArticulo().trim();
+            if (nombre.length() > MAX_NOMBRE_ITEM) {
+                throw new ValidacionException("El nombre del articulo '" + nombre + "' admite hasta " + MAX_NOMBRE_ITEM + " caracteres.");
+            }
+            if (item.observacion() != null && item.observacion().trim().length() > MAX_OBSERVACION_ITEM) {
+                throw new ValidacionException("La observacion de '" + nombre + "' admite hasta " + MAX_OBSERVACION_ITEM + " caracteres.");
+            }
+            if (item.cantidadVerificada() > MAX_CANTIDAD || item.cantidadEsperada() > MAX_CANTIDAD) {
+                throw new ValidacionException("La cantidad de '" + nombre + "' no puede superar " + MAX_CANTIDAD + ".");
+            }
+
+            ItemActa ref = referencia.get(clave(nombre));
+            if (ref == null) {
+                throw new ValidacionException("'" + nombre + "' no forma parte del inventario de referencia de este evento.");
+            }
+            if (item.cantidadEsperada() != ref.cantidadEsperada()) {
+                throw new ValidacionException("La cantidad esperada de '" + nombre + "' es " + ref.cantidadEsperada()
+                        + " (" + (salida ? "lo verificado en la entrada" : "el inventario del espacio") + "), no " + item.cantidadEsperada() + ".");
+            }
+            if (salida) {
+                if (item.cantidadVerificada() < ref.cantidadEsperada() && "DISPONIBLE".equals(item.estado())) {
+                    throw new ValidacionException("'" + nombre + "': se contaron " + item.cantidadVerificada() + " de "
+                            + ref.cantidadEsperada() + "; indique su estado (faltante, danado o en revision), no operativo.");
+                }
+                if ("DANIADO".equals(item.estado()) || "FALTANTE".equals(item.estado())) {
+                    hayDanioOFaltante = true;
+                }
+            }
+            contados.add(clave(nombre));
+            // idArticulo y nombre salen de la referencia: se evita una clave foranea invalida o un nombre distinto.
+            corregidos.add(new ItemActa(ref.idArticulo(), ref.nombreArticulo(), ref.cantidadEsperada(),
+                    item.cantidadVerificada(), item.estado(), item.observacion()));
+        }
+
+        List<String> sinContar = new ArrayList<>();
+        for (Map.Entry<String, ItemActa> e : referencia.entrySet()) {
+            if (!contados.contains(e.getKey())) {
+                sinContar.add(e.getValue().nombreArticulo());
+            }
+        }
+        if (!sinContar.isEmpty()) {
+            throw new ValidacionException("Falta contar: " + String.join(", ", sinContar) + ".");
+        }
+        if (salida && hayDanioOFaltante && !datos.huboDanios()) {
+            throw new ValidacionException("Hay articulos danados o faltantes en el conteo: marque que hubo danios y describalos.");
+        }
+
+        return new NuevaActa(datos.idEvento(), datos.estadoEspacio(), datos.observaciones(), datos.mobiliarioCompleto(),
+                datos.observacionesEntrega(), datos.estadoEquipamientoFinal(), datos.huboDanios(), datos.detalleDanios(),
+                datos.puntaje(), datos.vistado(), corregidos);
     }
 
     /** Solo el administrador de la oficina duena del espacio registra sus actas. */

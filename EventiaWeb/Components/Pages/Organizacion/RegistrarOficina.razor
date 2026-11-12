@@ -80,7 +80,7 @@ else
                             <option value="">Sin asignar</option>
                             @foreach (var c in candidatos)
                             {
-                                <option value="@c.IdUsuario">@c.Nombres @c.ApellidoPaterno · @DatosDemo.Etiqueta(c.Categoria)</option>
+                                <option value="@c.IdUsuario">@c.Nombres @c.ApellidoPaterno · @Catalogos.Etiqueta(c.Categoria)</option>
                             }
                         </select>
                         <div class="form-text">Personas activas que aún no administran otra oficina.</div>
@@ -96,9 +96,9 @@ else
                 <div class="col-md-4">
                     <label for="estado" class="form-label">Estado</label>
                     <select id="estado" class="form-select" @bind="form.Estado" disabled="@(!EsEdicion)">
-                        @foreach (var s in DatosOrganizacion.Estados)
+                        @foreach (var s in Catalogos.Estados)
                         {
-                            <option value="@s">@DatosDemo.Etiqueta(s)</option>
+                            <option value="@s">@Catalogos.Etiqueta(s)</option>
                         }
                     </select>
                     @if (EsEdicion)

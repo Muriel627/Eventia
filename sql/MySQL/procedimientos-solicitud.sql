@@ -12,10 +12,11 @@
 --   5. Detalle de la solicitud (edición, comprobante y seguimiento).
 --   6. Pasos de aprobación del evento (línea de tiempo del seguimiento).
 --
--- Regla del primer paso de aprobación (RF-08, igual que
--- CategoriaUsuario.isRequiereVistoBuenoAutoridad() en Java):
---   nivel 4 (agrupación estudiantil, personal administrativo) -> AUTORIDAD
---   nivel 1 a 3 (cargos administrativos en adelante)            -> ADMINISTRADOR_ESPACIO
+-- Regla del primer paso de aprobación (RF-08): la matriz por dirección de sp_ruta_aprobacion
+-- (procedimientos-usuario.sql, sección 4):
+--   Autoridad en espacio de SU dirección ............ ADMINISTRADOR_ESPACIO (única aprobación)
+--   Administrador en espacio de SU dirección ........ AUTORIDAD (única aprobación)
+--   cualquier otro caso (organizador común, otra dirección) ... AUTORIDAD y luego ADMINISTRADOR_ESPACIO
 -- =====================================================================
 USE eventia;
 SET NAMES utf8mb4;
@@ -166,6 +167,7 @@ BEGIN
     DECLARE v_nivel         TINYINT UNSIGNED;
     DECLARE v_idAdmin       INT UNSIGNED;
     DECLARE v_tipo          VARCHAR(30);
+    DECLARE v_ruta          VARCHAR(20);
     DECLARE v_idEvento      VARCHAR(20);
     DECLARE v_siguiente     INT UNSIGNED;
     DECLARE v_conflictos    INT DEFAULT 0;
@@ -205,7 +207,8 @@ BEGIN
     IF v_idAdmin IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La oficina dueña del espacio no tiene administrador: nadie podría aprobar la reserva.';
     END IF;
-    SET v_tipo = IF(v_nivel = 4, 'AUTORIDAD', 'ADMINISTRADOR_ESPACIO');
+    CALL sp_ruta_aprobacion(v_idOrganizador, p_idEspacio, v_ruta);
+    SET v_tipo = IF(v_ruta = 'ADMIN', 'ADMINISTRADOR_ESPACIO', 'AUTORIDAD');
 
     START TRANSACTION;
 
@@ -263,6 +266,9 @@ BEGIN
     DECLARE v_idOrganizador INT UNSIGNED;
     DECLARE v_idEspacioAnt  INT UNSIGNED;
     DECLARE v_idAdmin       INT UNSIGNED;
+    DECLARE v_tipoNuevo     VARCHAR(30);
+    DECLARE v_rutaNueva     VARCHAR(20);
+    DECLARE v_rutaAnt       VARCHAR(20);
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
@@ -307,8 +313,16 @@ BEGIN
 
     CALL _sp_i3_guardar_requisitos(p_idEvento, p_requisitos);
 
-    -- Si cambió el espacio, el paso del administrador pasa al de la nueva oficina.
-    IF p_idEspacio <> v_idEspacioAnt THEN
+    -- Si cambió el espacio y eso cambia la ruta de aprobación (otra dirección), el flujo se reinicia.
+    CALL sp_ruta_aprobacion(v_idOrganizador, p_idEspacio, v_rutaNueva);
+    CALL sp_ruta_aprobacion(v_idOrganizador, v_idEspacioAnt, v_rutaAnt);
+    IF p_idEspacio <> v_idEspacioAnt AND v_rutaNueva <> v_rutaAnt THEN
+        SET v_tipoNuevo = IF(v_rutaNueva = 'ADMIN', 'ADMINISTRADOR_ESPACIO', 'AUTORIDAD');
+        DELETE FROM REGISTRO_APROBACION WHERE idEvento = p_idEvento;
+        INSERT INTO REGISTRO_APROBACION (idEvento, tipoAprobacion, estadoAprobacion, esObligatoria, fechaEmision, idResponsable)
+        VALUES (p_idEvento, v_tipoNuevo, 'PENDIENTE', TRUE, NOW(), IF(v_tipoNuevo = 'AUTORIDAD', NULL, v_idAdmin));
+    -- Si cambió el espacio (misma ruta), el paso del administrador pasa al de la nueva oficina.
+    ELSEIF p_idEspacio <> v_idEspacioAnt THEN
         UPDATE REGISTRO_APROBACION
            SET idResponsable = v_idAdmin
          WHERE idEvento = p_idEvento AND tipoAprobacion = 'ADMINISTRADOR_ESPACIO' AND estadoAprobacion = 'PENDIENTE';

@@ -14,6 +14,7 @@ public class ActaDTO {
     private String espacio;
     private String ubicacion;
     private String organizador;
+    private int idOrganizador;   // id (ASISTENTE) del organizador: la UI decide la propiedad por id, no por nombre
     private String estadoEspacio;
     private String observaciones;
     private String fechaHoraRegistro;
@@ -105,6 +106,14 @@ public class ActaDTO {
 
     public String getOrganizador() {
         return organizador;
+    }
+
+    public int getIdOrganizador() {
+        return idOrganizador;
+    }
+
+    public void setIdOrganizador(int idOrganizador) {
+        this.idOrganizador = idOrganizador;
     }
 
     public void setOrganizador(String organizador) {

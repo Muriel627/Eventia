@@ -34,6 +34,7 @@ BEGIN
     LEFT JOIN OFICINA o ON o.idOficina = esp.idOficina
     LEFT JOIN INSCRIPCION i ON i.idEvento = e.idEvento AND i.estadoInscripcion <> 'CANCELADA'
     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
+      AND e.fecha <= CURDATE()   -- solo eventos ya realizados
       AND (p_desde IS NULL OR e.fecha >= p_desde)
       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
       AND (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
@@ -60,6 +61,7 @@ BEGIN
     LEFT JOIN OFICINA o ON o.idOficina = esp.idOficina
     LEFT JOIN INSCRIPCION i ON i.idEvento = e.idEvento AND i.estadoInscripcion <> 'CANCELADA'
     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
+      AND e.fecha <= CURDATE()   -- solo eventos ya realizados
       AND (p_desde IS NULL OR e.fecha >= p_desde)
       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
       AND (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
@@ -81,17 +83,12 @@ BEGIN
            o.nombre                                                       AS oficina,
            COUNT(DISTINCT esp.idEspacio)                                  AS espacios,
            COUNT(DISTINCT e.idEvento)                                     AS eventos,
-           ROUND(AVG(CASE WHEN esp.capacidadMaxima > 0 THEN
-               COALESCE((
-                   SELECT COUNT(*)
-                   FROM INSCRIPCION ins
-                   WHERE ins.idEvento = e.idEvento AND ins.asistioAlEvento = 1
-               ), 0) * 100.0 / esp.capacidadMaxima
-               ELSE 0 END), 1)                                            AS aforoPromedio
+           COALESCE(ROUND(AVG(CASE WHEN e.idEvento IS NOT NULL AND esp.capacidadMaxima > 0 THEN LEAST(100, COALESCE((SELECT COUNT(*) FROM INSCRIPCION ins WHERE ins.idEvento = e.idEvento AND ins.asistioAlEvento = 1), 0) * 100.0 / esp.capacidadMaxima) END), 1), 0)                                            AS aforoPromedio
     FROM OFICINA o
     JOIN ESPACIO esp ON esp.idOficina = o.idOficina
     LEFT JOIN EVENTO e ON e.idEspacio = esp.idEspacio
                       AND e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
+                      AND e.fecha <= CURDATE()
                       AND (p_desde IS NULL OR e.fecha >= p_desde)
                       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
     WHERE (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
@@ -107,12 +104,13 @@ BEGIN
            COUNT(DISTINCT e.idEvento)                                     AS usos,
            COALESCE(SUM(sub.asistentes), 0)                               AS asistentes,
            ROUND(CASE WHEN esp.capacidadMaxima > 0 AND COUNT(DISTINCT e.idEvento) > 0
-                THEN (COALESCE(SUM(sub.asistentes), 0) * 100.0 / (esp.capacidadMaxima * COUNT(DISTINCT e.idEvento)))
+                THEN LEAST(100, COALESCE(SUM(sub.asistentes), 0) * 100.0 / (esp.capacidadMaxima * COUNT(DISTINCT e.idEvento)))
                 ELSE 0 END, 1)                                            AS aforoPromedio
     FROM ESPACIO esp
     LEFT JOIN OFICINA o ON o.idOficina = esp.idOficina
     LEFT JOIN EVENTO e  ON e.idEspacio = esp.idEspacio
                        AND e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
+                       AND e.fecha <= CURDATE()
                        AND (p_desde IS NULL OR e.fecha >= p_desde)
                        AND (p_hasta IS NULL OR e.fecha <= p_hasta)
     LEFT JOIN (
@@ -163,9 +161,9 @@ BEGIN
     FROM EVENTO e
     JOIN ESPACIO esp           ON esp.idEspacio = e.idEspacio
     LEFT JOIN OFICINA o        ON o.idOficina = esp.idOficina
-    JOIN ASISTENTE a           ON a.idAsistente = e.idOrganizador
-    JOIN CATEGORIA_USUARIO c   ON c.idCategoriaUsuario = a.idCategoriaUsuario
-    JOIN ORGANIZADOR org       ON org.idAsistente = a.idAsistente
+    LEFT JOIN ASISTENTE a           ON a.idAsistente = e.idOrganizador
+    LEFT JOIN CATEGORIA_USUARIO c   ON c.idCategoriaUsuario = a.idCategoriaUsuario
+    LEFT JOIN ORGANIZADOR org       ON org.idAsistente = a.idAsistente
     LEFT JOIN INSCRIPCION i    ON i.idEvento = e.idEvento AND i.estadoInscripcion <> 'CANCELADA'
     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
       AND (p_desde IS NULL OR e.fecha >= p_desde)
@@ -182,7 +180,8 @@ CREATE PROCEDURE sp_listar_auditorias_filtro(
     IN p_texto  VARCHAR(150),
     IN p_accion VARCHAR(100),
     IN p_desde  DATETIME,
-    IN p_hasta  DATETIME
+    IN p_hasta  DATETIME,
+    IN p_limite INT
 )
 BEGIN
     SELECT ra.idRegistro,
@@ -192,21 +191,20 @@ BEGIN
            ra.accionRealizada                                             AS accion,
            ra.entidadAfectada,
            ra.idEntidadAfectada,
-           CASE
-               WHEN ra.entidadAfectada = 'EVENTO' OR ra.entidadAfectada = 'RegistroAprobacion'
-               THEN CAST(ra.idEntidadAfectada AS CHAR)
-               ELSE COALESCE(CAST(ra.idEntidadAfectada AS CHAR), '')
-           END                                                            AS idEvento,
+           COALESCE(e.idEvento, CAST(ra.idEntidadAfectada AS CHAR), '')   AS idEvento,
            COALESCE(e.nombre, '')                                         AS nombreEvento,
            ra.estadoAnterior,
            ra.estadoNuevo,
            ra.motivo,
-           ra.fechaHora
+           ra.fechaHora,
+           ra.hashPrevio,
+           ra.hashRegistro
     FROM REGISTRO_AUDITORIA ra
     LEFT JOIN USUARIO u            ON u.idUsuario = ra.idUsuario
     LEFT JOIN ASISTENTE a          ON a.idAsistente = u.idAsistente
     LEFT JOIN CATEGORIA_USUARIO cu ON cu.idCategoriaUsuario = a.idCategoriaUsuario
-    LEFT JOIN EVENTO e             ON e.idEvento = CAST(ra.idEntidadAfectada AS CHAR)
+    LEFT JOIN EVENTO e             ON ra.entidadAfectada = 'EVENTO'
+                                  AND e.idEvento = CONCAT('EV-', LPAD(ra.idEntidadAfectada, 3, '0'))
     WHERE (p_accion IS NULL OR p_accion = '' OR ra.accionRealizada = p_accion)
       AND (p_desde IS NULL OR ra.fechaHora >= p_desde)
       AND (p_hasta IS NULL OR ra.fechaHora <= p_hasta)
@@ -215,9 +213,11 @@ BEGIN
           OR a.nombres LIKE CONCAT('%', p_texto, '%')
           OR a.apellidoPaterno LIKE CONCAT('%', p_texto, '%')
           OR e.nombre LIKE CONCAT('%', p_texto, '%')
+          OR e.idEvento LIKE CONCAT('%', p_texto, '%')
           OR CAST(ra.idEntidadAfectada AS CHAR) LIKE CONCAT('%', p_texto, '%')
       ))
-    ORDER BY ra.fechaHora DESC;
+    ORDER BY ra.fechaHora DESC, ra.idRegistro DESC
+    LIMIT p_limite;
 END$$
 
 DELIMITER ;

@@ -7,16 +7,23 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import pe.edu.pucp.eventia.bl.aprobacion.RegistroAprobacionBL;
+import pe.edu.pucp.eventia.bl.error.AccesoDenegadoException;
 import pe.edu.pucp.eventia.bl.error.BLException;
 import pe.edu.pucp.eventia.bl.error.ValidacionException;
 import pe.edu.pucp.eventia.bl.impl.aprobacion.RegistroAprobacionBLImpl;
 import pe.edu.pucp.eventia.model.aprobacion.RegistroAprobacion;
+import pe.edu.pucp.eventia.model.enums.EstadoAprobacion;
+import pe.edu.pucp.eventia.model.enums.TipoAprobacion;
+import pe.edu.pucp.eventia.model.usuario.CuentaEventia;
 import pe.edu.pucp.eventia.rest.dto.AprobacionDTO;
 import pe.edu.pucp.eventia.rest.dto.DecisionDTO;
 import pe.edu.pucp.eventia.rest.mapper.AprobacionMapper;
+import pe.edu.pucp.eventia.rest.seguridad.Identidad;
 
 import java.util.List;
 
@@ -26,6 +33,9 @@ import java.util.List;
 public class AprobacionesResource {
 
     private final RegistroAprobacionBL aprobacionBL;
+
+    @Context
+    private ContainerRequestContext peticion;
 
     public AprobacionesResource() {
         this.aprobacionBL = new RegistroAprobacionBLImpl();
@@ -56,13 +66,46 @@ public class AprobacionesResource {
         if (decision == null) {
             throw new ValidacionException("Debe enviar el cuerpo con la decision.");
         }
+        // El responsable es SIEMPRE la cuenta de la sesion. Lo que el cuerpo diga en 'idResponsable' se ignora:
+        // antes cualquiera podia aprobar o rechazar "a nombre de" otra persona.
+        CuentaEventia cuenta = Identidad.cuenta(peticion);
+        exigirResponsable(cuenta, aprobacionBL.obtenerDetalle(id));
         RegistroAprobacion resultado = aprobacionBL.registrarDecision(
                 id,
                 decision.getDecision(),
                 decision.getMotivo(),
-                decision.getIdResponsable()
+                cuenta.idAsistente()
         );
         return Response.ok(AprobacionMapper.toDTO(resultado)).build();
     }
-}
 
+    /**
+     * Quien puede decidir sobre esta aprobacion:
+     *   - nunca el propio organizador del evento (no se auto-evalua);
+     *   - la ya evaluada no se vuelve a decidir (400);
+     *   - AUTORIDAD (visto bueno) ........... una Autoridad (el procedimiento exige ademas que sea la de la
+     *                                         direccion del espacio); un Administrador NO da este visto bueno;
+     *   - ADMINISTRADOR_ESPACIO ............. un Administrador; si administra una oficina, debe ser la del espacio.
+     */
+    private static void exigirResponsable(CuentaEventia cuenta, RegistroAprobacion ap) throws BLException {
+        if (ap.getIdOrganizador() == cuenta.idAsistente()) {
+            throw new AccesoDenegadoException("No puede evaluar su propia solicitud.");
+        }
+        if (ap.getEstadoAprobacion() != null && ap.getEstadoAprobacion() != EstadoAprobacion.PENDIENTE) {
+            throw new ValidacionException("La solicitud ya fue evaluada previamente.");
+        }
+        TipoAprobacion tipo = ap.getTipoAprobacion();
+        if (tipo == TipoAprobacion.AUTORIDAD) {
+            if (!cuenta.tieneRolAutoridad()) {
+                throw new AccesoDenegadoException("Solo una autoridad puede dar el visto bueno.");
+            }
+        } else if (tipo == TipoAprobacion.ADMINISTRADOR_ESPACIO) {
+            if (!cuenta.tieneRolAdministrador()) {
+                throw new AccesoDenegadoException("Solo un administrador puede aprobar el uso del espacio.");
+            }
+            // Que sea el administrador de la oficina duena del espacio lo verifica sp_registrar_decision.
+        } else {
+            throw new AccesoDenegadoException("La aprobacion no tiene un tipo valido para evaluar.");
+        }
+    }
+}

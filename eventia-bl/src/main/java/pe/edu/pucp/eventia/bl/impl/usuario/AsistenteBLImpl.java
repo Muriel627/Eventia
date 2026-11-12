@@ -59,7 +59,7 @@ public class AsistenteBLImpl implements AsistenteBL {
     public Asistente obtenerPorId(int idAsistente) throws BusinessLogicException {
         Asistente a = asistenteDAO.load(idAsistente);
         if (a == null) {
-            throw new BusinessLogicException("No existe un asistente con id " + idAsistente);
+            throw new pe.edu.pucp.eventia.bl.error.NoEncontradoException("No existe un asistente con id " + idAsistente);
         }
         return a;
     }
@@ -72,7 +72,11 @@ public class AsistenteBLImpl implements AsistenteBL {
     // Si falla la creacion del rol, se borra el asistente recien creado
     @Override
     public void deshacerCreacion(int idAsistente) {
-        asistenteDAO.remove(idAsistente);
+        try {
+            asistenteDAO.remove(idAsistente);
+        } catch (RuntimeException ex) {
+            // Es un rollback "mejor esfuerzo": no debe ocultar el error original que lo motivo.
+        }
     }
 
     // ---------------------------------------------------------------
@@ -92,7 +96,8 @@ public class AsistenteBLImpl implements AsistenteBL {
         if (vacio(a.getNombres())) {
             throw new BusinessLogicException("Los nombres son obligatorios");
         }
-        if (vacio(a.getApellidoPaterno())) {
+        if (vacio(a.getApellidoPaterno()) && !a.esOrganizacion()
+                && !(a.getCodigoPUCP() != null && a.getCodigoPUCP().startsWith("ORG"))) {
             throw new BusinessLogicException("El apellido paterno es obligatorio");
         }
         if (vacio(a.getCorreoElectronico()) || !a.getCorreoElectronico().contains("@")) {

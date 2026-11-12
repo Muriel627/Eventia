@@ -195,7 +195,7 @@ else
         {
             // Si no se pudo marcar, igual se abre el detalle.
         }
-        Nav.NavigateTo(n.Enlace!);
+        if (!string.IsNullOrWhiteSpace(n.Enlace)) Nav.NavigateTo(n.Enlace);
     }
 
     private void PedirEliminar(NotificacionVM n)

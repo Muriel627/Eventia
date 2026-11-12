@@ -294,6 +294,12 @@ else
                                     <div class="col-md-6">
                                         <label class="form-label small fw-semibold d-block">
                                             Calificación de 0 a 5 estrellas: 
+                                            @if (!puntajeElegido)
+                                            {
+                                                <span class="badge bg-secondary ms-1">Sin evaluar: elija una calificación</span>
+                                            }
+                                            else
+                                            {
                                             <strong class="fs-5 text-primary ms-1">@modelo.Puntaje / 5</strong>
                                             <span class="badge @(modelo.Puntaje >= 4 ? "bg-success" : modelo.Puntaje == 3 ? "bg-warning text-dark" : "bg-danger") ms-1">
                                                 @(modelo.Puntaje switch {
@@ -305,31 +311,37 @@ else
                                                     _ => "Crítico / Daño Severo"
                                                 })
                                             </span>
+                                            }
                                         </label>
                                         <div class="btn-group" role="group">
-                                            <button type="button" class="btn btn-sm @(modelo.Puntaje == 0 ? "btn-danger" : "btn-outline-secondary")" @onclick="() => modelo.Puntaje = 0" title="0 estrellas (Daño crítico / negligencia)">
+                                            <button type="button" class="btn btn-sm @(puntajeElegido && modelo.Puntaje == 0 ? "btn-danger" : "btn-outline-secondary")" @onclick="() => ElegirPuntaje(0)" title="0 estrellas (Daño crítico / negligencia)">
                                                 <i class="bi bi-star"></i> 0
                                             </button>
                                             @for (int p = 1; p <= 5; p++)
                                             {
                                                 var val = p;
-                                                <button type="button" class="btn btn-sm @(modelo.Puntaje >= val ? "btn-warning text-dark" : "btn-outline-secondary")" @onclick="() => modelo.Puntaje = val">
+                                                <button type="button" class="btn btn-sm @(puntajeElegido && modelo.Puntaje >= val ? "btn-warning text-dark" : "btn-outline-secondary")" @onclick="() => ElegirPuntaje(val)">
                                                     <i class="bi bi-star-fill"></i> @val
                                                 </button>
                                             }
                                         </div>
                                     </div>
                                     <div class="col-md-6">
-                                        <div class="form-check form-switch">
-                                            <input class="form-check-input" type="checkbox" id="checkVistado" @bind="modelo.Vistado">
-                                            <label class="form-check-label fw-bold" for="checkVistado">
-                                                Conceder Visto Bueno (`vistado`)
-                                            </label>
+                                        <div class="small fw-semibold mb-1">Visto bueno para futuras reservas</div>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm @(vistoElegido && modelo.Vistado ? "btn-success" : "btn-outline-secondary")" @onclick="() => ElegirVisto(true)">
+                                                <i class="bi bi-check-lg"></i> Conceder
+                                            </button>
+                                            <button type="button" class="btn btn-sm @(vistoElegido && !modelo.Vistado ? "btn-danger" : "btn-outline-secondary")" @onclick="() => ElegirVisto(false)">
+                                                <i class="bi bi-x-lg"></i> Suspender
+                                            </button>
                                         </div>
-                                        <div class="small @(modelo.Vistado ? "text-success" : "text-danger fw-semibold") mt-1">
-                                            @(modelo.Vistado 
-                                                ? "✓ Habilitado para continuar reservando espacios en la universidad." 
-                                                : "✕ Suspende la oportunidad del organizador para nuevas reservas.")
+                                        <div class="small mt-1 @(!vistoElegido ? "text-muted" : modelo.Vistado ? "text-success" : "text-danger fw-semibold")">
+                                            @(!vistoElegido
+                                                ? "Sin decidir: elija si concede o suspende el visto bueno."
+                                                : modelo.Vistado
+                                                    ? "✓ Habilitado para continuar reservando espacios en la universidad."
+                                                    : "✕ Suspende la oportunidad del organizador para nuevas reservas.")
                                         </div>
                                     </div>
                                 </div>
@@ -371,6 +383,7 @@ else
                                                             <option value="DISPONIBLE">Operativo</option>
                                                             <option value="DANIADO">Dañado</option>
                                                             <option value="EN_MANTENIMIENTO">En revisión</option>
+                                                            <option value="FALTANTE">Faltante</option>
                                                         </select>
                                                     </td>
                                                     <td>
@@ -462,6 +475,23 @@ else
     private AsistenteIaActasService.ResultadoSalidaIa? resultadoSalidaIa;
     private bool rellenadoConfirmado = false;
 
+    // La evaluacion (puntaje y visto bueno) debe ser una decision explicita del administrador: antes el formulario
+    // venia con 5 estrellas y visto bueno concedido, y se podia cerrar el acta sin haber evaluado nada.
+    private bool puntajeElegido;
+    private bool vistoElegido;
+
+    private void ElegirPuntaje(int valor)
+    {
+        modelo.Puntaje = valor;
+        puntajeElegido = true;
+    }
+
+    private void ElegirVisto(bool concedido)
+    {
+        modelo.Vistado = concedido;
+        vistoElegido = true;
+    }
+
     // El evento, el acta de entrada (para comparar) y, si ya existe, la de salida
     // llegan de la API. El backend vuelve a validar todas las reglas al guardar.
     protected override async Task OnParametersSetAsync()
@@ -488,10 +518,12 @@ else
                     modelo = existente;
                     fechaHoraInput = existente.FechaHoraRegistro;
                     guardadoExitoso = true;
+                    puntajeElegido = vistoElegido = true;
                     return;
                 }
             }
 
+            puntajeElegido = vistoElegido = false;
             modelo = new ActaSalidaVM
             {
                 IdActa = $"SAL-{evento.IdEvento}",
@@ -505,7 +537,7 @@ else
                 ResponsableEntrega = evento.Organizador,
                 FechaHoraRegistro = DateTime.Now,
                 EstadoEspacio = "BUENO",
-                EstadoEquipamientoFinal = "Mobiliario devuelto en orden y equipos audiovisuales operativos.",
+                EstadoEquipamientoFinal = "",
                 HuboDanios = false,
                 DetalleDanios = "",
                 Puntaje = 5,
@@ -579,6 +611,7 @@ else
         modelo.DetalleDanios = resultadoSalidaIa.DetalleDanios;
         modelo.Puntaje = resultadoSalidaIa.PuntajeSugerido;
         modelo.Vistado = resultadoSalidaIa.VistadoSugerido;
+        puntajeElegido = vistoElegido = true;   // el administrador puede revisarlo y cambiarlo antes de guardar
         rellenadoConfirmado = true;
     }
 
@@ -602,6 +635,41 @@ else
         else if (string.IsNullOrWhiteSpace(modelo.DetalleDanios))
         {
             errorGuardar = "Marcaste que hubo daños: describe el detalle antes de guardar.";
+            return;
+        }
+
+        // Mismas reglas que valida el servidor: se avisan aqui para no esperar a un 400.
+        if (string.IsNullOrWhiteSpace(modelo.EstadoEquipamientoFinal))
+        {
+            errorGuardar = "Describe el estado final del equipamiento.";
+            return;
+        }
+        if (!puntajeElegido)
+        {
+            errorGuardar = "Elige la calificación del organizador (0 a 5 estrellas).";
+            return;
+        }
+        if (!vistoElegido)
+        {
+            errorGuardar = "Decide si concedes o suspendes el visto bueno del organizador.";
+            return;
+        }
+        foreach (var it in modelo.Inventario)
+        {
+            if (it.CantidadVerificada < 0)
+            {
+                errorGuardar = $"«{it.Nombre}»: la cantidad contada no puede ser negativa.";
+                return;
+            }
+            if (it.CantidadVerificada < it.CantidadEsperada && it.Estado == "DISPONIBLE")
+            {
+                errorGuardar = $"«{it.Nombre}»: contaste {it.CantidadVerificada} de {it.CantidadEsperada}. Indica si falta, está dañado o en revisión.";
+                return;
+            }
+        }
+        if (!modelo.HuboDanios && modelo.Inventario.Any(i => i.Estado is "DANIADO" or "FALTANTE"))
+        {
+            errorGuardar = "Hay artículos dañados o faltantes en el conteo: marca que hubo daños y descríbelos.";
             return;
         }
 

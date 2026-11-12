@@ -25,7 +25,8 @@
     {
         try
         {
-            cantidad = await Notificaciones.ContarNoLeidas(Sesion.Identificador);
+            if (!Sesion.EstaAutenticada) return;
+            cantidad = (await Notificaciones.ObtenerResumen(Sesion.Identificador, 5)).NoLeidas;
         }
         catch (ServicioException)
         {

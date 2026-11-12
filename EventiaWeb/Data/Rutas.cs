@@ -34,7 +34,7 @@ public static class Rutas
 
     // Inscripciones y encuestas (asistente)
     public const string InscripcionesListar = "inscripciones/listar";
-    public const string EventosAsistidos = "inscripciones/listar";
+    public const string EventosAsistidos = "inscripciones/asistidos";
     public static string InscripcionRegistrar(string idEvento) => $"inscripciones/registrar/{idEvento}";
     public static string EncuestaRegistrar(string idEvento) => $"encuestas/registrar/{idEvento}";
 

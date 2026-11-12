@@ -6,10 +6,12 @@ namespace EventiaWeb.Services.Rest;
 
 public class OficinaService : IOficinaService
 {
+    private readonly ClienteSeguro api;   // envia el token de la sesion (ver ClienteSeguro)
     private readonly string urlBase;
 
-    public OficinaService(IConfiguration configuracion)
+    public OficinaService(IConfiguration configuracion, ClienteSeguro api)
     {
+        this.api = api;
         urlBase = $"{configuracion["RestApi:BaseUrl"]!}/oficinas";
     }
 
@@ -18,14 +20,14 @@ public class OficinaService : IOficinaService
         var url = idDireccion is null
             ? urlBase
             : QueryHelpers.AddQueryString(urlBase, "direccion", idDireccion.Value.ToString());
-        return (await HttpUtils.DoGet<List<OficinaDTO>>(url)).Select(ToViewModel).ToList();
+        return (await api.Get<List<OficinaDTO>>(url)).Select(ToViewModel).ToList();
     }
 
     public async Task<OficinaVM?> Obtener(int id)
     {
         try
         {
-            return ToViewModel(await HttpUtils.DoGet<OficinaDTO>($"{urlBase}/{id}"));
+            return ToViewModel(await api.Get<OficinaDTO>($"{urlBase}/{id}"));
         }
         catch (ServicioException ex) when (ex.EsNoEncontrado)
         {
@@ -34,16 +36,16 @@ public class OficinaService : IOficinaService
     }
 
     public async Task<List<UsuarioVM>> CandidatosAdministrador() =>
-        (await HttpUtils.DoGet<List<UsuarioDTO>>($"{urlBase}/candidatos-administrador"))
+        (await api.Get<List<UsuarioDTO>>($"{urlBase}/candidatos-administrador"))
             .Select(UsuarioService.ToViewModel).ToList();
 
     public async Task<OficinaVM> Registrar(OficinaVM oficina) =>
-        ToViewModel(await HttpUtils.DoPost<OficinaDTO, OficinaDTO>(urlBase, ToDto(oficina)));
+        ToViewModel(await api.Post<OficinaDTO, OficinaDTO>(urlBase, ToDto(oficina)));
 
     public async Task<OficinaVM> Actualizar(OficinaVM oficina) =>
-        ToViewModel(await HttpUtils.DoPut<OficinaDTO, OficinaDTO>($"{urlBase}/{oficina.IdOficina}", ToDto(oficina)));
+        ToViewModel(await api.Put<OficinaDTO, OficinaDTO>($"{urlBase}/{oficina.IdOficina}", ToDto(oficina)));
 
-    public Task DarDeBaja(int id) => HttpUtils.DoDelete($"{urlBase}/{id}");
+    public Task DarDeBaja(int id) => api.Delete($"{urlBase}/{id}");
 
     private static OficinaVM ToViewModel(OficinaDTO dto) => new()
     {

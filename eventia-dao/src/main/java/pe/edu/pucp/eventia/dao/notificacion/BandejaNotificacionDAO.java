@@ -14,6 +14,8 @@ public interface BandejaNotificacionDAO {
 
     List<NotificacionBandeja> listar(String identificador) throws SQLException;
 
+    /** Las {@code limite} mas recientes (la campana no necesita toda la bandeja). */
+    List<NotificacionBandeja> listarRecientes(String identificador, int limite) throws SQLException;
     int contarNoLeidas(String identificador) throws SQLException;
 
     /** @return true si la notificacion existia y era del usuario. */

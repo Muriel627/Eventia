@@ -13,9 +13,9 @@ public partial class EvaluarSolicitud
 
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private SesionUsuario Sesion { get; set; } = default!;
-    [Inject] private BitacoraAuditoria Bitacora { get; set; } = default!;
     [Inject] private IAprobacionService AprobacionService { get; set; } = default!;
     [Inject] private IOrganizadorService OrganizadorService { get; set; } = default!;
+    [Inject] private IActaService Actas { get; set; } = default!;
 
     private SolicitudVM? solicitud;
     private EventoVM evento = default!;
@@ -26,6 +26,9 @@ public partial class EvaluarSolicitud
     private string motivo = "";
     private string observacion = "";
     private bool mostrarError;
+    private string errorServidor = "";
+    private string errorCarga = "";
+    private bool tieneActaEntrada;
     private bool mostrarModal;
 
     private bool EsPasoAutoridad => solicitud?.TipoAprobacion == "AUTORIDAD";
@@ -46,42 +49,34 @@ public partial class EvaluarSolicitud
 
     protected override async Task OnParametersSetAsync()
     {
+        solicitud = null;
+        organizador = null;
+        errorCarga = "";
+        tieneActaEntrada = false;
         try
         {
             var dto = await AprobacionService.Obtener(Id);
-            if (dto is not null && dto.IdAprobacion > 0)
+            if (dto is null || dto.IdAprobacion <= 0) return;
+
+            solicitud = SolicitudMapeo.Desde(dto);
+            evento = new EventoVM
             {
-                solicitud = new SolicitudVM
-                {
-                    IdAprobacion = dto.IdAprobacion,
-                    IdEvento = dto.IdEvento,
-                    TipoAprobacion = dto.TipoAprobacion,
-                    Estado = dto.Estado,
-                    Organizador = dto.Organizador,
-                    Categoria = dto.Categoria,
-                    NivelPrioridad = dto.NivelPrioridad,
-                    FechaEmision = DateTime.TryParse(dto.FechaEmision, out var fe) ? fe : DateTime.Now,
-                    FechaRespuesta = DateTime.TryParse(dto.FechaRespuesta, out var fr) ? fr : null,
-                    Responsable = dto.Responsable,
-                    MotivoRechazo = dto.MotivoRechazo,
-                    Observacion = dto.Observacion,
-                    TieneConflicto = dto.TieneConflicto
-                };
+                IdEvento = solicitud.IdEvento,
+                Nombre = solicitud.NombreEvento,
+                TipoEvento = solicitud.TipoEvento,
+                Espacio = solicitud.Espacio,
+                Facultad = string.IsNullOrWhiteSpace(solicitud.Oficina) ? "General" : solicitud.Oficina,
+                Fecha = solicitud.Fecha,
+                HoraInicio = solicitud.HoraInicio,
+                HoraFin = solicitud.HoraFin,
+                Capacidad = solicitud.AforoEsperado,
+                Descripcion = solicitud.Descripcion
+            };
 
-                evento = DatosDemo.BuscarEvento(dto.IdEvento) ?? new EventoVM
-                {
-                    IdEvento = dto.IdEvento,
-                    Nombre = dto.NombreEvento,
-                    TipoEvento = dto.TipoEvento,
-                    Espacio = dto.Espacio,
-                    Facultad = dto.Oficina ?? "General",
-                    Fecha = DateOnly.TryParse(dto.Fecha, out var fEv) ? fEv : DateOnly.FromDateTime(DateTime.Today),
-                    HoraInicio = TimeOnly.TryParse(dto.HoraInicio, out var hi) ? hi : new TimeOnly(9, 0),
-                    HoraFin = TimeOnly.TryParse(dto.HoraFin, out var hf) ? hf : new TimeOnly(11, 0),
-                    Capacidad = dto.AforoEsperado,
-                    Descripcion = dto.DescripcionEvento ?? ""
-                };
-
+            // Ficha de reputación: si el historial no responde se usa el puntaje que ya trae la solicitud.
+            organizador = solicitud.FichaOrganizador;
+            try
+            {
                 var hist = await OrganizadorService.ObtenerHistorial(dto.Organizador);
                 if (hist is not null && hist.IdOrganizador > 0)
                 {
@@ -99,30 +94,39 @@ public partial class EvaluarSolicitud
                         Descripcion = hist.Descripcion
                     };
                 }
-                else
+            }
+            catch (ServicioException)
+            {
+                // se queda con la ficha mínima
+            }
+
+            if (solicitud.Estado == "APROBADO" && !EsPasoAutoridad && Sesion.Es("Administrador"))
+            {
+                try
                 {
-                    organizador = DatosDemo.BuscarOrganizador(solicitud.Organizador);
+                    var paraActa = await Actas.EventoParaActa(solicitud.IdEvento);
+                    tieneActaEntrada = paraActa?.TieneRecepcion ?? false;
                 }
-                return;
+                catch (ServicioException)
+                {
+                    tieneActaEntrada = true;   // si no se puede saber, no se ofrece crear un acta que quizá ya existe
+                }
             }
         }
-        catch (Exception ex)
+        catch (ServicioException ex) when (!ex.EsNoEncontrado)
         {
-            Console.WriteLine($"[EvaluarSolicitud] Error cargando via API: {ex.Message}");
+            errorCarga = ex.Message;
+            solicitud = null;
         }
-
-        // Fallback DatosDemo
-        solicitud = DatosDemo.BuscarSolicitud(Id);
-        if (solicitud is not null)
+        catch (ServicioException)
         {
-            evento = DatosDemo.ObtenerEvento(solicitud.IdEvento);
-            organizador = DatosDemo.BuscarOrganizador(solicitud.Organizador);
+            solicitud = null;   // no existe: la pantalla muestra "no encontramos esta solicitud"
         }
     }
 
     // Horas que faltan para el inicio del evento (RF-09, regla de las 48 h).
     private int HorasRestantes =>
-        evento is null ? 0 : (int)Math.Max(0, Math.Round(DatosDemo.HorasParaInicio(evento)));
+        evento is null ? 0 : (int)Math.Max(0, Math.Round((evento.Fecha.ToDateTime(evento.HoraInicio) - DateTime.Now).TotalHours));
 
     // Validación del formulario: al rechazar, el motivo es obligatorio.
     private void Confirmar()
@@ -139,13 +143,6 @@ public partial class EvaluarSolicitud
 
         var aprobar = !rechazar;
         var decisionStr = aprobar ? "APROBADO" : "RECHAZADO";
-        var accion = (EsPasoAutoridad, rechazar) switch
-        {
-            (true, false) => "VISTO_BUENO_APROBADO",
-            (true, true) => "VISTO_BUENO_RECHAZADO",
-            (false, false) => "ESPACIO_APROBADO",
-            (false, true) => "ESPACIO_RECHAZADO"
-        };
 
         // 1. Invocar REST backend
         try
@@ -155,24 +152,22 @@ public partial class EvaluarSolicitud
                 Decision = decisionStr,
                 Motivo = rechazar ? motivo.Trim() : null,
                 Observacion = !rechazar ? observacion.Trim() : null,
-                IdResponsable = int.TryParse(Sesion.Codigo, out var idResp) ? idResp : (int?)null,
+                // IdResponsable no se envia: el servidor toma al responsable de la sesion (antes se mandaba el codigo PUCP).
                 Responsable = $"{Sesion.Nombre} ({Sesion.Rol})"
             });
         }
-        catch (Exception ex)
+        catch (ServicioException ex)
         {
-            Console.WriteLine($"[EvaluarSolicitud] Error registrando decision en backend: {ex.Message}");
+            // Si el servidor no registró la decisión (ya evaluada, sin permiso, caída...) NO se simula en local
+            // ni se audita: antes se guardaba igual y la pantalla mostraba una decisión que no existía.
+            errorServidor = ex.Message;
+            mostrarModal = false;
+            return;
         }
 
-        // 2. Mantener consistencia local
-        DatosDemo.RegistrarDecision(solicitud, aprobar, motivo, observacion, $"{Sesion.Nombre} ({Sesion.Rol})");
+        // 2. La auditoría y los avisos los registra el servidor al guardar la decisión (una sola vez, con la cuenta de la sesión).
 
-        // 3. Registrar auditoría (C7: llama internamente al POST /api/v1/auditoria)
-        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, accion, solicitud.IdEvento,
-                           "PENDIENTE", decisionStr,
-                           rechazar ? motivo.Trim() : observacion.Trim());
-
-        // 4. Contrato C3: Si el administrador aprueba, ir directamente a crear el Acta de Entrega
+        // 3. Contrato C3: Si el administrador aprueba, ir directamente a crear el Acta de Entrega
         if (aprobar && !EsPasoAutoridad)
         {
             Nav.NavigateTo(Rutas.ActaRecepcionRegistrar(solicitud.IdEvento));

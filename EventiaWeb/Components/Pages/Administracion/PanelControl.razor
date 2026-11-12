@@ -1,142 +1,135 @@
 @page "/panel/ver"
-@inject SesionUsuario Sesion
-@inject BitacoraAuditoria Bitacora
+@using EventiaWeb.Services.Rest
+@inject ICatalogoService Catalogo
+@inject IActaService Actas
 
 <PageTitle>Panel de control - Eventia</PageTitle>
 
 <PageHeader Eyebrow="Administración" Title="Panel de Control" Subtitle="Eventos por estado, inscripciones, reprogramaciones y cancelaciones." />
 
-<div class="row g-3 mb-4">
-    @foreach (var e in DatosDemo.EstadosEvento)
-    {
-        var estadoTarjeta = e;
-        <div class="col-6 col-md-4 col-xl">
-            <button type="button" class="metrica @(filtro == estadoTarjeta ? "activa" : "")" @onclick="() => filtro = estadoTarjeta">
-                <span>@DatosDemo.Etiqueta(estadoTarjeta)</span>
-                <strong>@DatosDemo.Eventos.Count(x => x.Estado == estadoTarjeta)</strong>
-            </button>
-        </div>
-    }
-    <div class="col-6 col-md-4 col-xl">
-        <div class="metrica"><span>Inscripciones</span><strong>@DatosDemo.Eventos.Sum(x => x.CantidadInscritos)</strong></div>
-    </div>
-</div>
-
-<p role="status"><strong>Eventos en estado @DatosDemo.Etiqueta(filtro).ToLower(): @Lista.Count</strong></p>
-
-@if (Lista.Count == 0)
+@if (!string.IsNullOrEmpty(error))
 {
-    <div class="alert alert-info" role="status">No hay eventos en este estado.</div>
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle me-1"></i>@error</div>
+}
+
+@if (cargando)
+{
+    <div class="alert alert-light border" role="status">Cargando eventos…</div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
-            <caption>Eventos filtrados por estado</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Código</th>
-                    <th scope="col">Evento</th>
-                    <th scope="col">Organizador</th>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Espacio</th>
-                    <th scope="col">Inscritos</th>
-                    <th scope="col">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var ev in Lista)
-                {
-                    var evento = ev;
-                    var publicado = ev.Estado is "APROBADO" or "REPROGRAMADO";
-                    <tr>
-                        <td>@ev.IdEvento</td>
-                        <td class="fw-semibold"><a href="@Rutas.EventoVer(ev.IdEvento)" class="text-decoration-none" title="Ver el evento">@ev.Nombre</a></td>
-                        <td>@ev.Organizador</td>
-                        <td>@ev.Fecha.ToString("dd/MM/yyyy")</td>
-                        <td>@ev.Espacio</td>
-                        <td>@ev.CantidadInscritos / @ev.Capacidad</td>
-                        <td class="text-nowrap">
-                            <AccionesFila OnEliminar="@(publicado ? EventCallback.Factory.Create(this, () => AbrirCancelar(evento)) : default)"
-                                          TextoEliminar="Cancelar evento">
-                                @if (publicado)
-                                {
-                                    <a href="@Rutas.PonentesListar(ev.IdEvento)" class="btn-accion accion-otra" title="Ponentes"><i class="bi bi-person-video3"></i></a>
-                                    var tieneRec = DatosDemo.BuscarActaRecepcionPorEvento(ev.IdEvento) != null;
-                                    var tieneSal = DatosDemo.BuscarActaSalidaPorEvento(ev.IdEvento) != null;
-                                    if (!tieneRec)
-                                    {
-                                        <a href="@Rutas.ActaRecepcionRegistrar(ev.IdEvento)" class="btn-accion accion-otra text-primary" title="Registrar Entrega de Espacio (Acta de Entrada)"><i class="bi bi-box-arrow-in-right"></i></a>
-                                    }
-                                    else if (!tieneSal)
-                                    {
-                                        <a href="@Rutas.ActaSalidaRegistrar(ev.IdEvento)" class="btn-accion accion-otra text-success" title="Registrar Devolución (Acta de Salida)"><i class="bi bi-box-arrow-right"></i></a>
-                                    }
-                                    else
-                                    {
-                                        <a href="@Rutas.ActasListar" class="btn-accion accion-otra text-muted" title="Ver Actas registradas"><i class="bi bi-clipboard2-check"></i></a>
-                                    }
-                                }
-                                @if (ev.Estado == "PENDIENTE")
-                                {
-                                    <a href="@Rutas.AprobacionesAdministrador" class="btn btn-sm btn-primary ms-1">Evaluar</a>
-                                }
-                            </AccionesFila>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-    <Paginacion Total="1" />
-}
-
-@* Cancelación por el administrador: con menos de 48 h el motivo es obligatorio. *@
-<ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Cancelar evento" Icono="bi-exclamation-triangle text-danger"
-                   TextoCancelar="No" TextoConfirmar="Cancelar y notificar" ClaseConfirmar="btn-danger"
-                   OnConfirmar="ConfirmarCancelacion">
-    @if (seleccionado is not null)
-    {
-        <p class="mb-2">¿Desea cancelar <strong>@seleccionado.Nombre</strong> (@seleccionado.Fecha.ToString("dd/MM/yyyy") · @seleccionado.Horario)?</p>
-        <div class="alert alert-danger small py-2">Faltan menos de 48 horas para el evento: el motivo es obligatorio.</div>
-        <label for="motivoCancelacion" class="form-label">Motivo</label>
-        <textarea id="motivoCancelacion" class="form-control mb-2" rows="3" @bind="motivoCancelacion"></textarea>
-        @if (errorMotivo)
+    <div class="row g-3 mb-4">
+        @foreach (var e in Catalogos.EstadosEvento)
         {
-            <p class="login-error mb-2">*Ingrese el motivo de la cancelación*</p>
+            var estadoTarjeta = e;
+            <div class="col-6 col-md-4 col-xl">
+                <button type="button" class="metrica @(filtro == estadoTarjeta ? "activa" : "")" @onclick="() => filtro = estadoTarjeta">
+                    <span>@Catalogos.Etiqueta(estadoTarjeta)</span>
+                    <strong>@eventos.Count(x => x.Estado == estadoTarjeta)</strong>
+                </button>
+            </div>
         }
-        <div class="small text-muted">Se notificará al organizador (con opción de reprogramar) y a los @seleccionado.CantidadInscritos inscritos.</div>
+        <div class="col-6 col-md-4 col-xl">
+            <div class="metrica"><span>Inscripciones</span><strong>@eventos.Sum(x => x.CantidadInscritos)</strong></div>
+        </div>
+    </div>
+
+    <p role="status"><strong>Eventos en estado @Catalogos.Etiqueta(filtro).ToLower(): @Lista.Count</strong></p>
+
+    @if (Lista.Count == 0)
+    {
+        <div class="alert alert-info" role="status">No hay eventos en este estado.</div>
     }
-</ModalConfirmacion>
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle">
+                <caption>Eventos filtrados por estado</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Código</th>
+                        <th scope="col">Evento</th>
+                        <th scope="col">Organizador</th>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Espacio</th>
+                        <th scope="col">Inscritos</th>
+                        <th scope="col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ev in Lista)
+                    {
+                        var publicado = ev.Estado is "APROBADO" or "REPROGRAMADO";
+                        <tr>
+                            <td>@ev.IdEvento</td>
+                            <td class="fw-semibold"><a href="@Rutas.EventoVer(ev.IdEvento)" class="text-decoration-none" title="Ver el evento">@ev.Nombre</a></td>
+                            <td>@ev.Organizador</td>
+                            <td>@ev.FechaDate.ToString("dd/MM/yyyy")</td>
+                            <td>@ev.Espacio</td>
+                            <td>@ev.CantidadInscritos / @ev.Capacidad</td>
+                            <td class="text-nowrap">
+                                <AccionesFila>
+                                    @if (publicado)
+                                    {
+                                        <a href="@Rutas.EventoCancelar(ev.IdEvento)" class="btn-accion accion-eliminar" title="Cancelar evento"><i class="bi bi-trash-fill"></i></a>
+                                        <a href="@Rutas.PonentesListar(ev.IdEvento)" class="btn-accion accion-otra" title="Ponentes"><i class="bi bi-person-video3"></i></a>
+                                        var tieneRec = conRecepcion.Contains(ev.IdEvento);
+                                        var tieneSal = conSalida.Contains(ev.IdEvento);
+                                        if (!tieneRec)
+                                        {
+                                            <a href="@Rutas.ActaRecepcionRegistrar(ev.IdEvento)" class="btn-accion accion-otra text-primary" title="Registrar Entrega de Espacio (Acta de Entrada)"><i class="bi bi-box-arrow-in-right"></i></a>
+                                        }
+                                        else if (!tieneSal)
+                                        {
+                                            <a href="@Rutas.ActaSalidaRegistrar(ev.IdEvento)" class="btn-accion accion-otra text-success" title="Registrar Devolución (Acta de Salida)"><i class="bi bi-box-arrow-right"></i></a>
+                                        }
+                                        else
+                                        {
+                                            <a href="@Rutas.ActasListar" class="btn-accion accion-otra text-muted" title="Ver Actas registradas"><i class="bi bi-clipboard2-check"></i></a>
+                                        }
+                                    }
+                                    @if (ev.Estado == "PENDIENTE")
+                                    {
+                                        <a href="@Rutas.AprobacionesAdministrador" class="btn btn-sm btn-primary ms-1">Evaluar</a>
+                                    }
+                                </AccionesFila>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <Paginacion Total="1" />
+    }
+}
 
 @code {
     private string filtro = "PENDIENTE";
-    private bool mostrarModal;
-    private EventoVM? seleccionado;
-    private string motivoCancelacion = "";
-    private bool errorMotivo;
+    private bool cargando = true;
+    private string error = "";
+    private List<CatalogoEventoDTO> eventos = new();
+    private HashSet<string> conRecepcion = new();
+    private HashSet<string> conSalida = new();
 
-    private List<EventoVM> Lista => DatosDemo.Eventos.Where(x => x.Estado == filtro).ToList();
+    private List<CatalogoEventoDTO> Lista => eventos.Where(x => x.Estado == filtro).ToList();
 
-    private void AbrirCancelar(EventoVM ev)
+    protected override async Task OnInitializedAsync()
     {
-        seleccionado = ev;
-        mostrarModal = true;
-        motivoCancelacion = "";
-        errorMotivo = false;
-    }
-// El modal se cierra al confirmar; si falta el motivo se vuelve a abrir con el aviso.
-    // Con motivo, se deja constancia en la bitácora de auditoría. Solo visual (Lab 9): el estado no cambia.
-    private void ConfirmarCancelacion()
-    {
-        if (seleccionado is null) return;
-        if (string.IsNullOrWhiteSpace(motivoCancelacion))
+        try
         {
-            errorMotivo = true;
-            mostrarModal = true;
-            return;
+            eventos = await Catalogo.ListarPanelAsync();
+            // Qué acción de acta corresponde a cada evento: sale de las actas reales.
+            var (recepciones, salidas) = await Actas.Listar();
+            conRecepcion = recepciones.Select(a => a.IdEvento).ToHashSet();
+            conSalida = salidas.Select(a => a.IdEvento).ToHashSet();
         }
-        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "EVENTO_CANCELADO", seleccionado.IdEvento,
-                           seleccionado.Estado, "CANCELADO", motivoCancelacion.Trim());
+        catch (ServicioException ex)
+        {
+            error = ex.Message;   // sin datos de relleno: se avisa del fallo
+        }
+        finally
+        {
+            cargando = false;
+        }
     }
 }

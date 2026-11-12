@@ -10,6 +10,7 @@ namespace EventiaWeb.Components.Pages.Eventos;
 public partial class ListarEventos
 {
     [Inject] private ICatalogoService CatalogoService { get; set; } = default!;
+    [Inject] private IInscripcionService InscripcionService { get; set; } = default!;
     [Inject] private IBusquedaService BusquedaService { get; set; } = default!;
     [Inject] private SesionUsuario Sesion { get; set; } = default!;
     [Inject] private NavigationManager Nav { get; set; } = default!;
@@ -22,6 +23,8 @@ public partial class ListarEventos
     [SupplyParameterFromQuery(Name = "q")] public string? TextoQ { get; set; }
 
     private bool vistaLista;
+    // Eventos en los que el usuario ya tiene una inscripción vigente (el botón pasa a «Ya estás inscrito»).
+    private HashSet<string> idsInscritos = new();
 
     // Filtros tradicionales
     private string texto = "";
@@ -127,6 +130,16 @@ public partial class ListarEventos
         catch (Exception)
         {
             todosLosEventos = new();
+        }
+
+        try
+        {
+            var mias = await InscripcionService.ListarMisInscripcionesAsync(Sesion.Identificador);
+            idsInscritos = mias.Where(i => i.Estado != "CANCELADA").Select(i => i.IdEvento).ToHashSet();
+        }
+        catch (Exception)
+        {
+            idsInscritos = new();
         }
     }
 
