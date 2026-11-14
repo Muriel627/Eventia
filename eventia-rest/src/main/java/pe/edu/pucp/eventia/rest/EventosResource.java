@@ -78,8 +78,12 @@ public class EventosResource {
     public Response reprogramar(@PathParam("id") String id, ReprogramacionDTO dto) throws BLException {
         if (dto == null) throw new ValidacionException("Los datos de la reprogramación son requeridos.");
         CuentaEventia cuenta = Identidad.cuenta(peticion);
+        // Reprogramar es del organizador del evento: el administrador cancela (con motivo) y el organizador decide.
+        if (dto.porAdministrador) {
+            throw new AccesoDenegadoException("Solo el organizador del evento puede reprogramarlo.");
+        }
         return Response.ok(SolicitudMapper.toDTO(eventoBL.reprogramar(id, Identidad.propio(cuenta, dto.usuario),
-                comoAdministrador(cuenta, dto.porAdministrador),
+                false,
                 dto.idEspacio,
                 SolicitudMapper.fecha(dto.fecha, "fecha"),
                 SolicitudMapper.hora(dto.horaInicio, "horaInicio"),

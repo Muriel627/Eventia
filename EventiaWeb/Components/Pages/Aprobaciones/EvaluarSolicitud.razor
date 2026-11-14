@@ -181,15 +181,11 @@ else
                 @if (solicitud.Estado == "APROBADO" && evento.Estado is "APROBADO" or "REPROGRAMADO")
                 {
                     <div class="card mt-4">
-                        <div class="card-header"><i class="bi bi-calendar2-x me-1"></i>Reprogramación y cancelación</div>
+                        <div class="card-header"><i class="bi bi-x-octagon me-1"></i>Cancelación del evento</div>
                         <div class="card-body">
                             <p class="small text-muted">
                                 Faltan <strong>@HorasRestantes h</strong> para el inicio del evento.
                             </p>
-
-                            <a href="@Rutas.EventoReprogramar(evento.IdEvento)" class="btn btn-outline-primary w-100 mb-2">
-                                <i class="bi bi-calendar2-week me-1"></i>Reprogramar evento
-                            </a>
 
                             @if (HorasRestantes >= 48)   @* RF-09: el administrador solo cancela con 48 h o más *@
                             {

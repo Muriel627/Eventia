@@ -15,6 +15,7 @@ import pe.edu.pucp.eventia.bl.acta.GestionActaBL;
 import pe.edu.pucp.eventia.bl.error.AccesoDenegadoException;
 import pe.edu.pucp.eventia.bl.error.BLException;
 import pe.edu.pucp.eventia.bl.impl.acta.GestionActaBLImpl;
+import pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL;
 import pe.edu.pucp.eventia.model.acta.ActaResumen;
 import pe.edu.pucp.eventia.model.acta.EventoParaActa;
 import pe.edu.pucp.eventia.model.usuario.CuentaEventia;
@@ -32,7 +33,8 @@ import java.util.List;
  * y en los procedimientos; aqui se traduce HTTP <-> negocio y se protege el acceso:
  *
  *   - Todo el recurso exige sesion (401) y rol Organizador o superior (403) -> FiltroAutenticacion.
- *   - El Administrador ve todas las actas y eventos; los demas, solo los suyos (organizador = la cuenta).
+ *   - El Administrador ve todas las actas y eventos; la Autoridad, las de las oficinas de sus direcciones
+ *     (solo lectura); los demas, solo los suyos (organizador = la cuenta).
  *   - Registrar entrada/salida solo lo hace un Administrador, y el "usuario" del cuerpo debe ser el
  *     propio (la BL ademas exige que administre la oficina del espacio).
  *   - Firmar: el "usuario" del cuerpo debe ser el propio (la BL exige que sea el organizador del evento).
@@ -75,7 +77,11 @@ public class ActasResource {
     public Response obtener(@PathParam("idActa") String idActa) throws BLException {
         CuentaEventia cuenta = Identidad.cuenta(peticion);
         ActaResumen acta = actaBL.obtener(idActa);
-        if (!puedeVer(cuenta, acta.idOrganizador())) {
+        // Un borrador (sin la firma del administrador) lo crea el sistema y solo lo ve el administrador.
+        if (esBorrador(acta) && !Identidad.esAdministrador(cuenta)) {
+            throw new pe.edu.pucp.eventia.bl.error.NoEncontradoException("No existe el acta " + idActa + ".");
+        }
+        if (!puedeVer(cuenta, acta.idOrganizador(), acta.idOficina())) {
             throw new AccesoDenegadoException("No tiene acceso a esta acta.");
         }
         return Response.ok(ActaMapper.toDTO(acta)).build();
@@ -86,7 +92,7 @@ public class ActasResource {
     public Response eventos() throws BLException {
         CuentaEventia cuenta = Identidad.cuenta(peticion);
         List<EventoParaActa> eventos = actaBL.listarEventosParaActa().stream()
-                .filter(e -> puedeVer(cuenta, e.idOrganizador()))
+                .filter(e -> puedeVer(cuenta, e.idOrganizador(), e.idOficina()))
                 .toList();
         return Response.ok(ActaMapper.toEventoDTOs(eventos)).build();
     }
@@ -159,19 +165,31 @@ public class ActasResource {
     private EventoParaActa eventoVisible(String idEvento) throws BLException {
         CuentaEventia cuenta = Identidad.cuenta(peticion);
         EventoParaActa evento = actaBL.obtenerEventoParaActa(idEvento);
-        if (!puedeVer(cuenta, evento.idOrganizador())) {
+        if (!puedeVer(cuenta, evento.idOrganizador(), evento.idOficina())) {
             throw new AccesoDenegadoException("No tiene acceso a este evento.");
         }
         return evento;
     }
 
     private static List<ActaResumen> soloVisibles(CuentaEventia cuenta, List<ActaResumen> actas) {
-        return actas.stream().filter(a -> puedeVer(cuenta, a.idOrganizador())).toList();
+        return actas.stream()
+                .filter(a -> !esBorrador(a) || Identidad.esAdministrador(cuenta))
+                .filter(a -> puedeVer(cuenta, a.idOrganizador(), a.idOficina()))
+                .toList();
     }
 
-    /** El administrador ve todo; el resto, solo lo que organiza. */
-    private static boolean puedeVer(CuentaEventia cuenta, int idOrganizador) {
-        return Identidad.esAdministrador(cuenta) || idOrganizador == cuenta.idAsistente();
+    private static boolean esBorrador(ActaResumen acta) {
+        return acta.firmaAdministrador() == null;
+    }
+
+    /**
+     * El administrador ve todo; la Autoridad supervisa (solo lectura) las actas de las oficinas de sus
+     * direcciones; el resto, solo lo que organiza.
+     */
+    private static boolean puedeVer(CuentaEventia cuenta, int idOrganizador, int idOficina) {
+        return Identidad.esAdministrador(cuenta)
+                || idOrganizador == cuenta.idAsistente()
+                || AlcanceBL.autoridadSupervisaOficina(cuenta, idOficina);
     }
 
     private Response creada(ActaResumen acta) {

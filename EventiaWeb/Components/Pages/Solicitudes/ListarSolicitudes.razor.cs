@@ -41,15 +41,6 @@ public partial class ListarSolicitudes
         ["estado"] = e => Ordenador<SolicitudResumenVM>.PesoEstado(e.Estado)
     });
 
-    private readonly Dictionary<string, string> etiquetasOrden = new()
-    {
-        ["codigo"] = "Código",
-        ["evento"] = "Evento",
-        ["fecha"] = "Fecha",
-        ["espacio"] = "Espacio",
-        ["estado"] = "Estado"
-    };
-
     protected override Task OnInitializedAsync() => Cargar();
 
     private async Task Cargar()
@@ -73,6 +64,7 @@ public partial class ListarSolicitudes
 
     private void Buscar()
     {
+        pagina = 1;
         lista = todos
             .Where(e => texto == "" || e.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase))
             .Where(e => estado == "" || e.Estado == estado)

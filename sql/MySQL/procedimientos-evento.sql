@@ -146,7 +146,7 @@ BEGIN
     UPDATE INSCRIPCION
        SET estadoInscripcion = 'CANCELADA'
      WHERE idEvento = p_idEvento
-       AND estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA', 'REPROGRAMADA');
+       AND estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA', 'REPROGRAMADA', 'EN_ESPERA');
     SET v_inscripciones = ROW_COUNT();
 
     DELETE FROM REGISTRO_APROBACION
@@ -328,13 +328,25 @@ BEGIN
     UNION
     SELECT i.idAsistente, 'INSCRITO'
       FROM INSCRIPCION i
-     WHERE i.idEvento = p_idEvento AND i.estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA')
+     WHERE i.idEvento = p_idEvento AND i.estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA', 'EN_ESPERA')
     UNION
     SELECT (SELECT ad_x.idAsistente FROM ESPACIO e_x JOIN ADMINISTRADOR ad_x ON ad_x.idOficina = e_x.idOficina JOIN ASISTENTE as_x ON as_x.idAsistente = ad_x.idAsistente AND as_x.esActivo = 'ACTIVO' WHERE e_x.idEspacio = e.idEspacio ORDER BY ad_x.idAsistente LIMIT 1), 'ADMINISTRADOR'
       FROM EVENTO e WHERE e.idEvento = p_idEvento AND (SELECT ad_x.idAsistente FROM ESPACIO e_x JOIN ADMINISTRADOR ad_x ON ad_x.idOficina = e_x.idOficina JOIN ASISTENTE as_x ON as_x.idAsistente = ad_x.idAsistente AND as_x.esActivo = 'ACTIVO' WHERE e_x.idEspacio = e.idEspacio ORDER BY ad_x.idAsistente LIMIT 1) IS NOT NULL
     UNION
+    -- Solo la Autoridad que puede dar el visto bueno (la de la dirección del espacio; si la dirección
+    -- no tiene autoridad asignada, cualquiera): igual que sp_autoridad_puede_aprobar. Antes avisaba a TODAS.
     SELECT au.idAsistente, 'AUTORIDAD'
-      FROM AUTORIDAD au JOIN ASISTENTE a ON a.idAsistente = au.idAsistente AND a.esActivo = 'ACTIVO';
+      FROM AUTORIDAD au JOIN ASISTENTE a ON a.idAsistente = au.idAsistente AND a.esActivo = 'ACTIVO'
+     WHERE NOT EXISTS (SELECT 1
+                         FROM EVENTO ev
+                         JOIN DIRECCION_OFICINA dof ON dof.idOficina = (SELECT es.idOficina FROM ESPACIO es WHERE es.idEspacio = ev.idEspacio)
+                         JOIN DIRECCION d ON d.idDireccion = dof.idDireccion
+                        WHERE ev.idEvento = p_idEvento AND d.idAutoridad IS NOT NULL)
+        OR EXISTS (SELECT 1
+                     FROM EVENTO ev
+                     JOIN DIRECCION_OFICINA dof ON dof.idOficina = (SELECT es.idOficina FROM ESPACIO es WHERE es.idEspacio = ev.idEspacio)
+                     JOIN DIRECCION d ON d.idDireccion = dof.idDireccion
+                    WHERE ev.idEvento = p_idEvento AND d.idAutoridad = au.idAsistente);
 END$$
 DELIMITER ;
 

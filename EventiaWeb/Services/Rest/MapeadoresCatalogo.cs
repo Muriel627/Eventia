@@ -59,6 +59,7 @@ public static class MapeadoresCatalogo
             "CANCELADO" => "Cancelado",
             "PENDIENTE" => "Pendiente",
             "CONFIRMADA" => "Confirmada",
+            "EN_ESPERA" => "En lista de espera",
             "TERMINADO" => "Terminado",
             _ => char.ToUpper(valor[0]) + valor[1..].ToLower().Replace('_', ' ')
         };

@@ -76,9 +76,9 @@ SELECT e.idEvento,
        (SELECT COUNT(*) FROM INSCRIPCION i
          WHERE i.idEvento = e.idEvento
            AND i.estadoInscripcion IN ('CONFIRMADA','REPROGRAMADA'))  AS inscritos,
-       ar.idActa                                                    AS idActaRecepcion,
+       IF(fra.idFirma IS NOT NULL, ar.idActa, NULL)                 AS idActaRecepcion,
        (fro.idFirma IS NOT NULL)                                    AS recepcionFirmadaOrganizador,
-       sa.idActa                                                    AS idActaSalida
+       IF(fsa.idFirma IS NOT NULL, sa.idActa, NULL)                 AS idActaSalida
   FROM EVENTO e
   JOIN ESPACIO es       ON es.idEspacio    = e.idEspacio
   JOIN OFICINA ofi      ON ofi.idOficina   = es.idOficina
@@ -86,7 +86,10 @@ SELECT e.idEvento,
   JOIN ASISTENTE a      ON a.idAsistente   = e.idOrganizador
   LEFT JOIN ACTA ar     ON ar.idEvento = e.idEvento AND ar.tipoActa = 'RECEPCION'
   LEFT JOIN FIRMA_ACTA fro ON fro.idActa = ar.idActa AND fro.rolFirmante = 'ORGANIZADOR'
-  LEFT JOIN ACTA sa     ON sa.idEvento = e.idEvento AND sa.tipoActa = 'SALIDA';
+  LEFT JOIN ACTA sa     ON sa.idEvento = e.idEvento AND sa.tipoActa = 'SALIDA'
+  -- Un acta sin la firma del administrador es un BORRADOR (lo crea el sistema): aun no cuenta como registrada.
+  LEFT JOIN FIRMA_ACTA fra ON fra.idActa = ar.idActa AND fra.rolFirmante = 'ADMINISTRADOR'
+  LEFT JOIN FIRMA_ACTA fsa ON fsa.idActa = sa.idActa AND fsa.rolFirmante = 'ADMINISTRADOR';
 
 -- Acta completa: datos del acta + evento + espacio + organizador + las dos firmas.
 CREATE OR REPLACE VIEW vw_acta AS

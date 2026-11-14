@@ -25,6 +25,7 @@ public partial class ListarEventos
     private bool vistaLista;
     // Eventos en los que el usuario ya tiene una inscripción vigente (el botón pasa a «Ya estás inscrito»).
     private HashSet<string> idsInscritos = new();
+    private HashSet<string> idsEnEspera = new();
 
     // Filtros tradicionales
     private string texto = "";
@@ -135,11 +136,13 @@ public partial class ListarEventos
         try
         {
             var mias = await InscripcionService.ListarMisInscripcionesAsync(Sesion.Identificador);
-            idsInscritos = mias.Where(i => i.Estado != "CANCELADA").Select(i => i.IdEvento).ToHashSet();
+            idsInscritos = mias.Where(i => i.Estado is not ("CANCELADA" or "EN_ESPERA")).Select(i => i.IdEvento).ToHashSet();
+            idsEnEspera = mias.Where(i => i.Estado == "EN_ESPERA").Select(i => i.IdEvento).ToHashSet();
         }
         catch (Exception)
         {
             idsInscritos = new();
+            idsEnEspera = new();
         }
     }
 

@@ -116,6 +116,7 @@ public static class Catalogos
         ["LEIDA"] = "Leída",
         ["ADMINISTRADOR_ESPACIO"] = "Administrador de espacio",
         ["CONFIRMADA"] = "Confirmada",
+        ["EN_ESPERA"] = "En lista de espera",
     };
 
     public static string Etiqueta(string valorEnum) =>

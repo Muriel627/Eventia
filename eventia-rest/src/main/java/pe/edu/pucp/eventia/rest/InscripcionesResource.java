@@ -14,7 +14,9 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import pe.edu.pucp.eventia.bl.error.BLException;
 import pe.edu.pucp.eventia.bl.error.ValidacionException;
+import pe.edu.pucp.eventia.bl.evento.AsistenciaBL;
 import pe.edu.pucp.eventia.bl.evento.InscripcionBL;
+import pe.edu.pucp.eventia.bl.impl.evento.AsistenciaBLImpl;
 import pe.edu.pucp.eventia.bl.impl.evento.InscripcionBLImpl;
 import pe.edu.pucp.eventia.model.evento.InscripcionResumen;
 import pe.edu.pucp.eventia.model.evento.ResultadoInscripcion;
@@ -34,6 +36,7 @@ import java.util.Map;
 public class InscripcionesResource {
 
     private final InscripcionBL inscripcionBL = new InscripcionBLImpl();
+    private final AsistenciaBL asistenciaBL = new AsistenciaBLImpl();
 
     @Context
     private ContainerRequestContext peticion;
@@ -51,11 +54,19 @@ public class InscripcionesResource {
         }
         String usuario = Identidad.propio(cuenta, dto.getUsuario());
         ResultadoInscripcion res = inscripcionBL.inscribir(usuario, dto.getIdEvento());
+        // Con el evento lleno la persona queda EN_ESPERA: se informa el estado real.
+        String estado = "CONFIRMADA";
+        for (InscripcionResumen mia : inscripcionBL.listarMisInscripciones(usuario)) {
+            if (mia.getIdInscripcion() == res.getIdInscripcion()) {
+                estado = mia.getEstado();
+                break;
+            }
+        }
         RespuestaInscripcionDTO resp = new RespuestaInscripcionDTO(
                 res.getIdInscripcion(),
                 res.getIdEvento(),
                 res.getMensajeAviso(),
-                "CONFIRMADA"
+                estado
         );
         return Response.created(URI.create("/api/v1/inscripciones/" + res.getIdInscripcion()))
                 .entity(resp)
@@ -76,6 +87,26 @@ public class InscripcionesResource {
         List<InscripcionResumen> lista = inscripcionBL.listarMisInscripciones(propio);
         List<InscripcionDTO> dtos = InscripcionMapper.toDTOList(lista);
         return Response.ok(dtos).build();
+    }
+
+    /** Codigo del QR de una inscripcion propia. */
+    @GET
+    @Path("/{id}/codigo-asistencia")
+    public Response codigoAsistencia(@PathParam("id") int id) throws BLException {
+        String codigo = asistenciaBL.codigoDe(id, Identidad.cuenta(peticion));
+        return Response.ok(Map.of("codigo", codigo)).build();
+    }
+
+    /** El organizador del evento escanea el QR del asistente y queda registrada su asistencia. */
+    @POST
+    @Path("/asistencia")
+    public Response registrarAsistencia(Map<String, String> cuerpo) throws BLException {
+        String codigo = cuerpo == null ? null : cuerpo.get("codigo");
+        AsistenciaBL.ResultadoAsistencia r = asistenciaBL.registrar(codigo, Identidad.cuenta(peticion));
+        return Response.ok(Map.of(
+                "asistente", r.asistente(),
+                "evento", r.evento(),
+                "yaRegistrada", r.yaRegistrada())).build();
     }
 
     @GET

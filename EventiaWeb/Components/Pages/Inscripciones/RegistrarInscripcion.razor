@@ -5,7 +5,11 @@
 @inject ICatalogoService CatalogoService
 @inject IInscripcionService InscripcionService
 
-@if (cargando)
+@if (!Sesion.Es("Asistente"))
+{
+    <AccesoRestringido Roles="@(new[] { "Asistente" })" />
+}
+else if (cargando)
 {
     <div class="d-flex justify-content-center align-items-center py-5">
         <div class="spinner-border text-primary" role="status">
@@ -38,11 +42,18 @@ else
             <div>Ya estás inscrito en este evento. Puedes revisarlo en <a href="@Rutas.InscripcionesListar">Mis inscripciones</a>.</div>
         </div>
     }
+    else if (enEspera)
+    {
+        <div class="alert alert-info d-flex align-items-center gap-2 mb-4" role="status">
+            <i class="bi bi-hourglass-split fs-5"></i>
+            <div>Ya estás en la lista de espera de este evento. Si se libera un cupo, te inscribimos y te avisamos.</div>
+        </div>
+    }
     else if (SinVacantes)
     {
         <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="status">
-            <i class="bi bi-x-circle fs-5"></i>
-            <div>Este evento ya no tiene vacantes disponibles.</div>
+            <i class="bi bi-hourglass-split fs-5"></i>
+            <div>Este evento está lleno. Puedes unirte a la <strong>lista de espera</strong>: si alguien anula, te inscribimos automáticamente.</div>
         </div>
     }
 
@@ -84,12 +95,9 @@ else
                     <div class="mb-3"><label class="form-label">Código PUCP</label><input class="form-control" value="@Sesion.Codigo" disabled /></div>
                     <div class="mb-3"><label class="form-label">Nombre completo</label><input class="form-control" value="@Sesion.Nombre" disabled /></div>
                     <div class="mb-3"><label class="form-label">Correo institucional</label><input class="form-control" value="@Sesion.Correo" disabled /></div>
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" id="recordatorio" checked />
-                        <label class="form-check-label" for="recordatorio">Deseo recibir un recordatorio 24 h antes</label>
-                    </div>
+                    <p class="small text-muted"><i class="bi bi-alarm me-1"></i>Te enviaremos un recordatorio 24 horas antes del evento.</p>
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-primary" disabled="@(!CumpleRequisitos || enviando || yaInscrito || SinVacantes)" @onclick="ConfirmarInscripcion">
+                        <button type="button" class="btn btn-primary" disabled="@(!CumpleRequisitos || enviando || yaInscrito || enEspera)" @onclick="ConfirmarInscripcion">
                             @if (enviando)
                             {
                                 <span class="spinner-border spinner-border-sm me-1"></span>
@@ -97,7 +105,7 @@ else
                             }
                             else
                             {
-                                <span>Confirmar inscripción</span>
+                                <span>@(SinVacantes ? "Unirme a la lista de espera" : "Confirmar inscripción")</span>
                             }
                         </button>
                         <a href="@Rutas.EventoVer(evento.IdEvento)" class="btn btn-outline-secondary">Cancelar</a>
@@ -111,9 +119,17 @@ else
         </div>
     </div>
 
-    <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Inscripción registrada" Icono="bi-check-circle text-success"
+    <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="@(quedoEnEspera ? "Estás en la lista de espera" : "Inscripción registrada")"
+                       Icono="@(quedoEnEspera ? "bi-hourglass-split text-primary" : "bi-check-circle text-success")"
                        TextoCancelar="Seguir explorando" TextoConfirmar="Ver mis inscripciones" OnConfirmar="@(() => Nav.NavigateTo(Rutas.InscripcionesListar))">
-        <p>Inscripción registrada correctamente en <strong>@evento.Nombre</strong>.</p>
+        @if (quedoEnEspera)
+        {
+            <p>Quedaste en la lista de espera de <strong>@evento.Nombre</strong>.</p>
+        }
+        else
+        {
+            <p>Inscripción registrada correctamente en <strong>@evento.Nombre</strong>.</p>
+        }
         @if (!string.IsNullOrEmpty(mensajeAviso))
         {
             <div class="alert alert-warning d-flex align-items-center gap-2 mb-0">
@@ -135,6 +151,8 @@ else
     private bool noExiste;
     private bool enviando;
     private bool yaInscrito;
+    private bool enEspera;
+    private bool quedoEnEspera;
     private bool mostrarModal;
     private string? errorMensaje;
     private string? mensajeAviso;
@@ -180,11 +198,13 @@ else
         try
         {
             var mias = await InscripcionService.ListarMisInscripcionesAsync(Sesion.Identificador);
-            yaInscrito = mias.Any(i => i.IdEvento == Id && i.Estado != "CANCELADA");
+            yaInscrito = mias.Any(i => i.IdEvento == Id && i.Estado is not ("CANCELADA" or "EN_ESPERA"));
+            enEspera = mias.Any(i => i.IdEvento == Id && i.Estado == "EN_ESPERA");
         }
         catch
         {
             yaInscrito = false;   // el backend vuelve a validar el duplicado al confirmar
+            enEspera = false;
         }
     }
 
@@ -204,7 +224,7 @@ else
 
     private async Task ConfirmarInscripcion()
     {
-        if (evento is null || enviando || yaInscrito || SinVacantes) return;
+        if (evento is null || enviando || yaInscrito || enEspera) return;
         enviando = true;
         errorMensaje = null;
         mensajeAviso = null;
@@ -212,7 +232,9 @@ else
         {
             var resp = await InscripcionService.InscribirAsync(evento.IdEvento, Sesion.Identificador);
             mensajeAviso = resp.MensajeAviso;
-            yaInscrito = true;
+            quedoEnEspera = resp.Estado == "EN_ESPERA";
+            yaInscrito = !quedoEnEspera;
+            enEspera = quedoEnEspera;
             mostrarModal = true;
         }
         catch (ServicioException ex)

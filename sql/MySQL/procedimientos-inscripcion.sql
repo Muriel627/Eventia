@@ -283,6 +283,8 @@ BEGIN
     DECLARE v_idExistente INT UNSIGNED;
     DECLARE v_estadoExistente VARCHAR(20);
     DECLARE v_eventoCruce VARCHAR(150);
+    DECLARE v_nombreEvento VARCHAR(150);
+    DECLARE v_enEspera TINYINT DEFAULT 0;
 
     -- Cualquier error (incluido SIGNAL) deshace la transaccion y libera el bloqueo del evento.
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -306,8 +308,8 @@ BEGIN
     START TRANSACTION;
 
     -- 2. Validar que el evento exista, este aprobado/reprogramado y aun no haya comenzado
-    SELECT COALESCE(capacidad, 50), fecha, horaInicio, horaFin
-    INTO v_capacidad, v_fecha, v_horaInicio, v_horaFin
+    SELECT COALESCE(capacidad, 50), fecha, horaInicio, horaFin, nombre
+    INTO v_capacidad, v_fecha, v_horaInicio, v_horaFin, v_nombreEvento
     FROM EVENTO
     WHERE idEvento = p_idEvento
       AND tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
@@ -337,14 +339,19 @@ BEGIN
             SET MESSAGE_TEXT = 'Ya te encuentras inscrito en este evento.';
     END IF;
 
+    IF v_estadoExistente = 'EN_ESPERA' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Ya estás en la lista de espera de este evento.';
+    END IF;
+
     -- 4. Validar vacantes contra EVENTO.capacidad (Contrato C2), con el evento ya bloqueado
     SELECT COUNT(*) INTO v_inscritos
     FROM INSCRIPCION
     WHERE idEvento = p_idEvento AND estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA');
 
+    -- Sin vacantes: en vez de rechazar, se anota en la lista de espera (pasa solo si alguien anula).
     IF v_inscritos >= v_capacidad THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'No hay vacantes disponibles para este evento.';
+        SET v_enEspera = 1;
     END IF;
 
     -- 5. Validar cruce de horario con otros eventos inscritos
@@ -367,15 +374,30 @@ BEGIN
     -- 6. Insertar o reactivar inscripción
     IF v_idExistente IS NOT NULL THEN
         UPDATE INSCRIPCION
-        SET estadoInscripcion = 'CONFIRMADA',
+        SET estadoInscripcion = IF(v_enEspera = 1, 'EN_ESPERA', 'CONFIRMADA'),
             fechaInscripcion = NOW(),
             asistioAlEvento = FALSE
         WHERE idInscripcion = v_idExistente;
         SET p_idInscripcion = v_idExistente;
     ELSE
         INSERT INTO INSCRIPCION (idAsistente, idEvento, fechaInscripcion, estadoInscripcion, asistioAlEvento)
-        VALUES (v_idAsistente, p_idEvento, NOW(), 'CONFIRMADA', FALSE);
+        VALUES (v_idAsistente, p_idEvento, NOW(), IF(v_enEspera = 1, 'EN_ESPERA', 'CONFIRMADA'), FALSE);
         SET p_idInscripcion = LAST_INSERT_ID();
+    END IF;
+
+    -- Aviso para el asistente (dentro de la transacción: si algo falla, no queda avisado).
+    IF v_enEspera = 1 THEN
+        SET p_mensajeAviso = CONCAT('El evento está lleno: quedaste en la lista de espera (puesto ',
+            (SELECT COUNT(*) FROM INSCRIPCION w WHERE w.idEvento = p_idEvento AND w.estadoInscripcion = 'EN_ESPERA'),
+            '). Si se libera un cupo, te inscribimos y te avisamos.');
+        CALL sp_notificar(v_idAsistente, 'Estás en la lista de espera',
+            CONCAT('«', v_nombreEvento, '» está lleno. Te inscribiremos automáticamente si se libera un cupo.'),
+            p_idEvento, CONCAT('eventos/ver/', p_idEvento), 'bi-hourglass-split');
+    ELSE
+        CALL sp_notificar(v_idAsistente, 'Inscripción confirmada',
+            CONCAT('Quedaste inscrito en «', v_nombreEvento, '» del ', DATE_FORMAT(v_fecha, '%d/%m/%Y'),
+                   ' a las ', TIME_FORMAT(v_horaInicio, '%H:%i'), '.'),
+            p_idEvento, CONCAT('eventos/ver/', p_idEvento), 'bi-ticket-perforated');
     END IF;
 
     COMMIT;
@@ -392,6 +414,11 @@ CREATE PROCEDURE sp_anular_inscripcion(
 BEGIN
     DECLARE v_idAsistente INT UNSIGNED;
     DECLARE v_inscripcionValida INT UNSIGNED;
+    DECLARE v_idEvento VARCHAR(20) DEFAULT NULL;
+    DECLARE v_estadoPrevio VARCHAR(20) DEFAULT NULL;
+    DECLARE v_idSiguiente INT UNSIGNED DEFAULT NULL;
+    DECLARE v_asistenteSiguiente INT UNSIGNED DEFAULT NULL;
+    DECLARE v_nombreEvento VARCHAR(150) DEFAULT NULL;
 
     -- Solo el titular puede anular: el identificador es obligatorio y debe corresponder a un asistente real.
     IF p_identificador IS NOT NULL AND p_identificador <> '' THEN
@@ -403,11 +430,12 @@ BEGIN
             SET MESSAGE_TEXT = 'No se pudo identificar al usuario que anula la inscripción.';
     END IF;
 
-    SELECT idInscripcion INTO v_inscripcionValida
+    SELECT idInscripcion, idEvento, estadoInscripcion
+      INTO v_inscripcionValida, v_idEvento, v_estadoPrevio
     FROM INSCRIPCION
     WHERE idInscripcion = p_idInscripcion
       AND idAsistente = v_idAsistente
-      AND estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA')
+      AND estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA', 'EN_ESPERA')
     LIMIT 1;
 
     IF v_inscripcionValida IS NULL THEN
@@ -418,6 +446,27 @@ BEGIN
     UPDATE INSCRIPCION
     SET estadoInscripcion = 'CANCELADA'
     WHERE idInscripcion = p_idInscripcion;
+
+    -- Se liberó un cupo real: pasa el primero de la lista de espera (si el evento aún no empieza).
+    IF v_estadoPrevio IN ('PENDIENTE', 'CONFIRMADA')
+       AND EXISTS (SELECT 1 FROM EVENTO
+                    WHERE idEvento = v_idEvento
+                      AND tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
+                      AND TIMESTAMP(fecha, horaInicio) > NOW()) THEN
+        SELECT idInscripcion, idAsistente INTO v_idSiguiente, v_asistenteSiguiente
+          FROM INSCRIPCION
+         WHERE idEvento = v_idEvento AND estadoInscripcion = 'EN_ESPERA'
+         ORDER BY fechaInscripcion, idInscripcion
+         LIMIT 1;
+
+        IF v_idSiguiente IS NOT NULL THEN
+            UPDATE INSCRIPCION SET estadoInscripcion = 'CONFIRMADA' WHERE idInscripcion = v_idSiguiente;
+            SELECT nombre INTO v_nombreEvento FROM EVENTO WHERE idEvento = v_idEvento;
+            CALL sp_notificar(v_asistenteSiguiente, '¡Se liberó un cupo!',
+                CONCAT('Quedaste inscrito en «', v_nombreEvento, '»: era tu turno en la lista de espera.'),
+                v_idEvento, CONCAT('eventos/ver/', v_idEvento), 'bi-ticket-perforated');
+        END IF;
+    END IF;
 END$$
 DELIMITER ;
 
