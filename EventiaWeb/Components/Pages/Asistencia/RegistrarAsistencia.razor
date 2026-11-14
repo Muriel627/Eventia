@@ -1,0 +1,165 @@
+@page "/organizador/asistencia"
+@using EventiaWeb.Services.Rest
+@inject SesionUsuario Sesion
+@inject IInscripcionService Inscripciones
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@if (!Sesion.Es("Organizador"))
+{
+    <AccesoRestringido Roles="@(new[] { "Organizador" })" />
+}
+else
+{
+<PageTitle>Registrar asistencia - Eventia</PageTitle>
+
+<PageHeader Eyebrow="Organizador" Title="Registrar asistencia"
+            Subtitle="Escanea el QR de cada asistente (o escribe su código). Se acepta desde 1 hora antes del inicio hasta el fin del evento." />
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="bi bi-camera me-1"></i>Escanear con la cámara</div>
+            <div class="card-body text-center">
+                <video id="video-asistencia" class="w-100 rounded bg-dark @(camaraActiva ? "" : "d-none")" playsinline muted style="max-height:320px"></video>
+                @if (!camaraActiva)
+                {
+                    <p class="text-muted small">Apunta la cámara al QR que muestra el asistente en «Mis inscripciones».</p>
+                    <button type="button" class="btn btn-primary" @onclick="IniciarCamara"><i class="bi bi-qr-code-scan me-1"></i>Activar cámara</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-secondary mt-2" @onclick="DetenerCamara"><i class="bi bi-stop-circle me-1"></i>Detener cámara</button>
+                }
+                @if (!string.IsNullOrEmpty(avisoCamara))
+                {
+                    <div class="alert alert-warning small mt-3 mb-0">@avisoCamara</div>
+                }
+            </div>
+        </div>
+
+        <div class="card shadow-sm mt-3">
+            <div class="card-header"><i class="bi bi-keyboard me-1"></i>Escribir el código</div>
+            <div class="card-body">
+                <form @onsubmit="RegistrarManual" @onsubmit:preventDefault="true">
+                    <div class="input-group">
+                        <input class="form-control font-monospace" placeholder="Ej. 123-AB12CD34EF" aria-label="Código de asistencia"
+                               @bind="codigoManual" @bind:event="oninput" autocomplete="off" />
+                        <button class="btn btn-primary" type="submit" disabled="@(procesando || string.IsNullOrWhiteSpace(codigoManual))">Registrar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between">
+                <span><i class="bi bi-list-check me-1"></i>Registros de esta sesión</span>
+                <span class="badge bg-primary-subtle text-primary">@registros.Count(r => r.Ok && !r.Repetida)</span>
+            </div>
+            @if (registros.Count == 0)
+            {
+                <div class="card-body text-muted small">Aún no registraste ninguna asistencia.</div>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var r in registros)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div class="small">
+                                @if (r.Ok)
+                                {
+                                    <i class="bi @(r.Repetida ? "bi-check2 text-muted" : "bi-check-circle-fill text-success") me-1"></i>
+                                    <strong>@r.Asistente</strong>
+                                    <span class="text-muted">· @r.Evento</span>
+                                    @if (r.Repetida) { <span class="badge bg-light text-muted border ms-1">ya estaba registrada</span> }
+                                }
+                                else
+                                {
+                                    <i class="bi bi-x-circle-fill text-danger me-1"></i><span class="text-danger">@r.Mensaje</span>
+                                }
+                            </div>
+                            <span class="small text-muted">@r.Hora.ToString("HH:mm:ss")</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+}
+
+@code {
+    private record Registro(bool Ok, bool Repetida, string Asistente, string Evento, string Mensaje, DateTime Hora);
+
+    private readonly List<Registro> registros = new();
+    private string codigoManual = "";
+    private string avisoCamara = "";
+    private bool camaraActiva;
+    private bool procesando;
+    private DotNetObjectReference<RegistrarAsistencia>? referencia;
+
+    private async Task IniciarCamara()
+    {
+        avisoCamara = "";
+        camaraActiva = true;
+        StateHasChanged();
+        await Task.Yield();          // deja que el <video> se pinte antes de pedir la cámara
+        referencia ??= DotNetObjectReference.Create(this);
+        var resultado = await JS.InvokeAsync<string>("eventiaQr.iniciarCamara", "video-asistencia", referencia);
+        if (resultado != "ok")
+        {
+            camaraActiva = false;
+            avisoCamara = resultado == "no-soportado"
+                ? "Este navegador no puede leer QR con la cámara. Usa Chrome o Edge, o escribe el código a mano."
+                : "No se pudo usar la cámara. Revisa el permiso del navegador o escribe el código a mano.";
+        }
+    }
+
+    private async Task DetenerCamara()
+    {
+        await JS.InvokeVoidAsync("eventiaQr.detenerCamara");
+        camaraActiva = false;
+    }
+
+    // Lo llama el JavaScript cuando la cámara lee un QR.
+    [JSInvokable]
+    public async Task AlDetectar(string codigo)
+    {
+        await Registrar(codigo);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task RegistrarManual()
+    {
+        await Registrar(codigoManual);
+        codigoManual = "";
+    }
+
+    private async Task Registrar(string codigo)
+    {
+        if (procesando || string.IsNullOrWhiteSpace(codigo)) return;
+        procesando = true;
+        try
+        {
+            var r = await Inscripciones.RegistrarAsistenciaAsync(codigo.Trim());
+            registros.Insert(0, new Registro(true, r.YaRegistrada, r.Asistente, r.Evento, "", DateTime.Now));
+        }
+        catch (ServicioException ex)
+        {
+            registros.Insert(0, new Registro(false, false, "", "", ex.Message, DateTime.Now));
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("eventiaQr.detenerCamara"); } catch { /* la conexión ya pudo cerrarse */ }
+        referencia?.Dispose();
+    }
+}

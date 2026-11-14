@@ -37,6 +37,11 @@ public final class AlcanceBL {
                 : "Solo la autoridad a cargo de la direccion de esta oficina puede gestionarla.");
     }
 
+    /** Supervisión (solo lectura): ¿esta cuenta es Autoridad de la dirección a la que pertenece la oficina? */
+    public static boolean autoridadSupervisaOficina(CuentaEventia cuenta, int idOficina) {
+        return cuenta.tieneRolAutoridad() && DAO.autoridadGestionaOficina(cuenta.idAsistente(), idOficina);
+    }
+
     /** Crear, editar, dar de baja o bloquear un espacio: la Autoridad de la direccion de su oficina. */
     public static void exigirEspacio(CuentaEventia cuenta, int idEspacio) {
         exigirOficina(cuenta, oficinaDe(idEspacio), false);

@@ -18,25 +18,30 @@
 
 <div class="card shadow-sm mb-4">
     <div class="card-body">
-        <div class="row g-3">
+        <div class="row g-2 align-items-center">
             <div class="col-md-6">
-                <label for="texto" class="form-label">Nombre del evento</label>
-                <input id="texto" class="form-control" placeholder="Ingrese el nombre del evento" @bind="texto" />
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                    <input class="form-control border-start-0" aria-label="Nombre del evento" placeholder="Buscar por nombre del evento..."
+                           @bind="texto" @bind:event="oninput" @bind:after="Buscar" />
+                </div>
             </div>
-            <div class="col-md-6">
-                <label for="estado" class="form-label">Estado</label>
-                <select id="estado" class="form-select" @bind="estado">
-                    <option value="">Todos</option>
+            <div class="col-6 col-md-3">
+                <select class="form-select" aria-label="Estado" @bind="estado" @bind:after="Buscar">
+                    <option value="">Todos los estados</option>
                     @foreach (var e in TextosSolicitud.EstadosFiltro)
                     {
                         <option value="@e">@TextosSolicitud.Etiqueta(e)</option>
                     }
                 </select>
             </div>
-        </div>
-        <div class="d-flex gap-2 mt-3">
-            <button type="button" class="btn btn-primary" @onclick="Buscar"><i class="bi bi-search me-1"></i>Buscar</button>
-            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtro</button>
+            <div class="col-6 col-md-3 small text-muted text-md-end">
+                <strong>@lista.Count</strong> evento(s)
+                @if (texto != "" || estado != "")
+                {
+                    <button type="button" class="btn btn-link btn-sm p-0 ms-1" @onclick="Limpiar">Limpiar</button>
+                }
+            </div>
         </div>
     </div>
 </div>
@@ -54,9 +59,6 @@ else if (!string.IsNullOrWhiteSpace(errorCarga))
 }
 else
 {
-    <p role="status" class="mb-1"><strong>Resultados: @lista.Count</strong></p>
-    <ResumenOrden Ordenador="orden" Etiquetas="etiquetasOrden" OnCambio="() => { }" />
-
     @if (lista.Count == 0)
     {
         <div class="alert alert-info" role="status">No se encontraron eventos con esos filtros.</div>
@@ -64,43 +66,36 @@ else
     else
     {
         <div class="table-responsive">
-            <table class="table table-striped table-hover align-middle">
-                <caption>Resultados de la búsqueda</caption>
+            <table class="table table-hover align-middle">
+                <caption class="visually-hidden">Mis eventos y solicitudes de reserva</caption>
                 <thead>
                     <tr>
-                        <EncabezadoOrdenable Texto="Código" Columna="codigo" Ordenador="orden" OnCambio="() => { }" />
-                        <EncabezadoOrdenable Texto="Evento" Columna="evento" Ordenador="orden" OnCambio="() => { }" />
-                        <EncabezadoOrdenable Texto="Fecha" Columna="fecha" Ordenador="orden" OnCambio="() => { }" />
-                        <EncabezadoOrdenable Texto="Espacio" Columna="espacio" Ordenador="orden" OnCambio="() => { }" />
-                        <EncabezadoOrdenable Texto="Estado" Columna="estado" Ordenador="orden" OnCambio="() => { }" />
-                        <th scope="col">Acciones</th>
+                        <EncabezadoOrdenable Texto="Evento" Columna="evento" Ordenador="orden" OnCambio="ReiniciarPagina" />
+                        <EncabezadoOrdenable Texto="Fecha" Columna="fecha" Ordenador="orden" OnCambio="ReiniciarPagina" />
+                        <EncabezadoOrdenable Texto="Estado" Columna="estado" Ordenador="orden" OnCambio="ReiniciarPagina" />
+                        <th scope="col" class="text-end">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var ev in orden.Aplicar(lista))
+                    @foreach (var ev in PaginaActual)
                     {
                         <tr>
-                            <td>@ev.IdEvento</td>
                             <td>
                                 <a href="@Rutas.SolicitudSeguimiento(ev.IdEvento)" class="fw-semibold text-decoration-none" title="Ver el seguimiento de la solicitud">@ev.Nombre</a>
-                                <div class="small text-muted">@TextosSolicitud.Etiqueta(ev.TipoEvento) · @TextosSolicitud.Etiqueta(ev.Modalidad) · @ev.Inscritos/@ev.Capacidad inscritos</div>
+                                <div class="small text-muted">@ev.Espacio · @ev.Inscritos/@ev.Capacidad inscritos · <span class="font-monospace">@ev.IdEvento</span></div>
                                 @if (ev.EnConflicto && ev.Estado == "PENDIENTE")
                                 {
                                     <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle"></i> Solicitud en conflicto de horario</div>
                                 }
                             </td>
-                            <td>@ev.Fecha.ToString("dd/MM/yyyy")<div class="small text-muted">@ev.Horario</div></td>
-                            <td>@ev.Espacio</td>
+                            <td class="text-nowrap">@ev.Fecha.ToString("dd/MM/yyyy")<div class="small text-muted">@ev.Horario</div></td>
                             <td><EstadoBadge Estado="@ev.Estado" /></td>
-                            <td class="text-nowrap">
-                                <AccionesFila UrlEditar="@(ev.Estado == "PENDIENTE" ? Rutas.SolicitudEditar(ev.IdEvento) : null)"
+                            <td class="text-end text-nowrap">
+                                @* Comprobante y ponentes están en el seguimiento (el ojo). *@
+                                <AccionesFila UrlVer="@Rutas.SolicitudSeguimiento(ev.IdEvento)"
+                                              UrlEditar="@(ev.Estado == "PENDIENTE" ? Rutas.SolicitudEditar(ev.IdEvento) : null)"
                                               OnEliminar="@(PuedeCancelar(ev) ? EventCallback.Factory.Create(this, () => AbrirCancelar(ev)) : default)"
                                               TextoEliminar="@(ev.Estado == "PENDIENTE" ? "Retirar solicitud" : "Cancelar evento")">
-                                    <a href="@Rutas.SolicitudComprobante(ev.IdEvento)" class="btn-accion accion-otra" title="Comprobante"><i class="bi bi-receipt"></i></a>
-                                    @if (ev.Estado is not ("RECHAZADO" or "CANCELADO" or "TERMINADO"))
-                                    {
-                                        <a href="@Rutas.PonentesListar(ev.IdEvento)" class="btn-accion accion-otra" title="Ponentes"><i class="bi bi-person-video3"></i></a>
-                                    }
                                     @if (ev.Estado is "APROBADO" or "REPROGRAMADO" or "CANCELADO")
                                     {
                                         <a href="@Rutas.EventoReprogramar(ev.IdEvento)" class="btn-accion accion-otra" title="Reprogramar"><i class="bi bi-calendar2-week"></i></a>
@@ -112,12 +107,10 @@ else
                 </tbody>
             </table>
         </div>
-        <Paginacion Total="1" />
-        <p class="small text-muted mt-2">
-            <strong>Nombre del evento</strong>: ver seguimiento ·
-            <span class="btn-accion accion-editar" style="width:22px;height:22px"><i class="bi bi-pencil-fill small"></i></span> Editar (solo pendientes) ·
-            <span class="btn-accion accion-eliminar" style="width:22px;height:22px"><i class="bi bi-trash-fill small"></i></span> Retirar (pendiente) o cancelar (aprobado)
-        </p>
+        @if (Paginas > 1)
+        {
+            <Paginacion Total="Paginas" Actual="pagina" ActualChanged="p => pagina = p" />
+        }
     }
 }
 
@@ -146,3 +139,15 @@ else
         <div class="alert alert-danger small mt-2 mb-0 py-2" role="alert"><i class="bi bi-x-octagon me-1"></i>@errorCancelar</div>
     }
 </ModalConfirmacion>
+
+@code {
+    private const int TamanoPagina = 10;
+    private int pagina = 1;
+
+    private void ReiniciarPagina() => pagina = 1;
+
+    private int Paginas => Math.Max(1, (int)Math.Ceiling(lista.Count / (double)TamanoPagina));
+
+    private List<SolicitudResumenVM> PaginaActual =>
+        orden.Aplicar(lista).Skip((Math.Min(pagina, Paginas) - 1) * TamanoPagina).Take(TamanoPagina).ToList();
+}

@@ -41,6 +41,8 @@ public static class Rutas
     // Solicitudes de reserva (organizador)
     public const string SolicitudesListar = "solicitudes/listar";
     public const string SolicitudRegistrar = "solicitudes/registrar";
+    // Nueva solicitud con los datos de un evento anterior (solo se elige la fecha).
+    public static string SolicitudDuplicar(string idEvento) => $"solicitudes/registrar?copiar={idEvento}";
     public static string SolicitudEditar(string idEvento) => $"solicitudes/editar/{idEvento}";
     public static string SolicitudSeguimiento(string idEvento) => $"solicitudes/seguimiento/{idEvento}";
     public static string SolicitudComprobante(string idEvento) => $"solicitudes/comprobante/{idEvento}";
@@ -87,6 +89,7 @@ public static class Rutas
     // Actas de Entrada (Recepción) y Salida (Devolución) de Espacios
     public const string ActasListar = "actas/listar";
     public const string MisActasOrganizador = "organizador/mis-actas";
+    public const string AsistenciaRegistrar = "organizador/asistencia";
     public static string ActaRecepcionRegistrar(string idEvento) => $"actas/recepcion/registrar/{idEvento}";
     public static string ActaSalidaRegistrar(string idEvento) => $"actas/salida/registrar/{idEvento}";
     public static string ActaVer(string idActa) => $"actas/ver/{idActa}";

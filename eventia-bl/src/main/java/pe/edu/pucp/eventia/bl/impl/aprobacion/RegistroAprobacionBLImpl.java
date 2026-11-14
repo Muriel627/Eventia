@@ -9,6 +9,8 @@ import pe.edu.pucp.eventia.model.aprobacion.RegistroAprobacion;
 import pe.edu.pucp.eventia.model.enums.EstadoAprobacion;
 
 import pe.edu.pucp.eventia.dao.evento.SolicitudDAO;
+import pe.edu.pucp.eventia.dao.acta.GestionActaDAO;
+import pe.edu.pucp.eventia.dao.impl.acta.GestionActaDAOImpl;
 import pe.edu.pucp.eventia.dao.impl.evento.SolicitudDAOImpl;
 import pe.edu.pucp.eventia.dao.impl.notificacion.BandejaNotificacionDAOImpl;
 import pe.edu.pucp.eventia.dao.notificacion.BandejaNotificacionDAO;
@@ -26,6 +28,7 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
     private final AuditoriaBL auditoriaBL;
     private final SolicitudDAO solicitudDAO;
     private final BandejaNotificacionDAO notificacionDAO;
+    private final GestionActaDAO actaDAO = new GestionActaDAOImpl();
 
     private static final Logger LOG = Logger.getLogger(RegistroAprobacionBLImpl.class.getName());
 
@@ -245,6 +248,17 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
                             && a.getEstadoAprobacion() == EstadoAprobacion.PENDIENTE);
         }
 
+        // Aprobación definitiva: el sistema deja listo el borrador del acta de entrada (con el inventario del
+        // espacio). El administrador solo lo revisa y lo firma; no tiene que crearla a mano.
+        if ("APROBADO".equals(decision) && !pasaAlAdministrador) {
+            try {
+                actaDAO.generarBorradores(idEvento);
+            } catch (SQLException ex) {
+                LOG.log(Level.WARNING, "No se pudo generar el borrador del acta de entrada de " + idEvento
+                        + " (la tarea programada lo reintentará)", ex);
+            }
+        }
+
         for (DestinatarioAviso d : destinatarios) {
             if ("ORGANIZADOR".equals(d.rol())) {
                 if ("RECHAZADO".equals(decision)) {
@@ -267,8 +281,9 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
                             "«" + nombre + "» ya tiene el visto bueno de la autoridad y espera la aprobación del espacio.",
                             idEvento, "aprobaciones/administrador/listar", "bi-check2-square");
                 } else if ("APROBADO".equals(decision)) {
-                    avisar(d.idAsistente(), "Nueva acta de entrada por registrar",
-                            "«" + nombre + "» fue aprobado. Registra el acta de entrada del espacio.",
+                    avisar(d.idAsistente(), "Acta de entrada lista para firmar",
+                            "«" + nombre + "» fue aprobado y el borrador del acta de entrada ya está listo con el inventario"
+                                    + " del espacio. Revísalo y fírmalo antes del evento.",
                             idEvento, "actas/recepcion/registrar/" + idEvento, "bi-box-arrow-in-right");
                 }
             }

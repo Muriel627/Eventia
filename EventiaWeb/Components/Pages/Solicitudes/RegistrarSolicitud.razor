@@ -17,6 +17,13 @@ else
     <PageHeader Eyebrow="Reserva de espacio" Title="Reserva tu espacio paso a paso"
                 Subtitle="La solicitud quedará pendiente hasta su aprobación: según tu nivel de prioridad pasa por la autoridad y el administrador, o solo por el administrador del espacio." />
 
+    @if (!string.IsNullOrEmpty(avisoCopia))
+    {
+        <div class="alert alert-info d-flex align-items-center gap-2" role="status">
+            <i class="bi bi-files fs-5"></i><div>@avisoCopia</div>
+        </div>
+    }
+
     @* Indicador de pasos *@
     <div class="pasos-reserva">
         @for (int i = 1; i <= nombresPasos.Length; i++)

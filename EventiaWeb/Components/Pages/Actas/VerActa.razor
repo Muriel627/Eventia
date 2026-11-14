@@ -32,6 +32,8 @@ else
     var firmaOrg = esRecepcion ? actaRecepcion!.FirmaOrganizador : actaSalida!.FirmaOrganizador;
     var puedeFirmar = Sesion.ActuaComoOrganizador(idOrganizador)
                       && firmaAdmin is not null && firmaOrg is null;
+    // Sin la firma del administrador es un borrador que creó el sistema.
+    var esBorrador = firmaAdmin is null;
 
     @if (!Sesion.Es("Administrador", "Autoridad") && (!Sesion.Es("Organizador") || !Sesion.EsMiOrganizacion(idOrganizador)))
     {
@@ -57,6 +59,22 @@ else
             </a>
         </div>
     </div>
+
+    @if (esBorrador)
+    {
+        <div class="alert alert-info d-print-none mx-auto d-flex align-items-center gap-3" style="max-width: 900px;">
+            <i class="bi bi-magic fs-4"></i>
+            <div class="small flex-grow-1">
+                <strong>Borrador generado por el sistema.</strong> El inventario ya está cargado con lo esperado.
+                El administrador del espacio lo revisa, ajusta el conteo si hace falta y lo firma.
+            </div>
+            @if (Sesion.Es("Administrador"))
+            {
+                <a href="@(esRecepcion ? Rutas.ActaRecepcionRegistrar(idEvento) : Rutas.ActaSalidaRegistrar(idEvento))"
+                   class="btn btn-sm btn-warning text-nowrap"><i class="bi bi-pen me-1"></i>Completar y firmar</a>
+            }
+        </div>
+    }
 
     @if (puedeFirmar)
     {
@@ -164,6 +182,14 @@ else
                         </div>
                     </div>
                 }
+                else if (esBorrador)
+                {
+                    <div class="col-md-8">
+                        <div class="card p-3 text-center border-0 bg-light text-muted small">
+                            Calificación y visto bueno: los decide el administrador al completar el acta.
+                        </div>
+                    </div>
+                }
                 else
                 {
                     <div class="col-md-4">
@@ -201,6 +227,12 @@ else
                 <div class="p-3 bg-light rounded border">
                     <span class="text-muted small d-block fw-semibold">Observaciones consignadas a la entrega:</span>
                     <div>@(string.IsNullOrWhiteSpace(actaRecepcion!.ObservacionesEntrega) ? "Sin observaciones particulares. Recinto entregado en orden." : actaRecepcion.ObservacionesEntrega)</div>
+                </div>
+            }
+            else if (esBorrador)
+            {
+                <div class="p-3 bg-light rounded border text-muted small">
+                    Pendiente: el administrador registrará el estado final del equipamiento, los daños y el puntaje al completar el acta.
                 </div>
             }
             else
