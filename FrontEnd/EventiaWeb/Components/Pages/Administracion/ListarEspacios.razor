@@ -1,4 +1,6 @@
 @page "/espacios/listar"
+@using EventiaWeb.Services.Rest
+@inject IEspacioService EspacioService
 
 <PageTitle>Espacios - Eventia</PageTitle>
 
@@ -20,9 +22,9 @@
                 <label for="tipo" class="form-label">Tipo</label>
                 <select id="tipo" class="form-select" @bind="tipo">
                     <option value="">Todos</option>
-                    @foreach (var t in DatosDemo.TiposEspacio)
+                    @foreach (var t in Catalogos.TiposEspacio)
                     {
-                        <option value="@t">@DatosDemo.Etiqueta(t)</option>
+                        <option value="@t">@Catalogos.Etiqueta(t)</option>
                     }
                 </select>
             </div>
@@ -30,9 +32,9 @@
                 <label for="estado" class="form-label">Estado</label>
                 <select id="estado" class="form-select" @bind="estado">
                     <option value="">Todos</option>
-                    @foreach (var s in DatosDemo.EstadosRecurso)
+                    @foreach (var s in Catalogos.EstadosRecurso)
                     {
-                        <option value="@s">@DatosDemo.Etiqueta(s)</option>
+                        <option value="@s">@Catalogos.Etiqueta(s)</option>
                     }
                 </select>
             </div>
@@ -51,7 +53,11 @@
 }
 <p role="status"><strong>Resultados: @lista.Count</strong></p>
 
-@if (lista.Count == 0)
+@if (cargando)
+{
+    <div class="alert alert-info" role="status">Cargando espacios...</div>
+}
+else if (lista.Count == 0)
 {
     <div class="alert alert-info" role="status">No se encontraron espacios con esos filtros.</div>
 }
@@ -79,10 +85,10 @@ else
                     <tr>
                         <td>@e.IdEspacio</td>
                         <td class="fw-semibold">@e.Nombre</td>
-                        <td>@DatosDemo.Etiqueta(e.TipoEspacio)</td>
+                        <td>@Catalogos.Etiqueta(e.TipoEspacio)</td>
                         <td>@e.Ubicacion</td>
                         <td>@e.CapacidadMaxima</td>
-                        <td>@e.Oficina</td>
+                        <td>@e.NombreOficina</td>
                         <td><EstadoBadge Estado="@e.Estado" /></td>
                         <td class="text-nowrap">
                             <AccionesFila UrlEditar="@Rutas.EspacioEditar(e.IdEspacio)" OnEliminar="() => AbrirEliminar(espacio)" TextoEliminar="Dar de baja" />
@@ -96,7 +102,7 @@ else
 }
 
 <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Dar de baja" Icono="bi-exclamation-triangle text-danger"
-                   TextoCancelar="No" TextoConfirmar="Sí, dar de baja" ClaseConfirmar="btn-danger"> OnConfirmar="ConfirmarBaja"
+                   TextoCancelar="No" TextoConfirmar="Sí, dar de baja" ClaseConfirmar="btn-danger" OnConfirmar="ConfirmarBaja">
     ¿Desea dar de baja <strong>@seleccionado?.Nombre</strong>? El espacio pasará al estado <EstadoBadge Estado="DE_BAJA" /> y ya no podrá reservarse.
 </ModalConfirmacion>
 
@@ -105,29 +111,47 @@ else
     private string tipo = "";
     private string estado = "";
     private bool mostrarModal;
-    private EspacioVM? seleccionado;
-    private List<EspacioVM> lista = DatosDemo.Espacios.ToList();
+    private bool cargando = true;
+    private EspacioDTO? seleccionado;
+    private List<EspacioDTO> lista = new();
 
-    private void Buscar() => lista = DatosDemo.Espacios
-        .Where(e => texto == "" || e.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                                || e.Ubicacion.Contains(texto, StringComparison.OrdinalIgnoreCase))
-        .Where(e => tipo == "" || e.TipoEspacio == tipo)
-        .Where(e => estado == "" || e.Estado == estado)
-        .ToList();
-
-    private void Limpiar()
-    {
-        texto = tipo = estado = "";
-        lista = DatosDemo.Espacios.ToList();
-    }
-
-        [Inject] private SesionUsuario Sesion { get; set; } = default!;
+    [Inject] private SesionUsuario Sesion { get; set; } = default!;
     [Inject] private BitacoraAuditoria Bitacora { get; set; } = default!;
 
     private string aviso = "";
     private bool avisoEsError;
 
-    private void AbrirEliminar(EspacioVM e)
+    protected override Task OnInitializedAsync() => Buscar();
+
+    // Los filtros se resuelven en el backend (GET /espacios). Se incluyen los
+    // dados de baja para que sigan visibles con su estado.
+    private async Task Buscar()
+    {
+        cargando = true;
+        try
+        {
+            lista = await EspacioService.Listar(texto, tipo, estado, null, incluirBaja: true);
+        }
+        catch (ServicioException ex)
+        {
+            lista = new();
+            aviso = ex.Message;
+            avisoEsError = true;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task Limpiar()
+    {
+        texto = tipo = estado = "";
+        aviso = "";
+        await Buscar();
+    }
+
+    private void AbrirEliminar(EspacioDTO e)
     {
         aviso = "";
         if (e.Estado == "DE_BAJA")
@@ -140,33 +164,27 @@ else
         mostrarModal = true;
     }
 
-    // Antes el modal no tenía OnConfirmar: se cerraba y no pasaba nada.
-    // Baja lógica: el espacio deja de reservarse pero conserva su historial.
-    private void ConfirmarBaja()
+    // Baja lógica. El backend la rechaza si el espacio tiene eventos futuros
+    // pendientes o aprobados y devuelve el motivo en el mensaje.
+    private async Task ConfirmarBaja()
     {
         if (seleccionado is null) return;
-
-        // No se puede dar de baja un espacio con eventos vigentes por venir.
-        var hoy = DateOnly.FromDateTime(DateTime.Today);
-        var vigentes = DatosDemo.Eventos.Count(ev => ev.Espacio == seleccionado.Nombre
-                                                     && ev.Fecha >= hoy
-                                                     && (ev.Estado is "APROBADO" or "REPROGRAMADO" or "PENDIENTE"));
-        if (vigentes > 0)
-        {
-            aviso = $"No se puede dar de baja {seleccionado.Nombre}: tiene {vigentes} evento(s) programado(s). " +
-                    "Cancélalos o reprográmalos en otro espacio primero.";
-            avisoEsError = true;
-            return;
-        }
-
+        var nombre = seleccionado.Nombre;
         var anterior = seleccionado.Estado;
-        seleccionado.Estado = "DE_BAJA";
-        Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ESPACIO_DADO_DE_BAJA", seleccionado.IdEspacio.ToString(),
-                           anterior, "DE_BAJA", seleccionado.Nombre);
-
-        aviso = $"{seleccionado.Nombre} se dio de baja y ya no podrá reservarse.";
-        avisoEsError = false;
-        seleccionado = null;
-        Buscar();
+        try
+        {
+            await EspacioService.DarDeBaja(seleccionado.IdEspacio);
+            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ESPACIO_DADO_DE_BAJA", seleccionado.IdEspacio.ToString(),
+                               anterior, "DE_BAJA", nombre);
+            aviso = $"{nombre} se dio de baja y ya no podrá reservarse.";
+            avisoEsError = false;
+            seleccionado = null;
+            await Buscar();
+        }
+        catch (ServicioException ex)
+        {
+            aviso = ex.Message;
+            avisoEsError = true;
+        }
     }
 }

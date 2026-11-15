@@ -28,16 +28,32 @@ public static class ReglasRoles
 
     public static string RolMasAlto(CuentaPucp cuenta)
     {
-        if (cuenta.AdministraOficina) return "Administrador";
+        // Si el servidor ya calculó el rol (login real), esa es la fuente de verdad.
+        if (Jerarquia.Contains(cuenta.RolMasAlto)) return cuenta.RolMasAlto;
+        // Un estudiante es solo estudiante: nunca administrador, autoridad ni organizador.
+        if (cuenta.Categoria == "ESTUDIANTE") return "Asistente";
+        if (cuenta.AdministraOficina && !cuenta.EsOrganizacion) return "Administrador";
         if (EsAutoridad(cuenta.Categoria)) return "Autoridad";
         if (cuenta.EsOrganizacion || PuedeReservar(cuenta.Categoria)) return "Organizador";
         return "Asistente";
     }
 
-    // El rol más alto y todos los de menor peso.
+    // Roles que puede usar la cuenta. Los calcula el servidor (CuentaEventia.roles()):
+    //   Estudiante .............. solo Asistente (no organiza ni reserva)
+    //   Organización estudiantil  solo Organizador (nunca asistente común)
+    //   Autoridad / Administrador también Asistente y Organizador, además de su rol institucional
+    // Sin lista del servidor se aplica la misma regla localmente.
     public static List<string> RolesDe(CuentaPucp cuenta)
     {
-        var peso = Array.IndexOf(Jerarquia, RolMasAlto(cuenta));
-        return Jerarquia.Take(peso + 1).ToList();
+        if (cuenta.Roles is { Count: > 0 })
+            return Jerarquia.Where(r => cuenta.Roles.Contains(r)).ToList();
+
+        if (cuenta.EsOrganizacion) return new() { "Organizador" };
+        if (cuenta.Categoria == "ESTUDIANTE") return new() { "Asistente" };
+        var roles = new List<string> { "Asistente", "Organizador" };
+        var mas = RolMasAlto(cuenta);
+        if (mas == "Autoridad" || EsAutoridad(cuenta.Categoria)) roles.Add("Autoridad");
+        if (mas == "Administrador") roles.Add("Administrador");
+        return roles;
     }
 }

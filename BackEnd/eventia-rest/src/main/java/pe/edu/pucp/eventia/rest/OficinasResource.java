@@ -13,6 +13,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import pe.edu.pucp.eventia.bl.error.BLException;
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.bl.error.ValidacionException;
 import pe.edu.pucp.eventia.bl.espacio.OficinaBL;
 import pe.edu.pucp.eventia.bl.impl.espacio.OficinaBLImpl;
@@ -42,6 +43,9 @@ public class OficinasResource {
     @Context
     private UriInfo uriInfo;
 
+    @Context
+    private jakarta.ws.rs.container.ContainerRequestContext peticion;
+
     public OficinasResource() {
         oficinaBL = new OficinaBLImpl();
         cuentaBL = new CuentaBLImpl();
@@ -70,7 +74,10 @@ public class OficinasResource {
 
     @POST
     public Response registrar(OficinaDTO dto) throws BLException {
-        OficinaDetalle creada = oficinaBL.registrarCompleta(OficinaMapper.toModelo(dto), dto.getIdDireccion(),
+        // La oficina nace dentro de una direccion: debe ser una que gestiona quien la crea.
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirDireccion(
+                pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion), dto.getIdDireccion());
+        OficinaDetalle creada = oficinaBL.registrarCompleta(OficinaMapper.toModelo(dto, TipoEstado.ACTIVO), dto.getIdDireccion(),
                 dto.getIdAdministrador(), dto.getCargoAdministrador());
         URI uri = uriInfo.getAbsolutePathBuilder().path(String.valueOf(creada.idOficina())).build();
         return Response.created(uri).entity(OficinaMapper.toDTO(creada)).build();
@@ -82,6 +89,9 @@ public class OficinasResource {
         if (dto.getIdOficina() != id) {
             throw new ValidacionException("El id de la ruta y el del cuerpo no coinciden.");
         }
+        // Autoridad de la direccion de la oficina o Administrador de ESA oficina (no de otra).
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirOficina(
+                pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion), id, true);
         OficinaDetalle actual = oficinaBL.obtenerDetalle(id);
 
         // Direccion padre y administrador son FIJOS al editar.
@@ -96,14 +106,17 @@ public class OficinasResource {
                     + " espacio(s) activo(s) a su cargo.");
         }
 
-        Oficina oficina = OficinaMapper.toModelo(dto);
+        // Sin 'estado' en el cuerpo se conserva el actual (antes se reactivaba la oficina).
+        Oficina oficina = OficinaMapper.toModelo(dto, "INACTIVO".equals(actual.estado()) ? TipoEstado.INACTIVO : TipoEstado.ACTIVO);
         oficinaBL.update(oficina);           // sp_modificar_oficina: no toca direccion ni administrador
         return Response.ok(OficinaMapper.toDTO(oficinaBL.obtenerDetalle(id))).build();
     }
 
     @DELETE
     @Path("/{id}")
-    public Response darDeBaja(@PathParam("id") int id) {
+    public Response darDeBaja(@PathParam("id") int id) throws BLException {
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirOficina(
+                pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion), id, false);
         oficinaBL.remove(id);
         return Response.noContent().build();
     }

@@ -34,6 +34,8 @@ public class EventoGestionBLImpl implements EventoGestionBL {
     private final SolicitudDAO solicitudDAO;
     private final PonenteDAO ponenteDAO;
     private final BandejaNotificacionDAO notificacionDAO;
+    private final pe.edu.pucp.eventia.bl.auditoria.AuditoriaBL auditoriaBL =
+            new pe.edu.pucp.eventia.bl.impl.auditoria.AuditoriaBLImpl();
     private final SolicitudReservaBL solicitudBL;
 
     public EventoGestionBLImpl() {
@@ -70,6 +72,8 @@ public class EventoGestionBLImpl implements EventoGestionBL {
 
         SolicitudDetalle evento = solicitudBL.obtener(idEvento.trim());
         boolean eraSolicitud = "PENDIENTE".equals(estadoAnterior);
+        auditoriaBL.registrarAccionDeEvento(identificador, eraSolicitud ? "SOLICITUD_RETIRADA" : "EVENTO_CANCELADO",
+                evento.idEvento(), estadoAnterior, evento.estado(), motivo.trim());
         String nombre = "«" + evento.nombre() + "» del " + evento.fecha().format(FECHA);
 
         for (DestinatarioAviso d : destinatarios) {
@@ -114,6 +118,7 @@ public class EventoGestionBLImpl implements EventoGestionBL {
         if (motivo == null || motivo.trim().length() < 5)
             throw new ValidacionException("Indica el motivo de la reprogramación (al menos 5 caracteres).");
 
+        String estadoAntes = solicitudBL.obtener(idEvento.trim()).estado();
         String tipoNuevoPaso;
         try {
             tipoNuevoPaso = solicitudDAO.reprogramar(idEvento.trim(), identificador.trim(), porAdministrador,
@@ -123,6 +128,8 @@ public class EventoGestionBLImpl implements EventoGestionBL {
         }
 
         SolicitudDetalle evento = solicitudBL.obtener(idEvento.trim());
+        auditoriaBL.registrarAccionDeEvento(identificador, "EVENTO_REPROGRAMADO", evento.idEvento(),
+                estadoAntes, evento.estado(), motivo.trim());
         String nuevo = "el " + evento.fecha().format(FECHA) + " de " + evento.horaInicio() + " a " + evento.horaFin()
                 + " en " + evento.espacio();
 

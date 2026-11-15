@@ -35,6 +35,8 @@ public class RegistroAprobacion {
     private boolean tieneOportunidad = true;
     private String responsable;
     private boolean tieneConflicto;
+    private int aforoEsperado;
+    private String descripcionEvento;
 
     public RegistroAprobacion() {
         this.estadoAprobacion = EstadoAprobacion.PENDIENTE;
@@ -229,6 +231,12 @@ public class RegistroAprobacion {
 
     public String getResponsable() { return responsable; }
     public void setResponsable(String responsable) { this.responsable = responsable; }
+
+    public int getAforoEsperado() { return aforoEsperado; }
+    public void setAforoEsperado(int aforoEsperado) { this.aforoEsperado = aforoEsperado; }
+
+    public String getDescripcionEvento() { return descripcionEvento; }
+    public void setDescripcionEvento(String descripcionEvento) { this.descripcionEvento = descripcionEvento; }
 
     public boolean isTieneConflicto() { return tieneConflicto; }
     public void setTieneConflicto(boolean tieneConflicto) { this.tieneConflicto = tieneConflicto; }

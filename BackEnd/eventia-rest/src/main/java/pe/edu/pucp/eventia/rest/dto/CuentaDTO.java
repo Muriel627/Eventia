@@ -15,6 +15,8 @@ public class CuentaDTO {
     private boolean administraOficina;
     private String oficina;
     private String rolMasAlto;
+    private String token;
+    private java.util.List<String> roles = new java.util.ArrayList<>();   // roles que puede usar la cuenta (menor a mayor peso)
 
     public CuentaDTO() {
     }
@@ -115,6 +117,15 @@ public class CuentaDTO {
         this.oficina = oficina;
     }
 
+    /** Token de sesion: va en "Authorization: Bearer ..." en las peticiones protegidas. Solo viaja en el login. */
+    public String getToken() {
+        return token;
+    }
+
+    public void setToken(String token) {
+        this.token = token;
+    }
+
     public String getRolMasAlto() {
         return rolMasAlto;
     }
@@ -122,4 +133,13 @@ public class CuentaDTO {
     public void setRolMasAlto(String rolMasAlto) {
         this.rolMasAlto = rolMasAlto;
     }
+
+    public java.util.List<String> getRoles() {
+        return roles;
+    }
+
+    public void setRoles(java.util.List<String> roles) {
+        this.roles = roles;
+    }
+
 }

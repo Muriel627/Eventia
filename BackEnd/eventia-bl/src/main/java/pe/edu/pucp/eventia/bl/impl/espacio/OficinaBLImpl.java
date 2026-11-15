@@ -48,7 +48,7 @@ public class OficinaBLImpl implements OficinaBL {
             throw new IllegalArgumentException("No existe la oficina con ID " + oficina.getIdOficina() + ".");
         }
         validarNombreUnico(oficina.getNombre(), oficina.getIdOficina());
-        Oficina modificada = oficinaDAO.update(oficina);
+        Oficina modificada = TraducirErrores.ejecutar(() -> oficinaDAO.update(oficina));
         if (modificada == null) {
             throw new IllegalStateException("No se pudo modificar la oficina en la base de datos.");
         }
@@ -76,7 +76,12 @@ public class OficinaBLImpl implements OficinaBL {
         } catch (java.sql.SQLException ex) {
             throw new IllegalStateException("No se pudo verificar los espacios de la oficina.", ex);
         }
-        return oficinaDAO.remove(idOficina);
+        // El SQL repite la regla dentro de una transaccion (cubre el caso de un espacio creado en paralelo).
+        boolean baja = TraducirErrores.ejecutar(() -> oficinaDAO.remove(idOficina));
+        if (!baja) {
+            throw new IllegalStateException("No se pudo dar de baja la oficina en la base de datos.");
+        }
+        return true;
     }
 
     @Override

@@ -20,9 +20,14 @@ else if (cargando)
 {
     <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando...</div>
 }
+else if (falloCarga)
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-x-octagon me-1"></i>@error</div>
+    <a href="@Rutas.UsuariosListar" class="btn btn-outline-secondary">Regresar</a>
+}
 else if (noExiste)
 {
-    <NoEncontrado Titulo="No encontramos este usuario" Mensaje="@($"No existe un usuario con el código {Id}.")"
+    <NoEncontrado Titulo="No encontramos este usuario" Mensaje="@($"No existe un usuario con el identificador interno {Id}.")"
                   Volver="@Rutas.UsuariosListar" TextoVolver="Ir a usuarios" />
 }
 else
@@ -34,10 +39,11 @@ else
 
     <div class="card shadow-sm" style="max-width:900px">
         <div class="card-body">
+            <fieldset disabled="@guardando">
             <div class="row g-3">
                 <div class="col-md-4">
                     <label for="codigo" class="form-label">Código PUCP <span class="text-danger">*</span></label>
-                    <input id="codigo" class="form-control" maxlength="8" @bind="form.CodigoPUCP" />
+                    <input id="codigo" class="form-control" maxlength="8" placeholder="8 dígitos" @bind="form.CodigoPUCP" />
                 </div>
                 <div class="col-md-4">
                     <label for="dni" class="form-label">Documento de identidad <span class="text-danger">*</span></label>
@@ -45,7 +51,7 @@ else
                 </div>
                 <div class="col-md-4">
                     <label for="correo" class="form-label">Correo PUCP <span class="text-danger">*</span></label>
-                    <input id="correo" type="email" class="form-control" @bind="form.Correo" />
+                    <input id="correo" type="email" class="form-control" placeholder="usuario@pucp.edu.pe" @bind="form.Correo" />
                 </div>
                 <div class="col-md-4">
                     <label for="nombres" class="form-label">Nombres <span class="text-danger">*</span></label>
@@ -62,9 +68,9 @@ else
                 <div class="col-md-5">
                     <label for="categoria" class="form-label">Categoría (prioridad de reserva)</label>
                     <select id="categoria" class="form-select" @bind="form.Categoria">
-                        @foreach (var c in DatosDemo.Categorias)
+                        @foreach (var c in Catalogos.Categorias)
                         {
-                            <option value="@c">@DatosDemo.Etiqueta(c) · nivel @DatosDemo.NivelPrioridad(c)</option>
+                            <option value="@c">@Catalogos.Etiqueta(c) · nivel @Catalogos.NivelPrioridad(c)</option>
                         }
                     </select>
                     <div class="form-text">
@@ -74,7 +80,7 @@ else
                         }
                         else
                         {
-                            <span>Nivel @DatosDemo.NivelPrioridad(form.Categoria) (1 = máxima prioridad).</span>
+                            <span>Nivel @Catalogos.NivelPrioridad(form.Categoria) (1 = máxima prioridad).</span>
                         }
                     </div>
                 </div>
@@ -92,14 +98,16 @@ else
                         }
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <label for="estado" class="form-label">Estado</label>
-                    <select id="estado" class="form-select" @bind="form.Estado">
-                        <option value="ACTIVO">Activo</option>
-                        <option value="INACTIVO">Inactivo</option>
-                    </select>
-                </div>
+                @if (EsEdicion)
+                {
+                    <div class="col-md-3">
+                        <label class="form-label">Estado</label>
+                        <div><EstadoBadge Estado="@form.Estado" /></div>
+                        <div class="form-text">Se cambia desde la lista (Desactivar / Reactivar).</div>
+                    </div>
+                }
             </div>
+            </fieldset>
 
             @if (!string.IsNullOrWhiteSpace(error))
             {
@@ -132,6 +140,7 @@ else
     private bool cargando = true;
     private bool guardando;
     private bool noExiste;
+    private bool falloCarga;
     private string mensaje = "";
     private string error = "";
 
@@ -139,7 +148,8 @@ else
 
     // Vista previa del rol con la misma regla que aplica el backend.
     private string RolPrevisto =>
-        !string.IsNullOrEmpty(form.Oficina) ? "Administrador"
+        form.Categoria == "ESTUDIANTE" ? "Asistente"   // un estudiante es solo estudiante
+        : !string.IsNullOrEmpty(form.Oficina) ? "Administrador"
         : form.Categoria is "ALTAS_AUTORIDADES" or "AUTORIDADES_UNIDAD_ACADEMICA" ? "Autoridad"
         : form.Categoria != "ESTUDIANTE" ? "Organizador"
         : "Asistente";
@@ -147,6 +157,7 @@ else
     protected override async Task OnParametersSetAsync()
     {
         mensaje = error = "";
+        falloCarga = false;
         cargando = true;
         try
         {
@@ -164,7 +175,13 @@ else
         }
         catch (ServicioException ex)
         {
-            error = ex.Message;
+            error = MensajeDe(ex);
+            falloCarga = true;      // no se muestra el formulario vacío: se podría guardar sobre un usuario que no se cargó
+        }
+        catch (Exception)
+        {
+            error = "Ocurrió un error inesperado al cargar el usuario. Intente nuevamente.";
+            falloCarga = true;
         }
         finally
         {
@@ -172,14 +189,50 @@ else
         }
     }
 
+    // Si la sesión venció se vuelve al login en lugar de dejar la pantalla rota.
+    private string MensajeDe(ServicioException ex)
+    {
+        if (ex.EsNoAutorizado)
+        {
+            Sesion.CerrarSesion();
+            Nav.NavigateTo(Rutas.IniciarSesion);
+        }
+        return ex.Message;
+    }
+
+    // Validación previa en el cliente (el backend vuelve a validar todo).
+    private string? Validar()
+    {
+        if (!ValidacionesUsuario.EsCodigoPucp(form.CodigoPUCP))
+            return "El código PUCP debe tener 8 dígitos (u ORG + 5 dígitos para organizaciones).";
+        if (string.IsNullOrWhiteSpace(form.DocumentoIdentidad))
+            return "El documento de identidad es obligatorio.";
+        if (string.IsNullOrWhiteSpace(form.Correo))
+            return "El correo PUCP es obligatorio.";
+        if (!ValidacionesUsuario.EsCorreoPucp(form.Correo))
+            return "El correo debe ser institucional (usuario@pucp.edu.pe).";
+        if (string.IsNullOrWhiteSpace(form.Nombres) || string.IsNullOrWhiteSpace(form.ApellidoPaterno))
+            return "Los nombres y el apellido paterno son obligatorios.";
+        if (string.IsNullOrWhiteSpace(form.Categoria))
+            return "Seleccione la categoría del usuario.";
+        return null;
+    }
+
     private async Task Guardar()
     {
+        if (guardando) return;       // evita el doble envío
         mensaje = error = "";
+        var problema = Validar();
+        if (problema is not null)
+        {
+            error = problema;
+            return;
+        }
+
         guardando = true;
         try
         {
-            // Las validaciones (8 dígitos, correo @pucp.edu.pe, duplicados) las hace el backend
-            // y su mensaje se muestra tal cual.
+            // El backend valida de nuevo (formato, duplicados) y su mensaje se muestra tal cual.
             if (EsEdicion)
             {
                 form = await UsuarioService.Actualizar(form);
@@ -197,7 +250,11 @@ else
         }
         catch (ServicioException ex)
         {
-            error = ex.Message;
+            error = MensajeDe(ex);
+        }
+        catch (Exception)
+        {
+            error = "Ocurrió un error inesperado al guardar. Intente nuevamente.";
         }
         finally
         {

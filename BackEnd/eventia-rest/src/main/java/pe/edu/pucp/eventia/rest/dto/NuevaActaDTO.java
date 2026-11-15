@@ -8,13 +8,13 @@ public class NuevaActaDTO {
     private String idEvento;
     private String estadoEspacio;
     private String observaciones;
-    private boolean mobiliarioCompleto;
+    private Boolean mobiliarioCompleto;
     private String observacionesEntrega;
     private String estadoEquipamientoFinal;
-    private boolean huboDanios;
+    private Boolean huboDanios;
     private String detalleDanios;
-    private int puntaje;
-    private boolean vistado;
+    private Integer puntaje;
+    private Boolean vistado;
     private List<ItemActaDTO> items;
 
     public NuevaActaDTO() {
@@ -52,11 +52,12 @@ public class NuevaActaDTO {
         this.observaciones = observaciones;
     }
 
-    public boolean isMobiliarioCompleto() {
+    /** null = el cliente no lo envio (el recurso lo rechaza con 400 cuando es obligatorio). */
+    public Boolean getMobiliarioCompleto() {
         return mobiliarioCompleto;
     }
 
-    public void setMobiliarioCompleto(boolean mobiliarioCompleto) {
+    public void setMobiliarioCompleto(Boolean mobiliarioCompleto) {
         this.mobiliarioCompleto = mobiliarioCompleto;
     }
 
@@ -76,11 +77,12 @@ public class NuevaActaDTO {
         this.estadoEquipamientoFinal = estadoEquipamientoFinal;
     }
 
-    public boolean isHuboDanios() {
+    /** null = el cliente no lo envio (el recurso lo rechaza con 400 cuando es obligatorio). */
+    public Boolean getHuboDanios() {
         return huboDanios;
     }
 
-    public void setHuboDanios(boolean huboDanios) {
+    public void setHuboDanios(Boolean huboDanios) {
         this.huboDanios = huboDanios;
     }
 
@@ -92,19 +94,20 @@ public class NuevaActaDTO {
         this.detalleDanios = detalleDanios;
     }
 
-    public int getPuntaje() {
+    public Integer getPuntaje() {
         return puntaje;
     }
 
-    public void setPuntaje(int puntaje) {
+    public void setPuntaje(Integer puntaje) {
         this.puntaje = puntaje;
     }
 
-    public boolean isVistado() {
+    /** null = el cliente no lo envio (el recurso lo rechaza con 400 cuando es obligatorio). */
+    public Boolean getVistado() {
         return vistado;
     }
 
-    public void setVistado(boolean vistado) {
+    public void setVistado(Boolean vistado) {
         this.vistado = vistado;
     }
 

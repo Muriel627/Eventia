@@ -21,6 +21,9 @@ import java.util.Optional;
 
 public class EspacioBLImpl implements EspacioBL {
 
+    /** Tope de las columnas SMALLINT UNSIGNED (capacidadMaxima). */
+    private static final int MAXIMO_SMALLINT = 65535;
+
     private final EspacioDAO espacioDAO;
     private final BloqueoMantenimientoDAO bloqueoDAO;
 
@@ -155,8 +158,8 @@ public class EspacioBLImpl implements EspacioBL {
         if (e.getTipoEspacio() == null) {
             throw new ValidacionException("El tipo de espacio es obligatorio");
         }
-        if (e.getCapacidadMaxima() <= 0) {
-            throw new ValidacionException("La capacidad maxima debe ser mayor a 0");
+        if (e.getCapacidadMaxima() < 1 || e.getCapacidadMaxima() > MAXIMO_SMALLINT) {
+            throw new ValidacionException("La capacidad maxima debe estar entre 1 y " + MAXIMO_SMALLINT);
         }
         if (e.getOficinaResponsable() == null || e.getOficinaResponsable().getIdOficina() <= 0) {
             throw new ValidacionException("La oficina responsable es obligatoria");

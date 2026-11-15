@@ -20,8 +20,10 @@ public class RegistroAuditoria {
     private String rolUsuario;
     private String idEvento;
     private String nombreEvento;
-    private String hash;
+    // Sello guardado al insertar el registro (cadena SHA-256): ver sql/MySQL/procedimientos-auditoria.sql
     private String hashPrevio;
+    private String hashRegistro;
+    private String hash;
 
     public RegistroAuditoria() {
         this.fechaHora = LocalDateTime.now();
@@ -161,12 +163,15 @@ public class RegistroAuditoria {
     public String getIdEvento() { return idEvento; }
     public void setIdEvento(String idEvento) { this.idEvento = idEvento; }
 
+    public String getHashPrevio() { return hashPrevio; }
+    public void setHashPrevio(String hashPrevio) { this.hashPrevio = hashPrevio; }
+    public String getHashRegistro() { return hashRegistro; }
+    public void setHashRegistro(String hashRegistro) { this.hashRegistro = hashRegistro; }
+
     public String getNombreEvento() { return nombreEvento; }
     public void setNombreEvento(String nombreEvento) { this.nombreEvento = nombreEvento; }
 
     public String getHash() { return hash; }
     public void setHash(String hash) { this.hash = hash; }
 
-    public String getHashPrevio() { return hashPrevio; }
-    public void setHashPrevio(String hashPrevio) { this.hashPrevio = hashPrevio; }
 }

@@ -1,5 +1,6 @@
 @page "/auditoria/listar"
 @inject BitacoraAuditoria Bitacora
+@inject SesionUsuario Sesion
 
 <PageTitle>Auditoría - Eventia</PageTitle>
 
@@ -13,7 +14,25 @@
     <div class="col-6 col-md-3"><div class="metrica"><span>Cancelaciones</span><strong>@todos.Count(r => r.Accion == "EVENTO_CANCELADO")</strong></div></div>
 </div>
 
-@if (integra)
+@if (modoLocal)
+{
+    <div class="alert alert-warning small" role="alert">
+        <i class="bi bi-wifi-off me-1"></i>No se pudo consultar la bitácora del servidor. Se muestran solo los registros de esta sesión.
+    </div>
+}
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger small" role="alert"><i class="bi bi-x-octagon me-1"></i>@error</div>
+}
+
+@if (!verificada)
+{
+    <div class="alert alert-warning small d-flex align-items-center gap-2" role="status">
+        <i class="bi bi-shield-exclamation fs-5"></i>
+        <span><strong>No se pudo verificar la bitácora.</strong> El servidor no pudo comprobar la cadena de sellos; no se afirma que esté íntegra.</span>
+    </div>
+}
+else if (integra)
 {
     <div class="alert alert-success small d-flex align-items-center gap-2" role="status">
         <i class="bi bi-shield-check fs-5"></i>
@@ -41,7 +60,7 @@ else
                     <option value="">Todas</option>
                     @foreach (var a in Acciones)
                     {
-                        <option value="@a">@DatosDemo.Etiqueta(a)</option>
+                        <option value="@a">@Catalogos.Etiqueta(a)</option>
                     }
                 </select>
             </div>
@@ -55,8 +74,10 @@ else
             </div>
         </div>
         <div class="d-flex gap-2 mt-3">
-            <button type="button" class="btn btn-primary" @onclick="Buscar"><i class="bi bi-search me-1"></i>Buscar</button>
-            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar filtro</button>
+            <button type="button" class="btn btn-primary" @onclick="Buscar" disabled="@cargando">
+                @if (cargando) { <span class="spinner-border spinner-border-sm me-1"></span> } else { <i class="bi bi-search me-1"></i> }Buscar
+            </button>
+            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar" disabled="@cargando">Limpiar filtro</button>
         </div>
     </div>
 </div>
@@ -87,14 +108,16 @@ else
             <tbody>
                 @foreach (var r in lista)
                 {
-                    var ev = DatosDemo.BuscarEvento(r.IdEvento);
                     <tr>
                         <td>@r.IdRegistro</td>
-                        <td class="text-nowrap">@r.FechaHora.ToString("dd/MM/yyyy")<div class="small text-muted">@r.FechaHora.ToString("HH:mm:ss")</div></td>
+                        <td class="text-nowrap">
+                            @if (r.FechaHora == DateTime.MinValue) { <span class="text-muted">—</span> }
+                            else { @r.FechaHora.ToString("dd/MM/yyyy")<div class="small text-muted">@r.FechaHora.ToString("HH:mm:ss")</div> }
+                        </td>
                         <td>@r.Usuario<div class="small text-muted">@r.Rol</div></td>
-                        <td><span class="estado @ClaseAccion(r.Accion)"><span class="estado-punto"></span>@DatosDemo.Etiqueta(r.Accion)</span></td>
+                        <td><span class="estado @ClaseAccion(r.Accion)"><span class="estado-punto"></span>@Catalogos.Etiqueta(r.Accion)</span></td>
                         <td>
-                            <a href="@Rutas.EventoVer(r.IdEvento)" class="fw-semibold text-decoration-none">@(ev?.Nombre ?? r.IdEvento)</a>
+                            <a href="@Rutas.EventoVer(r.IdEvento)" class="fw-semibold text-decoration-none">@(string.IsNullOrEmpty(r.NombreEvento) ? r.IdEvento : r.NombreEvento)</a>
                             <div class="small text-muted">@r.IdEvento</div>
                         </td>
                         <td class="text-nowrap">
@@ -110,7 +133,7 @@ else
                             <EstadoBadge Estado="@r.EstadoNuevo" />
                         </td>
                         <td class="small">@(string.IsNullOrEmpty(r.Motivo) ? "—" : r.Motivo)</td>
-                        <td><code class="small" title="@r.Hash">@r.Hash[..8]</code></td>
+                        <td><code class="small" title="@r.Hash">@(r.Hash.Length >= 8 ? r.Hash[..8] : r.Hash)</code></td>
                     </tr>
                 }
             </tbody>
@@ -125,64 +148,115 @@ else
     private DateOnly? desde;
     private DateOnly? hasta;
 
+    // 'todos' es la bitácora COMPLETA (alimenta el resumen y no cambia con los filtros);
+    // 'lista' es lo que se muestra en la tabla (con filtros).
     private IReadOnlyList<RegistroAuditoriaVM> todos = Array.Empty<RegistroAuditoriaVM>();
     private List<RegistroAuditoriaVM> lista = new();
     private bool integra = true;
+    private bool verificada = true;   // false: el servidor no pudo comprobar la cadena
+    private bool modoLocal;          // true si el servidor no respondió y se usa la bitácora de la sesión
+    private bool cargando = true;
+    private string error = "";
 
     private static readonly string[] Acciones =
     {
         "SOLICITUD_ENVIADA", "VISTO_BUENO_APROBADO", "VISTO_BUENO_RECHAZADO", "ESPACIO_APROBADO",
-        "ESPACIO_RECHAZADO", "EVENTO_CANCELADO", "EVENTO_REPROGRAMADO", "RESERVA_DESPLAZADA"
+        "ESPACIO_RECHAZADO", "EVENTO_CANCELADO", "SOLICITUD_RETIRADA", "EVENTO_REPROGRAMADO", "RESERVA_DESPLAZADA",
+        "REGISTRAR_ACTA_RECEPCION", "REGISTRAR_ACTA_SALIDA", "ACTA_FIRMADA_ORGANIZADOR"
     };
 
     protected override async Task OnInitializedAsync()
     {
-        var api = await Bitacora.CargarDesdeApiAsync();
-        todos = api.Count > 0 ? api : Bitacora.Registros;
-        integra = Bitacora.VerificarIntegridad();
-        lista = todos.OrderByDescending(r => r.IdRegistro).ToList();
+        try
+        {
+            var api = await Bitacora.CargarDesdeApiAsync(token: Sesion.Token);
+            modoLocal = api is null;
+            todos = api?.Registros ?? Bitacora.Registros;
+            integra = api?.Integra ?? Bitacora.VerificarIntegridad();
+            verificada = api?.Verificada ?? true;
+            lista = todos.OrderByDescending(r => r.IdRegistro).ToList();
+        }
+        catch (ServicioException ex)
+        {
+            ManejarAcceso(ex);   // 401: sesión vencida (vuelve al login). 403: sin permiso.
+        }
+        finally
+        {
+            cargando = false;
+        }
     }
 
     private async Task Buscar()
     {
-        var api = await Bitacora.CargarDesdeApiAsync(texto, accion, desde, hasta);
-        if (api.Count > 0)
+        if (cargando) return;
+        if (desde is not null && hasta is not null && desde > hasta)
         {
-            todos = api;
-            lista = todos.OrderByDescending(r => r.IdRegistro).ToList();
+            error = "La fecha «Desde» no puede ser posterior a «Hasta».";
+            return;
         }
-        else
+        cargando = true;
+        error = "";
+        try
         {
-            todos = Bitacora.Registros;
-            lista = todos
-                .Where(r => texto == "" || r.Usuario.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                                        || r.Motivo.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                                        || r.IdEvento.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                                        || (DatosDemo.BuscarEvento(r.IdEvento)?.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase) ?? false))
-                .Where(r => accion == "" || r.Accion == accion)
-                .Where(r => desde is null || DateOnly.FromDateTime(r.FechaHora) >= desde)
-                .Where(r => hasta is null || DateOnly.FromDateTime(r.FechaHora) <= hasta)
-                .OrderByDescending(r => r.IdRegistro)
-                .ToList();
+            var api = modoLocal ? null : await Bitacora.CargarDesdeApiAsync(texto, accion, desde, hasta, Sesion.Token);
+            if (api is not null)
+            {
+                lista = api.Registros.OrderByDescending(r => r.IdRegistro).ToList();
+                // El servidor verifica SIEMPRE la bitácora completa, con o sin filtros.
+                integra = api.Integra;
+                verificada = api.Verificada;
+            }
+            else
+            {
+                // Sin respuesta del servidor: se filtra lo que hay en memoria y se avisa.
+                modoLocal = true;
+                todos = Bitacora.Registros;
+                integra = Bitacora.VerificarIntegridad();
+                lista = FiltrarLocal();
+            }
         }
+        catch (ServicioException ex)
+        {
+            ManejarAcceso(ex);
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private void ManejarAcceso(ServicioException ex)
+    {
+        if (ex.EsNoAutorizado) Sesion.CerrarSesion();   // MainLayout lleva al login
+        else error = ex.Message;
     }
 
     private async Task Limpiar()
     {
         texto = accion = "";
         desde = hasta = null;
-        var api = await Bitacora.CargarDesdeApiAsync();
-        todos = api.Count > 0 ? api : Bitacora.Registros;
-        lista = todos.OrderByDescending(r => r.IdRegistro).ToList();
+        error = "";
+        await Buscar();
     }
+
+    private List<RegistroAuditoriaVM> FiltrarLocal() => todos
+        .Where(r => texto == "" || r.Usuario.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                                || r.Motivo.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                                || r.IdEvento.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                                || r.NombreEvento.Contains(texto, StringComparison.OrdinalIgnoreCase))
+        .Where(r => accion == "" || r.Accion == accion)
+        .Where(r => desde is null || DateOnly.FromDateTime(r.FechaHora) >= desde)
+        .Where(r => hasta is null || DateOnly.FromDateTime(r.FechaHora) <= hasta)
+        .OrderByDescending(r => r.IdRegistro)
+        .ToList();
 
     // Color de la etiqueta de acción (mismas clases que EstadoBadge).
     private static string ClaseAccion(string a) => a switch
     {
         "VISTO_BUENO_APROBADO" or "ESPACIO_APROBADO" => "estado-ok",
-        "VISTO_BUENO_RECHAZADO" or "ESPACIO_RECHAZADO" or "EVENTO_CANCELADO" => "estado-error",
+        "VISTO_BUENO_RECHAZADO" or "ESPACIO_RECHAZADO" or "EVENTO_CANCELADO" or "SOLICITUD_RETIRADA" => "estado-error",
         "SOLICITUD_ENVIADA" => "estado-pendiente",
-        "EVENTO_REPROGRAMADO" or "RESERVA_DESPLAZADA" => "estado-info",
+        "EVENTO_REPROGRAMADO" or "RESERVA_DESPLAZADA" or "REGISTRAR_ACTA_RECEPCION" or "REGISTRAR_ACTA_SALIDA" or "ACTA_FIRMADA_ORGANIZADOR" => "estado-info",
         _ => "estado-neutro"
     };
 }

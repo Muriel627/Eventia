@@ -79,8 +79,8 @@ else
                         <div class="alert alert-danger small mb-0">
                             <i class="bi bi-lock-fill me-1"></i>
                             Faltan <strong>@HorasRestantes h</strong>. La regla de las 48 horas impide que el
-                            administrador cancele este evento desde el sistema; solo puedes
-                            <a href="@Rutas.EventoReprogramar(evento.IdEvento)">reprogramarlo</a>.
+                            administrador cancele este evento desde el sistema. Quien puede
+                            reprogramarlo o cancelarlo ahora es su organizador.
                         </div>
                     }
                     else
@@ -231,8 +231,7 @@ else
         try
         {
             evento = await Eventos.Cancelar(evento.IdEvento, Sesion.Identificador, PorAdministrador, textoMotivo);
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "EVENTO_CANCELADO", evento.IdEvento,
-                               estadoAnterior, evento.Estado, textoMotivo);
+            // La auditoría de esta acción la registra el servidor (con la cuenta de la sesión).
             mostrarResultado = true;
         }
         catch (ServicioException ex)

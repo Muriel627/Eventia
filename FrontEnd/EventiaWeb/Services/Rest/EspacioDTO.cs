@@ -33,12 +33,16 @@ public class ItemInventarioDTO
     public int IdItem { get; set; }
     public string Nombre { get; set; } = "";
     public int Cantidad { get; set; }
+    public string Estado { get; set; } = "DISPONIBLE";
 }
 
 public class ArticuloDTO
 {
     public int IdArticulo { get; set; }
     public string Nombre { get; set; } = "";
+    public string Categoria { get; set; } = "";
+    public string Estado { get; set; } = "ACTIVO";
+    public int EspaciosQueLoUsan { get; set; }
 }
 
 public class BloqueoMantenimientoDTO

@@ -23,6 +23,8 @@ public partial class RegistrarSolicitud
     [SupplyParameterFromQuery(Name = "inicio")] public string? InicioQ { get; set; }
     [SupplyParameterFromQuery(Name = "fin")] public string? FinQ { get; set; }
     [SupplyParameterFromQuery(Name = "espera")] public bool Espera { get; set; }
+    // Código de un evento propio del que se copian los datos ("Duplicar como nueva solicitud").
+    [SupplyParameterFromQuery(Name = "copiar")] public string? Copiar { get; set; }
 
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private SesionUsuario Sesion { get; set; } = default!;
@@ -38,6 +40,7 @@ public partial class RegistrarSolicitud
     private bool mostrarModal;
     private string avisoPaso = "";
     private string error = "";
+    private string avisoCopia = "";
 
     private List<EspacioReservableVM> espacios = new();
     private DateOnly fechaEspacios;                 // fecha con la que se cargó el mantenimiento
@@ -65,7 +68,7 @@ public partial class RegistrarSolicitud
         cargando = true;
         formulario = new SolicitudFormulario();
         paso = 1;
-        avisoPaso = error = "";
+        avisoPaso = error = avisoCopia = "";
         noExiste = false;
 
         try
@@ -97,6 +100,30 @@ public partial class RegistrarSolicitud
                 if (TimeOnly.TryParseExact(InicioQ, "HH:mm", out var inicio)) formulario.HoraInicio = inicio;
                 if (TimeOnly.TryParseExact(FinQ, "HH:mm", out var fin)) formulario.HoraFin = fin;
                 if (Espera) formulario.AccionConflicto = "ESPERA";
+
+                // Duplicar: se parte de un evento propio; el organizador solo cambia lo que haga falta (la fecha, sobre todo).
+                if (!string.IsNullOrWhiteSpace(Copiar))
+                {
+                    var origen = await Solicitudes.Seguimiento(Copiar.Trim());
+                    if (origen is not null && origen.EsDe(Sesion.Identificador))
+                    {
+                        formulario.Titulo = origen.Nombre;
+                        formulario.Descripcion = origen.Descripcion;
+                        formulario.TipoEvento = origen.TipoEvento;
+                        formulario.Modalidad = origen.Modalidad;
+                        formulario.Requisitos = string.Join("\n", origen.Requisitos);
+                        formulario.Url = origen.UrlTransmision;
+                        formulario.IdEspacio = origen.IdEspacio;
+                        formulario.HoraInicio = origen.HoraInicio;
+                        formulario.HoraFin = origen.HoraFin;
+                        formulario.Capacidad = origen.Capacidad;
+                        // Una semana después del original (o dentro de una semana, si ya pasó).
+                        var propuesta = origen.Fecha.AddDays(7);
+                        var minimo = DateOnly.FromDateTime(DateTime.Today.AddDays(7));
+                        formulario.Fecha = propuesta < minimo ? minimo : propuesta;
+                        avisoCopia = $"Copiamos los datos de «{origen.Nombre}». Revisa la fecha, el horario y el espacio.";
+                    }
+                }
             }
 
             await CargarEspacios();

@@ -1,6 +1,8 @@
 @page "/articulos/listar"
 @page "/articulos/registrar"
 @page "/articulos/editar/{Id:int}"
+@using EventiaWeb.Services.Rest
+@inject IArticuloService ArticuloService
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
 
@@ -66,7 +68,7 @@ else
                     }
 
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-primary" @onclick="Guardar">
+                        <button type="button" class="btn btn-primary" disabled="@guardando" @onclick="Guardar">
                             @(EsEdicion ? "Guardar cambios" : "Añadir artículo")
                         </button>
                         @if (EsEdicion)
@@ -95,7 +97,11 @@ else
 
             <p role="status"><strong>Resultados: @Filtrados.Count()</strong></p>
 
-            @if (!Filtrados.Any())
+            @if (cargando)
+            {
+                <div class="alert alert-info" role="status">Cargando artículos...</div>
+            }
+            else if (!Filtrados.Any())
             {
                 <div class="alert alert-info" role="status">No se encontraron artículos con ese criterio.</div>
             }
@@ -122,7 +128,7 @@ else
                                     <td class="fw-semibold">@a.Nombre</td>
                                     <td>@(string.IsNullOrWhiteSpace(a.Categoria) ? "—" : a.Categoria)</td>
                                     <td>
-                                        @{ var usos = EspaciosQueLoUsan(a.Nombre); }
+                                        @{ var usos = a.EspaciosQueLoUsan; }
                                         @if (usos == 0)
                                         {
                                             <span class="text-muted small">Sin uso</span>
@@ -149,97 +155,123 @@ else
 @code {
     [Parameter] public int? Id { get; set; }
 
-    private ArticuloVM formulario = new() { Estado = "ACTIVO" };
+    private ArticuloDTO formulario = new() { Estado = "ACTIVO" };
+    private List<ArticuloDTO> articulos = new();
     private string filtro = "";
     private string mensaje = "";
     private string error = "";
+    private bool cargando = true;
+    private bool guardando;
 
     private bool EsEdicion => Id.HasValue;
 
     private IEnumerable<string> CategoriasExistentes =>
-        DatosDemo.Articulos.Select(a => a.Categoria)
-                           .Where(c => !string.IsNullOrWhiteSpace(c))
-                           .Distinct()
-                           .OrderBy(c => c);
+        articulos.Select(a => a.Categoria)
+                 .Where(c => !string.IsNullOrWhiteSpace(c))
+                 .Distinct()
+                 .OrderBy(c => c);
 
-    private IEnumerable<ArticuloVM> Filtrados =>
-        DatosDemo.Articulos
+    private IEnumerable<ArticuloDTO> Filtrados =>
+        articulos
             .Where(a => filtro == ""
                         || a.Nombre.Contains(filtro, StringComparison.OrdinalIgnoreCase)
                         || a.Categoria.Contains(filtro, StringComparison.OrdinalIgnoreCase))
             .OrderBy(a => a.Categoria).ThenBy(a => a.Nombre);
 
-    private static int EspaciosQueLoUsan(string nombre) =>
-        DatosDemo.Espacios.Count(e => e.Inventario.Any(i =>
-            DatosDemo.Normalizar(i.Nombre) == DatosDemo.Normalizar(nombre)));
-
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         mensaje = "";
         error = "";
+        await Cargar();
 
-        if (EsEdicion)
+        var existente = EsEdicion ? articulos.FirstOrDefault(a => a.IdArticulo == Id) : null;
+        formulario = existente is null
+            ? new ArticuloDTO { Estado = "ACTIVO" }
+            : new ArticuloDTO
+            {
+                IdArticulo = existente.IdArticulo,
+                Nombre = existente.Nombre,
+                Categoria = existente.Categoria,
+                Estado = existente.Estado
+            };
+        if (EsEdicion && existente is null && string.IsNullOrEmpty(error))
+            error = "El artículo ya no existe.";
+    }
+
+    private async Task Cargar()
+    {
+        cargando = true;
+        try
         {
-            var existente = DatosDemo.Articulos.FirstOrDefault(a => a.IdArticulo == Id);
-            formulario = existente is null
-                ? new ArticuloVM { Estado = "ACTIVO" }
-                : new ArticuloVM
-                {
-                    IdArticulo = existente.IdArticulo,
-                    Nombre = existente.Nombre,
-                    Categoria = existente.Categoria,
-                    Estado = existente.Estado
-                };
+            articulos = await ArticuloService.Listar();
         }
-        else
+        catch (ServicioException ex)
         {
-            formulario = new ArticuloVM { Estado = "ACTIVO" };
+            articulos = new();
+            error = ex.Message;
+        }
+        finally
+        {
+            cargando = false;
         }
     }
 
-    private void Guardar()
+    private async Task Guardar()
     {
         error = "";
         mensaje = "";
 
-        if (string.IsNullOrWhiteSpace(formulario.Nombre))
+        formulario.Nombre = (formulario.Nombre ?? "").Trim();
+        formulario.Categoria = (formulario.Categoria ?? "").Trim();
+
+        if (formulario.Nombre == "")
         {
             error = "El nombre del artículo es obligatorio.";
             return;
         }
+        if (formulario.Categoria.Length > 50)
+        {
+            error = "La categoría no puede superar 50 caracteres.";
+            return;
+        }
 
-        // uq_articulo_nombre: el nombre es único en la tabla ARTICULO.
-        var repetido = DatosDemo.Articulos.FirstOrDefault(a =>
+        // uq_articulo_nombre: el nombre es único. Se avisa antes de ir al servidor.
+        var repetido = articulos.FirstOrDefault(a =>
             a.IdArticulo != formulario.IdArticulo &&
-            DatosDemo.Normalizar(a.Nombre) == DatosDemo.Normalizar(formulario.Nombre));
-
+            Catalogos.Normalizar(a.Nombre) == Catalogos.Normalizar(formulario.Nombre));
         if (repetido is not null)
         {
             error = $"Ya existe «{repetido.Nombre}» en el catálogo. Edítalo en lugar de duplicarlo.";
             return;
         }
 
-        formulario.Nombre = formulario.Nombre.Trim();
-        formulario.Categoria = (formulario.Categoria ?? "").Trim();
-
-        if (EsEdicion)
+        guardando = true;
+        try
         {
-            var indice = DatosDemo.Articulos.FindIndex(a => a.IdArticulo == formulario.IdArticulo);
-            if (indice < 0) { error = "El artículo ya no existe."; return; }
-
-            DatosDemo.Articulos[indice] = formulario;
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ARTICULO_MODIFICADO",
-                               formulario.IdArticulo.ToString(), "", formulario.Estado, formulario.Nombre);
-            mensaje = "El artículo se actualizó correctamente.";
+            if (EsEdicion)
+            {
+                await ArticuloService.Actualizar(formulario);
+                Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ARTICULO_MODIFICADO",
+                                   formulario.IdArticulo.ToString(), "", formulario.Estado, formulario.Nombre);
+                mensaje = "El artículo se actualizó correctamente.";
+            }
+            else
+            {
+                var creado = await ArticuloService.Registrar(formulario);
+                Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ARTICULO_REGISTRADO",
+                                   creado.IdArticulo.ToString(), "", "ACTIVO", creado.Nombre);
+                mensaje = $"Se añadió «{creado.Nombre}» al catálogo.";
+                formulario = new ArticuloDTO { Estado = "ACTIVO" };
+            }
+            await Cargar();
         }
-        else
+        catch (ServicioException ex)
         {
-            formulario.IdArticulo = DatosDemo.SiguienteIdArticulo();
-            DatosDemo.Articulos.Add(formulario);
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "ARTICULO_REGISTRADO",
-                               formulario.IdArticulo.ToString(), "", "ACTIVO", formulario.Nombre);
-            mensaje = $"Se añadió «{formulario.Nombre}» al catálogo.";
-            formulario = new ArticuloVM { Estado = "ACTIVO" };
+            error = ex.Message;
+        }
+        finally
+        {
+            guardando = false;
         }
     }
 }

@@ -28,6 +28,12 @@ public interface CuentaDAO {
      */
     void sincronizarRoles(int idAsistente) throws SQLException;
 
+    /** La direccion pasa a tener a esta Autoridad (una sola por direccion): sp_asignar_autoridad_direccion. */
+    void asignarAutoridadDireccion(int idDireccion, int idAutoridad) throws SQLException;
+
     /** Registra el ultimo acceso en USUARIO (la crea en el primer ingreso). */
     void registrarAcceso(int idAsistente) throws SQLException;
+
+    /** Guarda el rol que informo la API de la PUCP en el ultimo login (sp_actualizar_rol_externo). */
+    void actualizarRolExterno(int idAsistente, String rolExterno) throws SQLException;
 }

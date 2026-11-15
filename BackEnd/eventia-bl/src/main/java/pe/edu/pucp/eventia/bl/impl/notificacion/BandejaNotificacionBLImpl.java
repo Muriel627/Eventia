@@ -26,6 +26,16 @@ public class BandejaNotificacionBLImpl implements BandejaNotificacionBL {
     }
 
     @Override
+    public List<NotificacionBandeja> listarRecientes(String identificador, int limite) throws BLException {
+        validar(identificador);
+        try {
+            return dao.listarRecientes(identificador.trim(), Math.max(1, Math.min(limite, 50)));
+        } catch (SQLException ex) {
+            throw new BLException("No se pudo obtener las notificaciones.", ex);
+        }
+    }
+
+    @Override
     public int contarNoLeidas(String identificador) throws BLException {
         validar(identificador);
         try {

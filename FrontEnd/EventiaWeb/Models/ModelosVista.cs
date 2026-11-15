@@ -90,6 +90,33 @@ public class SolicitudVM
     public string Responsable { get; set; } = "";      // quién decidió
     public string MotivoRechazo { get; set; } = "";
     public string Observacion { get; set; } = "";      // comentario opcional al aprobar
+
+    // Datos del evento y del organizador tal como los devuelve la API (antes se buscaban en datos de ejemplo).
+    public string NombreEvento { get; set; } = "";
+    public string TipoEvento { get; set; } = "";
+    public string Descripcion { get; set; } = "";
+    public string Espacio { get; set; } = "";
+    public string Oficina { get; set; } = "";
+    public int IdOrganizador { get; set; }
+    public DateOnly Fecha { get; set; }
+    public TimeOnly HoraInicio { get; set; }
+    public TimeOnly HoraFin { get; set; }
+    public int AforoEsperado { get; set; }
+    public double RatingOrganizador { get; set; } = 5.0;
+    public bool TieneOportunidad { get; set; } = true;
+
+    public string Horario => $"{HoraInicio:HH\\:mm} - {HoraFin:HH\\:mm}";
+    public DateTime FechaHoraInicio => Fecha.ToDateTime(HoraInicio);
+
+    // Ficha mínima del organizador para mostrar su puntaje en las bandejas.
+    public OrganizadorVM FichaOrganizador => new()
+    {
+        IdOrganizador = IdOrganizador,
+        Nombre = Organizador,
+        Categoria = Categoria,
+        Rating = RatingOrganizador,
+        TieneOportunidad = TieneOportunidad
+    };
 }
 
 public class NotificacionVM
@@ -117,6 +144,8 @@ public class UsuarioVM
     public string Apellidos { get; set; } = "";
     public string Correo { get; set; } = "";
     public string Rol { get; set; } = "";
+    public string TipoCuenta { get; set; } = "";       // PERSONA / ORGANIZACION_ESTUDIANTIL (la define el codigo: ORG#####)
+    public bool? Femenino { get; set; }                // se conserva al editar; el formulario no lo modifica
     public string Categoria { get; set; } = "";        // CategoriaUsuario
     public string Estado { get; set; } = "";           // TipoEstado
     public DateTime UltimoAcceso { get; set; }
@@ -161,7 +190,7 @@ public class OrganizadorVM
     public int EventosOrganizados { get; set; }
     public int IncidentesRegistrados { get; set; }
 
-    public int NivelPrioridad => DatosDemo.NivelPrioridad(Categoria);
+    public int NivelPrioridad => Catalogos.NivelPrioridad(Categoria);
 
     // Semáforo de reputación para que la decisión sea visual.
     public string ClaseRating => Rating >= 4.0 ? "text-success" : Rating >= 3.0 ? "text-warning" : "text-danger";
@@ -176,14 +205,16 @@ public class OrganizadorVM
     public int EstrellasVacias => 5 - EstrellasLlenas - (TieneMediaEstrella ? 1 : 0);
 }
 
-// Cuenta institucional PUCP tal como la devolvería la API de autenticación (simulada en el Lab 9).
+// Cuenta institucional PUCP tal como la devuelve el servidor al iniciar sesión.
 // TipoCuenta: "PERSONA" o "ORGANIZACION_ESTUDIANTIL" (las agrupaciones tienen su propio correo @pucp.edu.pe).
 // Cargo: texto que devuelve la API ("Alumna de pregrado", "Rector"...). Categoria: su equivalente en Eventia.
 // AdministraOficina: dato de la BD de Eventia (no de la API): la persona está asignada a una oficina.
 public record CuentaPucp(string Codigo, string Correo, string Nombre, string NombreCorto,
                          string TipoCuenta, string Cargo, string Categoria,
                          string Organizacion = "", bool Femenino = false,
-                         bool AdministraOficina = false, string Oficina = "")
+                         bool AdministraOficina = false, string Oficina = "",
+                         int IdAsistente = 0, string RolMasAlto = "", string Token = "",
+                         IReadOnlyList<string>? Roles = null)
 {
     public bool EsOrganizacion => TipoCuenta == "ORGANIZACION_ESTUDIANTIL";
 }
@@ -196,7 +227,7 @@ public record TemaRol(string Rol, string Clase, string Icono, string Titulo, str
 public sealed record RegistroAuditoriaVM(
     int IdRegistro, DateTime FechaHora, string Usuario, string Rol, string Accion,
     string IdEvento, string EstadoAnterior, string EstadoNuevo, string Motivo,
-    string HashPrevio, string Hash);
+    string HashPrevio, string Hash, string NombreEvento = "");
 
 // Evento ya realizado, con la asistencia real. Alimenta los reportes estadísticos
 // (tasa de asistencia y ocupación de espacios). El aforo se calcula contra la
@@ -261,6 +292,7 @@ public class FirmaDigitalVM
 }
 public class ActaRecepcionVM
 {
+    public int IdOrganizador { get; set; }   // id del organizador (propiedad por id, no por nombre)
     public string IdActa { get; set; } = ""; // e.g. REC-EV-001
     public string IdEvento { get; set; } = "";
     public string Evento { get; set; } = "";
@@ -291,6 +323,7 @@ public class ActaRecepcionVM
 
 public class ActaSalidaVM
 {
+    public int IdOrganizador { get; set; }   // id del organizador (propiedad por id, no por nombre)
     public string IdActa { get; set; } = ""; // e.g. SAL-EV-001
     public string IdActaRecepcion { get; set; } = "";
     public string IdEvento { get; set; } = "";

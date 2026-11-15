@@ -41,15 +41,6 @@ public partial class ListarSolicitudes
         ["estado"] = e => Ordenador<SolicitudResumenVM>.PesoEstado(e.Estado)
     });
 
-    private readonly Dictionary<string, string> etiquetasOrden = new()
-    {
-        ["codigo"] = "Código",
-        ["evento"] = "Evento",
-        ["fecha"] = "Fecha",
-        ["espacio"] = "Espacio",
-        ["estado"] = "Estado"
-    };
-
     protected override Task OnInitializedAsync() => Cargar();
 
     private async Task Cargar()
@@ -73,6 +64,7 @@ public partial class ListarSolicitudes
 
     private void Buscar()
     {
+        pagina = 1;
         lista = todos
             .Where(e => texto == "" || e.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase))
             .Where(e => estado == "" || e.Estado == estado)
@@ -105,8 +97,7 @@ public partial class ListarSolicitudes
         try
         {
             var resultado = await Eventos.Cancelar(ev.IdEvento, Sesion.Identificador, false, motivo);
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, retiro ? "SOLICITUD_RETIRADA" : "EVENTO_CANCELADO",
-                               ev.IdEvento, ev.Estado, resultado.Estado, motivo.Trim());
+            // La auditoría de esta acción la registra el servidor (con la cuenta de la sesión).
             aviso = retiro
                 ? $"Se retiró la solicitud «{ev.Nombre}»."
                 : $"Se canceló «{ev.Nombre}»" + (ev.Inscritos > 0 ? $" y se avisó a los {ev.Inscritos} inscritos." : ".");

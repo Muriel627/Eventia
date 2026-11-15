@@ -26,6 +26,8 @@ public class CuentaDTO
     public bool AdministraOficina { get; set; }
     public string Oficina { get; set; } = "";
     public string RolMasAlto { get; set; } = "";
+    public string Token { get; set; } = "";   // sesión del servidor: solo viaja en la respuesta del login
+    public List<string> Roles { get; set; } = new();   // roles que puede usar la cuenta (los calcula el servidor)
 }
 
 public class UsuarioDTO
@@ -42,6 +44,8 @@ public class UsuarioDTO
     public string? Rol { get; set; }
     public string? Oficina { get; set; }
     public string? UltimoAcceso { get; set; }
+    public string? TipoCuenta { get; set; }   // PERSONA / ORGANIZACION_ESTUDIANTIL
+    public bool? Femenino { get; set; }       // null al guardar = el servidor conserva el valor actual
 }
 
 public class EstadoDTO
