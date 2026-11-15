@@ -7,20 +7,22 @@ namespace EventiaWeb.Services.Rest;
 public class ActaService : IActaService
 {
     private readonly string urlBase;
+    private readonly ClienteSeguro api;
 
-    public ActaService(IConfiguration configuracion)
+    public ActaService(IConfiguration configuracion, ClienteSeguro api)
     {
+        this.api = api;
         urlBase = $"{configuracion["RestApi:BaseUrl"]!}/actas";
     }
 
     public async Task<List<EventoParaActaVM>> EventosParaActa() =>
-        (await HttpUtils.DoGet<List<EventoParaActaDTO>>($"{urlBase}/eventos")).Select(ToViewModel).ToList();
+        (await api.Get<List<EventoParaActaDTO>>($"{urlBase}/eventos")).Select(ToViewModel).ToList();
 
     public async Task<EventoParaActaVM?> EventoParaActa(string idEvento)
     {
         try
         {
-            return ToViewModel(await HttpUtils.DoGet<EventoParaActaDTO>($"{urlBase}/eventos/{Uri.EscapeDataString(idEvento)}"));
+            return ToViewModel(await api.Get<EventoParaActaDTO>($"{urlBase}/eventos/{Uri.EscapeDataString(idEvento)}"));
         }
         catch (ServicioException ex) when (ex.EsNoEncontrado)
         {
@@ -29,12 +31,12 @@ public class ActaService : IActaService
     }
 
     public async Task<List<ItemActaInventarioVM>> InventarioDeEvento(string idEvento) =>
-        (await HttpUtils.DoGet<List<ItemActaDTO>>($"{urlBase}/eventos/{Uri.EscapeDataString(idEvento)}/inventario"))
+        (await api.Get<List<ItemActaDTO>>($"{urlBase}/eventos/{Uri.EscapeDataString(idEvento)}/inventario"))
             .Select(ToViewModel).ToList();
 
     public async Task<(List<ActaRecepcionVM> Recepciones, List<ActaSalidaVM> Salidas)> Listar()
     {
-        var actas = await HttpUtils.DoGet<List<ActaDTO>>(urlBase);
+        var actas = await api.Get<List<ActaDTO>>(urlBase);
         return (actas.Where(a => a.TipoActa == "RECEPCION").Select(ToRecepcion).ToList(),
                 actas.Where(a => a.TipoActa == "SALIDA").Select(ToSalida).ToList());
     }
@@ -43,7 +45,7 @@ public class ActaService : IActaService
     {
         try
         {
-            var dto = await HttpUtils.DoGet<ActaDTO>($"{urlBase}/{Uri.EscapeDataString(idActa)}");
+            var dto = await api.Get<ActaDTO>($"{urlBase}/{Uri.EscapeDataString(idActa)}");
             return dto.TipoActa == "RECEPCION" ? (ToRecepcion(dto), null) : (null, ToSalida(dto));
         }
         catch (ServicioException ex) when (ex.EsNoEncontrado)
@@ -64,7 +66,7 @@ public class ActaService : IActaService
             ObservacionesEntrega = acta.ObservacionesEntrega,
             Items = acta.Inventario.Select(ToDto).ToList()
         };
-        return ToRecepcion(await HttpUtils.DoPost<NuevaActaDTO, ActaDTO>($"{urlBase}/recepcion", dto));
+        return ToRecepcion(await api.Post<NuevaActaDTO, ActaDTO>($"{urlBase}/recepcion", dto));
     }
 
     public async Task<ActaSalidaVM> RegistrarSalida(ActaSalidaVM acta, string usuario)
@@ -82,7 +84,7 @@ public class ActaService : IActaService
             Vistado = acta.Vistado,
             Items = acta.Inventario.Select(ToDto).ToList()
         };
-        return ToSalida(await HttpUtils.DoPost<NuevaActaDTO, ActaDTO>($"{urlBase}/salida", dto));
+        return ToSalida(await api.Post<NuevaActaDTO, ActaDTO>($"{urlBase}/salida", dto));
     }
 
     public async Task FirmarComoOrganizador(string idActa, string usuario, string? observacion, string? codigoConfirmacion = null)
@@ -93,7 +95,7 @@ public class ActaService : IActaService
             Observacion = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim(),
             CodigoConfirmacion = string.IsNullOrWhiteSpace(codigoConfirmacion) ? null : codigoConfirmacion.Trim()
         };
-        await HttpUtils.DoPost<FirmaSolicitudDTO, ActaDTO>($"{urlBase}/{Uri.EscapeDataString(idActa)}/firmas", dto);
+        await api.Post<FirmaSolicitudDTO, ActaDTO>($"{urlBase}/{Uri.EscapeDataString(idActa)}/firmas", dto);
     }
 
     // ------------------------------------------------------------------
@@ -158,6 +160,7 @@ public class ActaService : IActaService
         Espacio = dto.Espacio,
         Ubicacion = dto.Ubicacion,
         Organizador = dto.Organizador,
+        IdOrganizador = dto.IdOrganizador,
         // En la entrada, el administrador ENTREGA y el organizador RECIBE.
         ResponsableEntrega = dto.FirmaAdministrador?.Firmante ?? "Administrador del espacio",
         ResponsableRecepcion = dto.FirmaOrganizador?.Firmante ?? dto.Organizador,
@@ -179,6 +182,7 @@ public class ActaService : IActaService
         Espacio = dto.Espacio,
         Ubicacion = dto.Ubicacion,
         Organizador = dto.Organizador,
+        IdOrganizador = dto.IdOrganizador,
         // En la salida, el organizador ENTREGA y el administrador RECIBE.
         ResponsableRecepcion = dto.FirmaAdministrador?.Firmante ?? "Administrador del espacio",
         ResponsableEntrega = dto.FirmaOrganizador?.Firmante ?? dto.Organizador,

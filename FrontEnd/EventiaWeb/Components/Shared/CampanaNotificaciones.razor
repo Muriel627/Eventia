@@ -78,20 +78,27 @@
     private int NoLeidas;
     private List<NotificacionVM> Ultimas = new();
 
+    // Refresco periódico: sin esto un aviso nuevo solo aparecía al cambiar de página. Un minuto basta y es una
+    // sola petición liviana (contador + 5 avisos).
+    private static readonly TimeSpan CadaCuanto = TimeSpan.FromSeconds(60);
+    private System.Threading.Timer? temporizador;
+
     protected override async Task OnInitializedAsync()
     {
         Notificaciones.Cambiaron += AlCambiar;
         Nav.LocationChanged += AlNavegar;
         await Cargar();
+        temporizador = new System.Threading.Timer(_ => AlCambiar(), null, CadaCuanto, CadaCuanto);
     }
 
     private async Task Cargar()
     {
+        if (!Sesion.EstaAutenticada) return;   // tras cerrar sesión no se consulta al servidor
         try
         {
-            var todas = await Notificaciones.Listar(Sesion.Identificador);
-            Ultimas = todas.Take(5).ToList();
-            NoLeidas = todas.Count(n => n.Estado != "LEIDA");
+            var resumen = await Notificaciones.ObtenerResumen(Sesion.Identificador, 5);
+            Ultimas = resumen.Ultimas;
+            NoLeidas = resumen.NoLeidas;
         }
         catch (ServicioException)
         {
@@ -106,6 +113,7 @@
 
     public void Dispose()
     {
+        temporizador?.Dispose();
         Notificaciones.Cambiaron -= AlCambiar;
         Nav.LocationChanged -= AlNavegar;
     }

@@ -31,6 +31,7 @@ public final class ActaMapper {
         dto.setEspacio(a.espacio());
         dto.setUbicacion(a.ubicacion());
         dto.setOrganizador(a.organizador());
+        dto.setIdOrganizador(a.idOrganizador());
         dto.setEstadoEspacio(a.estadoEspacio());
         dto.setObservaciones(a.observaciones());
         dto.setFechaHoraRegistro(texto(a.fechaHoraRegistro()));
@@ -68,6 +69,7 @@ public final class ActaMapper {
         dto.setIdOficina(e.idOficina());
         dto.setOficina(e.oficina());
         dto.setOrganizador(e.organizador());
+        dto.setIdOrganizador(e.idOrganizador());
         dto.setInscritos(e.inscritos());
         dto.setIdActaRecepcion(e.idActaRecepcion());
         dto.setRecepcionFirmadaOrganizador(e.recepcionFirmadaOrganizador());
@@ -102,13 +104,17 @@ public final class ActaMapper {
         List<ItemActa> items = new ArrayList<>();
         if (dto.getItems() != null) {
             for (ItemActaDTO i : dto.getItems()) {
+                if (i == null) {
+                    throw new pe.edu.pucp.eventia.bl.error.ValidacionException("La lista de items del acta contiene un elemento vacio.");
+                }
                 items.add(new ItemActa(i.getIdArticulo(), i.getNombreArticulo(), i.getCantidadEsperada(),
                         i.getCantidadVerificada(), i.getEstado(), i.getObservacion()));
             }
         }
         return new NuevaActa(dto.getIdEvento(), dto.getEstadoEspacio(), dto.getObservaciones(),
-                dto.isMobiliarioCompleto(), dto.getObservacionesEntrega(), dto.getEstadoEquipamientoFinal(),
-                dto.isHuboDanios(), dto.getDetalleDanios(), dto.getPuntaje(), dto.isVistado(), items);
+                Boolean.TRUE.equals(dto.getMobiliarioCompleto()), dto.getObservacionesEntrega(), dto.getEstadoEquipamientoFinal(),
+                Boolean.TRUE.equals(dto.getHuboDanios()), dto.getDetalleDanios(),
+                dto.getPuntaje() == null ? 0 : dto.getPuntaje(), Boolean.TRUE.equals(dto.getVistado()), items);
     }
 
     private static FirmaActaDTO toDTO(FirmaActa f) {

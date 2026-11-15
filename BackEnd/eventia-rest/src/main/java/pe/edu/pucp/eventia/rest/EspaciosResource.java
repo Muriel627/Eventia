@@ -1,6 +1,8 @@
 package pe.edu.pucp.eventia.rest;
 
 import jakarta.ws.rs.*;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import pe.edu.pucp.eventia.bl.espacio.EspacioBL;
@@ -13,6 +15,7 @@ import pe.edu.pucp.eventia.model.espacio.Espacio;
 import pe.edu.pucp.eventia.model.espacio.ItemInventario;
 import pe.edu.pucp.eventia.rest.dto.*;
 import pe.edu.pucp.eventia.rest.mapper.EspacioMapper;
+import pe.edu.pucp.eventia.rest.seguridad.Identidad;
 
 import java.time.LocalTime;
 import java.util.Optional;
@@ -24,6 +27,34 @@ public class EspaciosResource {
 
     private final EspacioBL espacioBL = new EspacioBLImpl();
     private final ItemInventarioBL itemBL = new ItemInventarioBLImpl();
+
+    @Context
+    private ContainerRequestContext peticion;
+
+    /**
+     * Inventario: lo gestiona una Autoridad o el Administrador de la oficina DUENA del espacio
+     * (el filtro ya dejo pasar a los administradores; aqui se comprueba que sea su oficina).
+     */
+    private void exigirGestionInventario(int idEspacio) throws pe.edu.pucp.eventia.bl.error.AccesoDenegadoException,
+            pe.edu.pucp.eventia.bl.error.NoAutenticadoException {
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirInventario(Identidad.cuenta(peticion), idEspacio);
+    }
+
+    /** Crear/editar/dar de baja/bloquear: la Autoridad de la direccion de la oficina del espacio. */
+    private void exigirGestionEspacio(int idEspacio) throws pe.edu.pucp.eventia.bl.error.NoAutenticadoException {
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirEspacio(Identidad.cuenta(peticion), idEspacio);
+    }
+
+    private void exigirGestionOficina(int idOficina) throws pe.edu.pucp.eventia.bl.error.NoAutenticadoException {
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirOficina(Identidad.cuenta(peticion), idOficina, false);
+    }
+
+    private void exigirItemDelEspacio(int idEspacio, int idItem) {
+        boolean pertenece = itemBL.listarItemsPorEspacio(idEspacio).stream().anyMatch(i -> i.getIdItem() == idItem);
+        if (!pertenece) {
+            throw new IllegalArgumentException("No existe el item " + idItem + " en el inventario de este espacio.");
+        }
+    }
 
     // ---------- CRUD ----------
     @GET
@@ -46,7 +77,8 @@ public class EspaciosResource {
     }
 
     @POST
-    public Response crear(EspacioEstadoRequestDTO dto) {
+    public Response crear(EspacioEstadoRequestDTO dto) throws Exception {
+        exigirGestionOficina(dto.getIdOficina());
         Espacio creado = espacioBL.save(EspacioMapper.aModelo(dto));
         return Response.status(Response.Status.CREATED)
                 .entity(EspacioMapper.aDTO(creado)).build();
@@ -54,7 +86,11 @@ public class EspaciosResource {
 
     @PUT
     @Path("/{id}")
-    public Response modificar(@PathParam("id") int id, EspacioEstadoRequestDTO dto) {
+    public Response modificar(@PathParam("id") int id, EspacioEstadoRequestDTO dto) throws Exception {
+        exigirGestionEspacio(id);
+        if (dto.getIdOficina() != 0) {
+            exigirGestionOficina(dto.getIdOficina());   // tampoco puede moverlo a una oficina ajena
+        }
         Espacio espacio = EspacioMapper.aModelo(dto);
         espacio.setIdEspacio(id);
         return Response.ok(EspacioMapper.aDTO(espacioBL.update(espacio))).build();
@@ -63,14 +99,16 @@ public class EspaciosResource {
     // ---------- Estado ----------
     @PATCH
     @Path("/{id}/baja")
-    public Response darDeBaja(@PathParam("id") int id) {
+    public Response darDeBaja(@PathParam("id") int id) throws Exception {
+        exigirGestionEspacio(id);
         espacioBL.remove(id);
         return Response.ok(EspacioMapper.aDTO(espacioBL.load(id))).build();
     }
 
     @PATCH
     @Path("/{id}/mantenimiento")
-    public Response ponerEnMantenimiento(@PathParam("id") int id) {
+    public Response ponerEnMantenimiento(@PathParam("id") int id) throws Exception {
+        exigirGestionEspacio(id);
         espacioBL.cambiarEstado(id, TipoEstadoRecurso.EN_MANTENIMIENTO);
         return Response.ok(EspacioMapper.aDTO(espacioBL.load(id))).build();
     }
@@ -78,7 +116,8 @@ public class EspaciosResource {
     /** Habilitar (DISPONIBLE), DANIADO, etc. */
     @PATCH
     @Path("/{id}/estado")
-    public Response cambiarEstado(@PathParam("id") int id, EspacioEstadoRequestDTO dto) {
+    public Response cambiarEstado(@PathParam("id") int id, EspacioEstadoRequestDTO dto) throws Exception {
+        exigirGestionEspacio(id);
         String valor = (dto == null) ? null : dto.getEstado();
         espacioBL.cambiarEstado(id, EspacioMapper.parsearEstado(valor));
         return Response.ok(EspacioMapper.aDTO(espacioBL.load(id))).build();
@@ -93,7 +132,8 @@ public class EspaciosResource {
 
     @POST
     @Path("/{id}/inventario")
-    public Response agregarItem(@PathParam("id") int id, ItemInventarioDTO dto) {
+    public Response agregarItem(@PathParam("id") int id, ItemInventarioDTO dto) throws Exception {
+        exigirGestionInventario(id);
         ItemInventario item = itemBL.save(EspacioMapper.aModelo(dto), id);
         return Response.status(Response.Status.CREATED)
                 .entity(EspacioMapper.aDTO(item)).build();
@@ -156,7 +196,8 @@ public class EspaciosResource {
 
     @POST
     @Path("/{id}/bloqueos")
-    public Response crearBloqueo(@PathParam("id") int id, BloqueoMantenimientoDTO dto) {
+    public Response crearBloqueo(@PathParam("id") int id, BloqueoMantenimientoDTO dto) throws Exception {
+        exigirGestionEspacio(id);
         BloqueoMantenimiento creado = espacioBL.programarMantenimiento(id,
                 dto.getMotivo(),
                 EspacioMapper.parsearFechaHora(dto.getFechaHoraInicio()),
@@ -178,7 +219,9 @@ public class EspaciosResource {
     @PUT
     @Path("/{id}/inventario/{idItem}")
     public Response modificarItem(@PathParam("id") int id, @PathParam("idItem") int idItem,
-                                  ItemInventarioDTO dto) {
+                                  ItemInventarioDTO dto) throws Exception {
+        exigirGestionInventario(id);
+        exigirItemDelEspacio(id, idItem);
         ItemInventario item = EspacioMapper.aModelo(dto);
         item.setIdItem(idItem);
         return Response.ok(EspacioMapper.aDTO(itemBL.update(item))).build();
@@ -186,7 +229,9 @@ public class EspaciosResource {
 
     @DELETE
     @Path("/{id}/inventario/{idItem}")
-    public Response quitarItem(@PathParam("id") int id, @PathParam("idItem") int idItem) {
+    public Response quitarItem(@PathParam("id") int id, @PathParam("idItem") int idItem) throws Exception {
+        exigirGestionInventario(id);
+        exigirItemDelEspacio(id, idItem);
         itemBL.remove(idItem);
         return Response.noContent().build();
     }

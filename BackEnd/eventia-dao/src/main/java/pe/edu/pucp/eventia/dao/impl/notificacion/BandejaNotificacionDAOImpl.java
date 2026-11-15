@@ -17,10 +17,22 @@ public class BandejaNotificacionDAOImpl implements BandejaNotificacionDAO {
 
     @Override
     public List<NotificacionBandeja> listar(String identificador) throws SQLException {
+        return leer("{call sp_listar_notificaciones_de(?)}", identificador, null);
+    }
+
+    @Override
+    public List<NotificacionBandeja> listarRecientes(String identificador, int limite) throws SQLException {
+        return leer("{call sp_listar_notificaciones_recientes(?, ?)}", identificador, limite);
+    }
+
+    private List<NotificacionBandeja> leer(String sql, String identificador, Integer limite) throws SQLException {
         List<NotificacionBandeja> lista = new ArrayList<>();
         try (Connection con = conectar();
-             CallableStatement cs = con.prepareCall("{call sp_listar_notificaciones_de(?)}")) {
+             CallableStatement cs = con.prepareCall(sql)) {
             cs.setString(1, identificador);
+            if (limite != null) {
+                cs.setInt(2, limite);
+            }
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
                     lista.add(new NotificacionBandeja(

@@ -37,6 +37,7 @@ public class EventoParaActaDTO
     public int IdOficina { get; set; }
     public string Oficina { get; set; } = "";
     public string Organizador { get; set; } = "";
+    public int IdOrganizador { get; set; }
     public int Inscritos { get; set; }
     public string? IdActaRecepcion { get; set; }
     public bool RecepcionFirmadaOrganizador { get; set; }
@@ -55,6 +56,7 @@ public class ActaDTO
     public string Espacio { get; set; } = "";
     public string Ubicacion { get; set; } = "";
     public string Organizador { get; set; } = "";
+    public int IdOrganizador { get; set; }
     public string EstadoEspacio { get; set; } = "";
     public string? Observaciones { get; set; }
     public string? FechaHoraRegistro { get; set; }
@@ -104,6 +106,12 @@ public class NotificacionDTO
     public string? Enlace { get; set; }
     public string? Icono { get; set; }
     public string? FechaLectura { get; set; }
+}
+
+public class ResumenNotificacionesDTO
+{
+    public int NoLeidas { get; set; }
+    public List<NotificacionDTO> Ultimas { get; set; } = new();
 }
 
 public class ContadorDTO

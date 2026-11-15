@@ -29,6 +29,11 @@
     </div>
 </div>
 
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle me-1"></i>@error</div>
+}
+
 <p role="status" class="mb-1"><strong>Resultados: @lista.Count</strong></p>
 <ResumenOrden Ordenador="orden" Etiquetas="etiquetasOrden" OnCambio="() => { }" />
 
@@ -56,16 +61,15 @@ else
             <tbody>
                 @foreach (var s in orden.Aplicar(lista))
                 {
-                    var ev = DatosDemo.ObtenerEvento(s.IdEvento);
                     <tr>
                         <td>@s.IdAprobacion</td>
-                        <td class="fw-semibold"><a href="@Rutas.AprobacionEvaluar(s.IdAprobacion)" class="text-decoration-none" title="Abrir la solicitud">@ev.Nombre</a><div class="small text-muted fw-normal">@ev.Facultad</div></td>
+                        <td class="fw-semibold"><a href="@Rutas.AprobacionEvaluar(s.IdAprobacion)" class="text-decoration-none" title="Abrir la solicitud">@s.NombreEvento</a><div class="small text-muted fw-normal">@s.Oficina</div></td>
                         <td>
                             <a href="@Rutas.OrganizadorPerfil(s.Organizador)" target="_blank" rel="noopener"
                                class="text-decoration-none">@s.Organizador <i class="bi bi-box-arrow-up-right small"></i></a>
                         </td>
-                        <td><RatingOrganizador Organizador="DatosDemo.BuscarOrganizador(s.Organizador)" Compacto="true" /></td>
-                        <td>@ev.Fecha.ToString("dd/MM/yyyy")</td>
+                        <td><RatingOrganizador Organizador="s.FichaOrganizador" Compacto="true" /></td>
+                        <td>@s.Fecha.ToString("dd/MM/yyyy")</td>
                         <td>@s.FechaEmision.ToString("dd/MM HH:mm")</td>
                         <td><EstadoBadge Estado="@s.Estado" /></td>
                         <td class="text-nowrap">
@@ -89,15 +93,16 @@ else
 @code {
     private string texto = "";
     private string estado = "";
+    private string error = "";
 
     // Orden multicriterio: se aplica después de los filtros (ver Services/Ordenador.cs).
     private readonly Ordenador<SolicitudVM> orden = new(new()
     {
         ["numero"] = s => s.IdAprobacion,
-        ["evento"] = s => DatosDemo.ObtenerEvento(s.IdEvento).Nombre,
+        ["evento"] = s => s.NombreEvento,
         ["organizador"] = s => s.Organizador,
-        ["puntaje"] = s => DatosDemo.BuscarOrganizador(s.Organizador)?.Rating ?? 0,
-        ["fechaEvento"] = s => DatosDemo.ObtenerEvento(s.IdEvento).Fecha.ToDateTime(DatosDemo.ObtenerEvento(s.IdEvento).HoraInicio),
+        ["puntaje"] = s => s.RatingOrganizador,
+        ["fechaEvento"] = s => s.FechaHoraInicio,
         ["enviada"] = s => s.FechaEmision,
         ["estado"] = s => Ordenador<SolicitudVM>.PesoEstado(s.Estado)
     }, "puntaje", "enviada");
@@ -122,43 +127,24 @@ else
 
     private async Task CargarAprobaciones()
     {
+        error = "";
         try
         {
             var dtos = await AprobacionService.Listar("AUTORIDAD", estado);
-            if (dtos is not null && dtos.Count > 0)
-            {
-                todas = dtos.Select(d => new SolicitudVM
-                {
-                    IdAprobacion = d.IdAprobacion,
-                    IdEvento = d.IdEvento,
-                    Organizador = d.Organizador,
-                    Categoria = d.Categoria,
-                    NivelPrioridad = d.NivelPrioridad,
-                    FechaEmision = DateTime.TryParse(d.FechaEmision, out var dt) ? dt : DateTime.Now,
-                    Estado = d.Estado,
-                    TipoAprobacion = d.TipoAprobacion,
-                    TieneConflicto = d.TieneConflicto,
-                    PosicionListaEspera = d.PosicionListaEspera,
-                    FechaRespuesta = !string.IsNullOrEmpty(d.FechaRespuesta) && DateTime.TryParse(d.FechaRespuesta, out var fr) ? fr : null,
-                    Responsable = d.Responsable,
-                    MotivoRechazo = d.MotivoRechazo,
-                    Observacion = d.Observacion
-                }).ToList();
-                lista = todas.ToList();
-                return;
-            }
+            todas = dtos.Select(SolicitudMapeo.Desde).ToList();
         }
-        catch
+        catch (ServicioException ex)
         {
-            // Fallback a DatosDemo
+            // Sin datos de relleno: si el servidor falla, la bandeja queda vacía y se explica por qué.
+            error = ex.Message;
+            todas = new();
         }
-        todas = DatosDemo.Solicitudes.Where(s => s.TipoAprobacion == "AUTORIDAD").ToList();
         lista = todas.ToList();
     }
 
     private void Buscar() => lista = todas
         .Where(s => texto == "" || s.Organizador.Contains(texto, StringComparison.OrdinalIgnoreCase)
-                                || (DatosDemo.BuscarEvento(s.IdEvento)?.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase) ?? false))
+                                || s.NombreEvento.Contains(texto, StringComparison.OrdinalIgnoreCase))
         .Where(s => estado == "" || s.Estado == estado)
         .ToList();
 

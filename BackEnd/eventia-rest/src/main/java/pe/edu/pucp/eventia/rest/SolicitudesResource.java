@@ -8,15 +8,21 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import pe.edu.pucp.eventia.bl.error.AccesoDenegadoException;
 import pe.edu.pucp.eventia.bl.error.BLException;
 import pe.edu.pucp.eventia.bl.error.ValidacionException;
 import pe.edu.pucp.eventia.bl.evento.SolicitudReservaBL;
 import pe.edu.pucp.eventia.bl.impl.evento.SolicitudReservaBLImpl;
 import pe.edu.pucp.eventia.model.evento.ResultadoSolicitud;
+import pe.edu.pucp.eventia.model.evento.SolicitudDetalle;
+import pe.edu.pucp.eventia.model.usuario.CuentaEventia;
 import pe.edu.pucp.eventia.rest.dto.SolicitudDTO;
 import pe.edu.pucp.eventia.rest.mapper.SolicitudMapper;
+import pe.edu.pucp.eventia.rest.seguridad.Identidad;
 
 import java.net.URI;
 import java.time.LocalDate;
@@ -39,6 +45,9 @@ public class SolicitudesResource {
 
     private final SolicitudReservaBL solicitudBL = new SolicitudReservaBLImpl();
 
+    @Context
+    private ContainerRequestContext peticion;
+
     @GET
     @Path("/espacios")
     public Response listarEspacios(@QueryParam("fecha") String fecha) throws BLException {
@@ -48,6 +57,8 @@ public class SolicitudesResource {
 
     @POST
     public Response registrar(SolicitudDTO dto) throws BLException {
+        // La solicitud se registra a nombre de la cuenta autenticada, no de quien diga el cuerpo.
+        dto.organizador = Identidad.propio(Identidad.cuenta(peticion), dto.organizador);
         ResultadoSolicitud resultado = solicitudBL.registrar(SolicitudMapper.toModel(dto, null));
         return Response.created(URI.create("/api/v1/solicitudes/" + resultado.idEvento() + "/seguimiento"))
                 .entity(SolicitudMapper.toDTO(resultado))
@@ -57,21 +68,27 @@ public class SolicitudesResource {
     @PUT
     @Path("/{idEvento}")
     public Response actualizar(@PathParam("idEvento") String idEvento, SolicitudDTO dto) throws BLException {
+        // Solo su organizador la modifica (el procedimiento ademas comprueba que el evento sea suyo).
+        dto.organizador = Identidad.propio(Identidad.cuenta(peticion), dto.organizador);
         return Response.ok(SolicitudMapper.toDTO(solicitudBL.actualizar(SolicitudMapper.toModel(dto, idEvento)))).build();
     }
 
     @GET
     @Path("/mias")
     public Response listarMias(@QueryParam("organizador") String organizador) throws BLException {
-        if (organizador == null || organizador.isBlank()) {
-            throw new ValidacionException("El parametro 'organizador' es requerido.");
-        }
-        return Response.ok(SolicitudMapper.toResumenDTOs(solicitudBL.listarMias(organizador))).build();
+        String propio = Identidad.propio(Identidad.cuenta(peticion), organizador);
+        return Response.ok(SolicitudMapper.toResumenDTOs(solicitudBL.listarMias(propio))).build();
     }
 
     @GET
     @Path("/{idEvento}/seguimiento")
     public Response seguimiento(@PathParam("idEvento") String idEvento) throws BLException {
-        return Response.ok(SolicitudMapper.toDTO(solicitudBL.obtener(idEvento))).build();
+        CuentaEventia cuenta = Identidad.cuenta(peticion);
+        SolicitudDetalle detalle = solicitudBL.obtener(idEvento);
+        // El seguimiento lo ve su organizador y quienes evaluan (Autoridad y Administrador).
+        if (detalle.idOrganizador() != cuenta.idAsistente() && Identidad.nivel(cuenta) < 2) {
+            throw new AccesoDenegadoException("No tiene acceso al seguimiento de esta solicitud.");
+        }
+        return Response.ok(SolicitudMapper.toDTO(detalle)).build();
     }
 }

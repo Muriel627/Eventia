@@ -2,6 +2,7 @@
 @inject IUsuarioService UsuarioService
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
+@inject NavigationManager Nav
 
 @* =====================================================================
    GESTIONAR USUARIOS (RF-02) — conectado a la API REST (/usuarios).
@@ -28,7 +29,7 @@
                 <label for="rol" class="form-label">Rol</label>
                 <select id="rol" class="form-select" @bind="rol">
                     <option value="">Todos</option>
-                    @foreach (var r in DatosDemo.Roles)
+                    @foreach (var r in Catalogos.Roles)
                     {
                         <option value="@r">@r</option>
                     }
@@ -36,8 +37,8 @@
             </div>
         </div>
         <div class="d-flex gap-2 mt-3">
-            <button type="button" class="btn btn-primary" @onclick="Buscar" disabled="@cargando"><i class="bi bi-search me-1"></i>Buscar</button>
-            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar" disabled="@cargando">Limpiar filtro</button>
+            <button type="button" class="btn btn-primary" @onclick="Buscar" disabled="@(cargando || Ocupado)"><i class="bi bi-search me-1"></i>Buscar</button>
+            <button type="button" class="btn btn-outline-secondary" @onclick="Limpiar" disabled="@(cargando || Ocupado)">Limpiar filtro</button>
         </div>
     </div>
 </div>
@@ -80,7 +81,7 @@ else
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var u in lista)
+                    @foreach (var u in Pagina)
                     {
                         var usuario = u;
                         <tr>
@@ -94,18 +95,30 @@ else
                             </td>
                             <td>@u.Correo</td>
                             <td>@u.Rol</td>
-                            <td>@DatosDemo.Etiqueta(u.Categoria)</td>
+                            <td>@Catalogos.Etiqueta(u.Categoria)</td>
                             <td><EstadoBadge Estado="@u.Estado" /></td>
                             <td class="text-nowrap">
-                                @if (u.Estado == "ACTIVO")
+                                @if (u.Estado == "ACTIVO" && u.IdUsuario == Sesion.IdAsistente)
                                 {
-                                    <AccionesFila UrlEditar="@Rutas.UsuarioEditar(u.IdUsuario)" OnEliminar="() => AbrirDesactivar(usuario)" TextoEliminar="Desactivar" />
+                                    @* Nadie puede desactivar su propia cuenta (el servidor también lo rechaza). *@
+                                    <AccionesFila UrlEditar="@Rutas.UsuarioEditar(u.IdUsuario)" Deshabilitado="@Ocupado" />
+                                }
+                                else if (u.Estado == "ACTIVO")
+                                {
+                                    <AccionesFila UrlEditar="@Rutas.UsuarioEditar(u.IdUsuario)" OnEliminar="() => AbrirDesactivar(usuario)" TextoEliminar="Desactivar" Deshabilitado="@Ocupado" />
                                 }
                                 else
                                 {
-                                    <AccionesFila UrlEditar="@Rutas.UsuarioEditar(u.IdUsuario)">
-                                        <button type="button" class="btn-accion accion-otra" title="Reactivar" @onclick="() => Reactivar(usuario)">
-                                            <i class="bi bi-arrow-counterclockwise"></i>
+                                    <AccionesFila UrlEditar="@Rutas.UsuarioEditar(u.IdUsuario)" Deshabilitado="@Ocupado">
+                                        <button type="button" class="btn-accion accion-otra" title="Reactivar" @onclick="() => AbrirReactivar(usuario)" disabled="@Ocupado">
+                                            @if (procesandoId == u.IdUsuario)
+                                            {
+                                                <span class="spinner-border spinner-border-sm"></span>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-arrow-counterclockwise"></i>
+                                            }
                                         </button>
                                     </AccionesFila>
                                 }
@@ -115,9 +128,15 @@ else
                 </tbody>
             </table>
         </div>
-        <Paginacion Total="1" />
+        <Paginacion Total="TotalPaginas" @bind-Actual="paginaActual" />
     }
 }
+
+<ModalConfirmacion @bind-Visible="mostrarReactivar" Titulo="Reactivar usuario" Icono="bi-arrow-counterclockwise text-success"
+                   TextoCancelar="No" TextoConfirmar="Sí, reactivar" ClaseConfirmar="btn-success"
+                   OnConfirmar="ConfirmarReactivar">
+    ¿Desea reactivar a <strong>@seleccionado?.Nombres @seleccionado?.Apellidos</strong>? Podrá volver a ingresar a Eventia.
+</ModalConfirmacion>
 
 <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Desactivar usuario" Icono="bi-exclamation-triangle text-danger"
                    TextoCancelar="No" TextoConfirmar="Sí, desactivar" ClaseConfirmar="btn-danger"
@@ -133,14 +152,23 @@ else
     private string error = "";
     private bool cargando = true;
     private bool mostrarModal;
+    private bool mostrarReactivar;
+    private const int TamanoPagina = 15;
+    private int paginaActual = 1;
     private UsuarioVM? seleccionado;
+    private int? procesandoId;                    // usuario cuyo cambio de estado está en curso
+    private bool Ocupado => procesandoId is not null;
     private List<UsuarioVM> lista = new();
+
+    private int TotalPaginas => Math.Max(1, (int)Math.Ceiling(lista.Count / (double)TamanoPagina));
+    private IEnumerable<UsuarioVM> Pagina => lista.Skip((Math.Min(paginaActual, TotalPaginas) - 1) * TamanoPagina).Take(TamanoPagina);
 
     protected override async Task OnInitializedAsync() => await Cargar();
 
     private async Task Cargar()
     {
         cargando = true;
+        paginaActual = 1;
         error = "";
         try
         {
@@ -148,13 +176,29 @@ else
         }
         catch (ServicioException ex)
         {
-            error = ex.Message;
+            error = MensajeDe(ex);
+            lista = new();
+        }
+        catch (Exception)
+        {
+            error = "Ocurrió un error inesperado al cargar los usuarios. Intente nuevamente.";
             lista = new();
         }
         finally
         {
             cargando = false;
         }
+    }
+
+    // Si la sesión venció (p. ej. se reinició el servidor) se vuelve al login en lugar de mostrar una pantalla rota.
+    private string MensajeDe(ServicioException ex)
+    {
+        if (ex.EsNoAutorizado)
+        {
+            Sesion.CerrarSesion();
+            Nav.NavigateTo(Rutas.IniciarSesion);
+        }
+        return ex.Message;
     }
 
     private async Task Buscar()
@@ -177,15 +221,27 @@ else
 
     private async Task ConfirmarDesactivar()
     {
-        if (seleccionado is null) return;
+        if (seleccionado is null || Ocupado) return;
         await CambiarEstado(seleccionado, false);
     }
 
-    private Task Reactivar(UsuarioVM u) => CambiarEstado(u, true);
+    private void AbrirReactivar(UsuarioVM u)
+    {
+        if (Ocupado) return;
+        seleccionado = u;
+        mostrarReactivar = true;
+    }
+
+    private async Task ConfirmarReactivar()
+    {
+        if (seleccionado is null || Ocupado) return;
+        await CambiarEstado(seleccionado, true);
+    }
 
     private async Task CambiarEstado(UsuarioVM u, bool activo)
     {
         aviso = error = "";
+        procesandoId = u.IdUsuario;     // bloquea los botones de acción hasta terminar
         try
         {
             await UsuarioService.CambiarEstado(u.IdUsuario, activo);
@@ -200,7 +256,15 @@ else
         }
         catch (ServicioException ex)
         {
-            error = ex.Message;   // ej. "No se puede desactivar: administra la oficina ..."
+            error = MensajeDe(ex);   // ej. "No se puede desactivar: administra la oficina ...", 403, servidor caído
+        }
+        catch (Exception)
+        {
+            error = "Ocurrió un error inesperado. Intente nuevamente.";
+        }
+        finally
+        {
+            procesandoId = null;
         }
     }
 }

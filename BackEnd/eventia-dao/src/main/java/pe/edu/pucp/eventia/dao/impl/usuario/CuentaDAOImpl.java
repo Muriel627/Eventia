@@ -56,10 +56,30 @@ public class CuentaDAOImpl implements CuentaDAO {
     }
 
     @Override
+    public void asignarAutoridadDireccion(int idDireccion, int idAutoridad) throws SQLException {
+        try (Connection con = conectar();
+             CallableStatement cs = con.prepareCall("{call sp_asignar_autoridad_direccion(?,?)}")) {
+            cs.setInt(1, idDireccion);
+            cs.setInt(2, idAutoridad);
+            cs.execute();
+        }
+    }
+
+    @Override
     public void registrarAcceso(int idAsistente) throws SQLException {
         try (Connection con = conectar();
              CallableStatement cs = con.prepareCall("{call sp_registrar_acceso(?)}")) {
             cs.setInt(1, idAsistente);
+            cs.execute();
+        }
+    }
+
+    @Override
+    public void actualizarRolExterno(int idAsistente, String rolExterno) throws SQLException {
+        try (Connection con = conectar();
+             CallableStatement cs = con.prepareCall("{call sp_actualizar_rol_externo(?,?)}")) {
+            cs.setInt(1, idAsistente);
+            cs.setString(2, rolExterno);
             cs.execute();
         }
     }
@@ -99,7 +119,8 @@ public class CuentaDAOImpl implements CuentaDAO {
                 rs.getString("oficina"),
                 rs.getBoolean("esAutoridad"),
                 rs.getBoolean("esOrganizador"),
-                acceso == null ? null : acceso.toLocalDateTime());
+                acceso == null ? null : acceso.toLocalDateTime(),
+                rs.getString("rolExterno"));
     }
 
     private static Connection conectar() throws SQLException {

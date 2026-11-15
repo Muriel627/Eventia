@@ -13,6 +13,7 @@ public class EventoParaActaDTO {
     private int idOficina;
     private String oficina;
     private String organizador;
+    private int idOrganizador;   // id (ASISTENTE) del organizador: la UI decide la propiedad por id, no por nombre
     private int inscritos;
     private String idActaRecepcion;
     private boolean recepcionFirmadaOrganizador;
@@ -103,6 +104,14 @@ public class EventoParaActaDTO {
 
     public String getOrganizador() {
         return organizador;
+    }
+
+    public int getIdOrganizador() {
+        return idOrganizador;
+    }
+
+    public void setIdOrganizador(int idOrganizador) {
+        this.idOrganizador = idOrganizador;
     }
 
     public void setOrganizador(String organizador) {

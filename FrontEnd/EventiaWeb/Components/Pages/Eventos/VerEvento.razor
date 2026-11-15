@@ -6,7 +6,7 @@
 
 @if (evento is null)
 {
-    <NoEncontrado Titulo="No encontramos este evento" Mensaje="@($"No existe un evento con el código {Id}.")" Volver="@Rutas.EventosListar" TextoVolver="Ir a eventos" />
+    <NoEncontrado Titulo="No encontramos este evento" Mensaje="@($"No existe un evento con el código {Id}.")" Volver="@RutaVolver" TextoVolver="@TextoVolver" />
 }
 else
 {
@@ -14,7 +14,7 @@ else
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="@Rutas.EventosListar">Eventos</a></li>
+            <li class="breadcrumb-item"><a href="@RutaVolver">@TextoVolver</a></li>
             <li class="breadcrumb-item active">@evento.Nombre</li>
         </ol>
     </nav>
@@ -38,19 +38,13 @@ else
 
     <div class="row g-4">
         <div class="col-lg-8">
-            <div class="card mb-4">
-                <div class="card-header">Descripción</div>
-                <div class="card-body"><div class="texto-enriquecido">@((MarkupString)evento.Descripcion)</div></div>
-            </div>
             <div class="card">
-                <div class="card-header">Requisitos para asistir</div>
+                <div class="card-header">Descripción</div>
                 <div class="card-body">
-                    @if (evento.Requisitos.Count == 0)
+                    <div class="texto-enriquecido">@((MarkupString)evento.Descripcion)</div>
+                    @if (evento.Requisitos.Count > 0)
                     {
-                        <p class="text-muted mb-0">Este evento no tiene requisitos especiales.</p>
-                    }
-                    else
-                    {
+                        <h2 class="h6 fw-bold mt-4">Requisitos para asistir</h2>
                         <ul class="mb-0">
                             @foreach (var r in evento.Requisitos)
                             {
@@ -68,10 +62,10 @@ else
                     <ul class="list-unstyled mb-3">
                         <li class="mb-2"><i class="bi bi-calendar-event me-2"></i><strong>Fecha:</strong> @evento.Fecha.ToString("dd/MM/yyyy")</li>
                         <li class="mb-2"><i class="bi bi-clock me-2"></i><strong>Horario:</strong> @evento.Horario</li>
-                        <li class="mb-2"><i class="bi bi-geo-alt me-2"></i><strong>Ubicación:</strong>
+                        <li class="mb-2"><i class="bi bi-geo-alt me-2"></i><strong>Lugar:</strong>
                             <a href="@Rutas.EventosEnLugar(evento.Ubicacion)" title="Ver todos los eventos en @evento.Ubicacion">@evento.Ubicacion</a>
+                            <span class="text-muted">· @evento.Espacio</span>
                         </li>
-                        <li class="mb-2"><i class="bi bi-door-open me-2"></i><strong>Espacio:</strong> @evento.Espacio</li>
                         @if (!string.IsNullOrEmpty(evento.Url))
                         {
                             <li class="mb-2"><i class="bi bi-link-45deg me-2"></i><strong>URL:</strong> <a href="@evento.Url" target="_blank">@evento.Url</a></li>
@@ -83,40 +77,24 @@ else
                     <div class="progress mb-3" style="height:8px">
                         <div class="progress-bar" style="width:@(evento.PorcentajeOcupacion)%"></div>
                     </div>
-                    @if (evento.Estado is "APROBADO" or "REPROGRAMADO")
-                    {
-                        @if (yaInscrito)
-                        {
-                            <button type="button" class="btn btn-success w-100 mb-2" disabled>
-                                <i class="bi bi-check2-circle me-1"></i>Ya estás inscrito
-                            </button>
-                        }
-                        else if (evento.Capacidad > 0 && evento.CantidadInscritos >= evento.Capacidad)
-                        {
-                            <button type="button" class="btn btn-secondary w-100 mb-2" disabled>
-                                <i class="bi bi-x-circle me-1"></i>Sin vacantes
-                            </button>
-                        }
-                        else
-                        {
-                            <a href="@Rutas.InscripcionRegistrar(evento.IdEvento)" class="btn btn-primary w-100 mb-2">Inscribirme</a>
-                        }
-                    }
-                    <a href="@Rutas.EventosListar" class="btn btn-outline-secondary w-100 mb-3">Volver al catálogo</a>
+                    <BotonInscripcion Evento="evento" YaInscrito="yaInscrito" EnEspera="enEspera" Bloque="true" />
 
                     @* ======================================================= *@
                     @* RF-09 / RF-11: REPROGRAMACIÓN Y CANCELACIÓN              *@
                     @* ======================================================= *@
                     @if (PuedeGestionar)
                     {
-                        <div class="border-top pt-3 mb-3">
-                            <h6 class="fw-bold small text-muted text-uppercase mb-2">
-                                <i class="bi bi-calendar2-x me-1 text-primary"></i>Gestión del evento
-                            </h6>
-
-                            @if (PuedeReprogramar(evento))
+                        <div class="border-top pt-3 d-grid gap-2">
+                            @if (evento.Estado is not ("RECHAZADO" or "CANCELADO" or "TERMINADO"))
                             {
-                                <a href="@Rutas.EventoReprogramar(evento.IdEvento)" class="btn btn-sm btn-outline-primary w-100 text-start mb-2">
+                                <a href="@Rutas.PonentesListar(evento.IdEvento)" class="btn btn-sm btn-outline-primary text-start">
+                                    <i class="bi bi-person-video3 me-1"></i>Ponentes
+                                </a>
+                            }
+
+                            @if (Sesion.Es("Organizador") && PuedeReprogramar(evento))
+                            {
+                                <a href="@Rutas.EventoReprogramar(evento.IdEvento)" class="btn btn-sm btn-outline-primary text-start">
                                     <i class="bi bi-calendar2-week me-1"></i>Reprogramar evento
                                 </a>
                             }
@@ -125,37 +103,28 @@ else
                             {
                                 @if (PuedeCancelarAdministrador(evento))
                                 {
-                                    <a href="@Rutas.EventoCancelar(evento.IdEvento)" class="btn btn-sm btn-outline-danger w-100 text-start">
+                                    <a href="@Rutas.EventoCancelar(evento.IdEvento)" class="btn btn-sm btn-outline-danger text-start">
                                         <i class="bi bi-x-octagon me-1"></i>Cancelar evento
                                     </a>
                                 }
                                 else if (evento.Estado is "APROBADO" or "REPROGRAMADO")
                                 {
-                                    <button type="button" class="btn btn-sm btn-light w-100 text-start" disabled
-                                            title="La regla de las 48 horas impide la cancelación">
-                                        <i class="bi bi-lock me-1"></i>Cancelación bloqueada (menos de 48 h)
-                                    </button>
+                                    <div class="small text-muted"><i class="bi bi-lock me-1"></i>No se puede cancelar con menos de 48 h de anticipación.</div>
                                 }
                             }
                         </div>
                     }
 
-                    @* RF-08: ficha del organizador *@
                 </div>
             </div>
         </div>
     </div>
 
     @* Eventos recomendados con IA *@
-    @if (relacionados.Count > 0)
+    @if (Sesion.Es("Asistente") && relacionados.Count > 0)
     {
         <div class="mt-5 pt-3 border-top">
-            <div class="d-flex align-items-center gap-2 mb-3">
-                <span class="badge rounded-pill px-3 py-2 text-white shadow-xs" style="background: linear-gradient(135deg, #0284c7 0%, #7c3aed 100%); font-size: 0.78rem;">
-                    <i class="bi bi-stars me-1"></i>Recomendado con IA
-                </span>
-                <h2 class="h5 fw-bold mb-0">Otros eventos que te podrían interesar</h2>
-            </div>
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-stars text-primary me-1"></i>Otros eventos que te podrían interesar</h2>
             <div class="row g-3">
                 @foreach (var rel in relacionados)
                 {
@@ -173,6 +142,26 @@ else
     private EventoVM? evento;
     private List<EventoVM> relacionados = new();
     private bool yaInscrito;
+    private bool enEspera;
+
+    // El catálogo es del Asistente; los demás roles vuelven a su propia pantalla de trabajo.
+    private string RutaVolver => Sesion.Rol switch
+    {
+        "Asistente" => Rutas.EventosListar,
+        "Organizador" => Rutas.SolicitudesListar,
+        "Administrador" => Rutas.Panel,
+        "Autoridad" => Rutas.AprobacionesAutoridad,
+        _ => Rutas.Inicio
+    };
+
+    private string TextoVolver => Sesion.Rol switch
+    {
+        "Asistente" => "Eventos",
+        "Organizador" => "Mis eventos",
+        "Administrador" => "Panel de control",
+        "Autoridad" => "Visto bueno",
+        _ => "Inicio"
+    };
 
     private static string Etiqueta(string valor) => MapeadoresCatalogo.Etiqueta(valor);
 
@@ -199,16 +188,21 @@ else
             {
                 evento = dto.ToVM();
 
+                // Inscripciones y recomendaciones solo tienen sentido para el Asistente.
+                if (Sesion.Es("Asistente"))
                 try
                 {
                     var misInscripciones = await InscripcionService.ListarMisInscripcionesAsync(Sesion.Identificador);
-                    yaInscrito = misInscripciones.Any(i => i.IdEvento == evento.IdEvento && i.Estado != "CANCELADA");
+                    yaInscrito = misInscripciones.Any(i => i.IdEvento == evento.IdEvento && i.Estado is not ("CANCELADA" or "EN_ESPERA"));
+                    enEspera = misInscripciones.Any(i => i.IdEvento == evento.IdEvento && i.Estado == "EN_ESPERA");
                 }
                 catch
                 {
                     yaInscrito = false;
+                    enEspera = false;
                 }
 
+                if (Sesion.Es("Asistente"))
                 try
                 {
                     var todos = await CatalogoService.ListarEventosAsync();

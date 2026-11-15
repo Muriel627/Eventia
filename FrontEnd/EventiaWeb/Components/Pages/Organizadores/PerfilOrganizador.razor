@@ -12,7 +12,7 @@
 @if (organizador is null)
 {
     <NoEncontrado Titulo="No encontramos a este organizador"
-                  Mensaje="@($"No existe una ficha de organizador para «{NombreDecodificado}».")"
+                  Mensaje="@(string.IsNullOrEmpty(errorCarga) ? $"No existe una ficha de organizador para «{NombreDecodificado}»." : errorCarga)"
                   Volver="@Rutas.EventosListar" TextoVolver="Ir al catálogo" />
 }
 else
@@ -27,7 +27,7 @@ else
     </nav>
 
     <PageHeader Eyebrow="Perfil del organizador" Title="@organizador.Nombre"
-                Subtitle="@($"{organizador.Cargo} · {DatosDemo.Etiqueta(organizador.Categoria)} · prioridad nivel {organizador.NivelPrioridad}")">
+                Subtitle="@($"{organizador.Cargo} · {Catalogos.Etiqueta(organizador.Categoria)} · prioridad nivel {organizador.NivelPrioridad}")">
         <Actions>
             <a href="@Rutas.EventosDeOrganizador(organizador.Nombre)" class="btn btn-primary">
                 <i class="bi bi-funnel me-1"></i>Ver sus eventos en el catálogo
@@ -100,7 +100,7 @@ else
                             <option value="">Todos</option>
                             @foreach (var e in historial.Select(h => h.Evento.Estado).Distinct().OrderBy(Ordenador<HistorialEvento>.PesoEstado))
                             {
-                                <option value="@e">@DatosDemo.Etiqueta(e)</option>
+                                <option value="@e">@Catalogos.Etiqueta(e)</option>
                             }
                         </select>
                     </div>
@@ -211,7 +211,7 @@ else
                                     @foreach (var e in publicados)
                                     {
                                         <tr>
-                                            <td><a href="@Rutas.EventoVer(e.IdEvento)" class="enlace-titulo">@e.Nombre</a><div class="small text-muted">@DatosDemo.Etiqueta(e.TipoEvento)</div></td>
+                                            <td><a href="@Rutas.EventoVer(e.IdEvento)" class="enlace-titulo">@e.Nombre</a><div class="small text-muted">@Catalogos.Etiqueta(e.TipoEvento)</div></td>
                                             <td>@e.Fecha.ToString("dd/MM/yyyy")<div class="small text-muted">@e.Horario</div></td>
                                             <td>@e.Espacio</td>
                                             <td><EstadoBadge Estado="@e.Estado" /></td>
@@ -237,6 +237,7 @@ else
     private List<EventoVM> publicados = new();
     private List<HistorialEvento> historial = new();
     private string filtroEstado = "";
+    private string errorCarga = "";
 
     private bool EsEvaluador => Sesion.Es("Autoridad", "Administrador");
 
@@ -260,87 +261,75 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        organizador = null;
+        publicados = new();
+        historial = new();
+        errorCarga = "";
         try
         {
             var dto = await OrganizadorService.ObtenerHistorial(NombreDecodificado);
-            if (dto is not null && dto.IdOrganizador > 0)
+            if (dto is null || dto.IdOrganizador <= 0) return;
+
+            organizador = new OrganizadorVM
             {
-                organizador = new OrganizadorVM
+                IdOrganizador = dto.IdOrganizador,
+                Nombre = dto.Nombre,
+                Correo = dto.Correo,
+                Cargo = dto.Cargo,
+                Categoria = dto.Categoria,
+                Rating = dto.RatingTotal,
+                TieneOportunidad = dto.TieneOportunidad,
+                EventosOrganizados = dto.EventosOrganizados,
+                ActasEvaluadas = dto.ActasEvaluadas,
+                IncidentesRegistrados = dto.IncidentesRegistrados,
+                Descripcion = dto.Descripcion
+            };
+
+            // TODOS los eventos, en cualquier estado, tal como los devuelve el servidor.
+            historial = (dto.Eventos ?? new()).Select(h =>
+            {
+                var ev = new EventoVM
                 {
-                    IdOrganizador = dto.IdOrganizador,
-                    Nombre = dto.Nombre,
-                    Correo = dto.Correo,
-                    Cargo = dto.Cargo,
-                    Categoria = dto.Categoria,
-                    Rating = dto.RatingTotal,
-                    TieneOportunidad = dto.TieneOportunidad,
-                    EventosOrganizados = dto.EventosOrganizados,
-                    ActasEvaluadas = dto.ActasEvaluadas,
-                    IncidentesRegistrados = dto.IncidentesRegistrados,
-                    Descripcion = dto.Descripcion
+                    IdEvento = h.IdEvento,
+                    Nombre = h.NombreEvento,
+                    TipoEvento = h.TipoEvento,
+                    Espacio = h.Espacio,
+                    Organizador = dto.Nombre,
+                    Fecha = DateOnly.TryParse(h.Fecha, out var fh) ? fh : DateOnly.MinValue,
+                    HoraInicio = TimeOnly.TryParse(h.HoraInicio, out var hi) ? hi : TimeOnly.MinValue,
+                    HoraFin = TimeOnly.TryParse(h.HoraFin, out var hf) ? hf : TimeOnly.MinValue,
+                    Estado = h.Estado
                 };
 
-                if (dto.Eventos != null && dto.Eventos.Count > 0)
+                ActaSalidaVM? acta = null;
+                if (!string.IsNullOrEmpty(h.IdActa))
                 {
-                    historial = dto.Eventos.Select(h =>
+                    acta = new ActaSalidaVM
                     {
-                        var ev = DatosDemo.BuscarEvento(h.IdEvento) ?? new EventoVM
-                        {
-                            IdEvento = h.IdEvento,
-                            Nombre = h.NombreEvento,
-                            Espacio = h.Espacio,
-                            Fecha = DateOnly.TryParse(h.Fecha, out var fh) ? fh : DateOnly.FromDateTime(DateTime.Today),
-                            HoraInicio = TimeOnly.TryParse(h.HoraInicio, out var hi) ? hi : new TimeOnly(9, 0),
-                            HoraFin = TimeOnly.TryParse(h.HoraFin, out var hf) ? hf : new TimeOnly(11, 0),
-                            Estado = h.Estado
-                        };
-
-                        ActaSalidaVM? acta = null;
-                        if (!string.IsNullOrEmpty(h.IdActa))
-                        {
-                            acta = new ActaSalidaVM
-                            {
-                                IdActa = h.IdActa,
-                                IdEvento = h.IdEvento,
-                                Puntaje = h.Puntaje,
-                                HuboDanios = h.HuboDanios,
-                                DetalleDanios = h.DetalleDanios ?? "",
-                                EstadoEquipamientoFinal = h.EstadoEquipamientoFinal ?? h.Comentarios ?? ""
-                            };
-                        }
-                        else
-                        {
-                            acta = DatosDemo.ActasSalida.FirstOrDefault(a => a.IdEvento == h.IdEvento);
-                        }
-
-                        return new HistorialEvento(ev, acta);
-                    }).ToList();
-
-                    publicados = historial
-                        .Where(h => h.Evento.Estado is "APROBADO" or "REPROGRAMADO" or "FINALIZADO")
-                        .Select(h => h.Evento)
-                        .ToList();
-                    return;
+                        IdActa = h.IdActa,
+                        IdEvento = h.IdEvento,
+                        Puntaje = h.Puntaje,
+                        HuboDanios = h.HuboDanios,
+                        DetalleDanios = h.DetalleDanios ?? "",
+                        EstadoEquipamientoFinal = h.EstadoEquipamientoFinal ?? h.Comentarios ?? ""
+                    };
                 }
-            }
+                return new HistorialEvento(ev, acta);
+            }).OrderByDescending(h => h.Evento.Fecha).ToList();
+
+            publicados = historial
+                .Where(h => h.Evento.Estado is "APROBADO" or "REPROGRAMADO" or "FINALIZADO")
+                .Select(h => h.Evento)
+                .ToList();
         }
-        catch (Exception ex)
+        catch (ServicioException ex) when (!ex.EsNoEncontrado)
         {
-            Console.WriteLine($"[PerfilOrganizador] Error cargando via API: {ex.Message}");
+            errorCarga = ex.Message;   // sin datos de relleno: se explica el fallo
         }
-
-        // Fallback DatosDemo
-        organizador = DatosDemo.BuscarOrganizador(NombreDecodificado);
-        if (organizador is null) return;
-
-        publicados = DatosDemo.EventosDeOrganizador(organizador.Nombre);
-
-        // TODOS los eventos, en cualquier estado, más recientes primero.
-        historial = DatosDemo.Eventos
-            .Where(e => string.Equals(e.Organizador, organizador.Nombre, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(e => e.Fecha)
-            .Select(e => new HistorialEvento(e, DatosDemo.ActasSalida.FirstOrDefault(a => a.IdEvento == e.IdEvento)))
-            .ToList();
+        catch (ServicioException)
+        {
+            // no existe la ficha: la pantalla muestra "no encontramos a este organizador"
+        }
     }
 
     // Por qué un evento todavía no tiene puntaje.
@@ -349,6 +338,6 @@ else
         "CANCELADO" => "Cancelado: no se usó el espacio.",
         "RECHAZADO" => "Rechazado: no se usó el espacio.",
         "PENDIENTE" => "Aún en evaluación.",
-        _ => DatosDemo.HorasParaInicio(e) > 0 ? "Evento por realizarse." : "Pendiente del acta de salida."
+        _ => e.Fecha.ToDateTime(e.HoraInicio) > DateTime.Now ? "Evento por realizarse." : "Pendiente del acta de salida."
     };
 }

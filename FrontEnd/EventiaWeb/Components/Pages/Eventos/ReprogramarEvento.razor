@@ -7,14 +7,18 @@
 
 @* =====================================================================
    REPROGRAMACIÓN DEL EVENTO (RF-09) — Lab 11: PATCH /eventos/{id}/reprogramar
-   - Puede reprogramar el organizador dueño o el administrador del espacio.
+   - Solo reprograma el organizador dueño (el administrador cancela, con motivo, y el organizador decide).
    - Se aceptan eventos APROBADO, REPROGRAMADO o CANCELADO.
    - El evento vuelve a PENDIENTE y reinicia la aprobación según el nivel
      de prioridad del organizador (nivel 4: autoridad; 1-3: administrador).
    - Espacios: GET /solicitudes/espacios; cruces: contrato C1 de I2.
    ===================================================================== *@
 
-@if (cargando)
+@if (!Sesion.Es("Organizador"))
+{
+    <AccesoRestringido Roles="@(new[] { "Organizador" })" />
+}
+else if (cargando)
 {
     <PageTitle>Reprogramar evento - Eventia</PageTitle>
     <div class="text-center text-muted py-5"><div class="spinner-border mb-2" role="status"></div><div>Cargando el evento...</div></div>
@@ -136,6 +140,38 @@ else
                             }
                         </div>
                         <div class="col-12">
+                            <button type="button" class="btn btn-sm btn-outline-primary" @onclick="SugerirAsync" disabled="@buscandoSugerencias">
+                                @if (buscandoSugerencias)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-1"></span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-magic me-1"></i>
+                                }
+                                Sugerir horarios libres
+                            </button>
+                            @if (sugerenciasListas)
+                            {
+                                @if (sugerencias.Count == 0)
+                                {
+                                    <span class="small text-muted ms-2">No encontré bloques libres con ese horario en las próximas dos semanas.</span>
+                                }
+                                else
+                                {
+                                    <div class="small text-muted mt-2 mb-1">Con el mismo horario (@nuevaHoraInicio.ToString("HH:mm") - @nuevaHoraFin.ToString("HH:mm")), sin cruces:</div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @foreach (var s in sugerencias)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-light border" @onclick="() => AplicarSugerenciaAsync(s)">
+                                                <i class="bi bi-calendar-check me-1 text-success"></i>@s.Fecha.ToString("ddd dd/MM") · @s.Espacio
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            }
+                        </div>
+                        <div class="col-12">
                             <label for="motivo" class="form-label">Motivo</label>
                             <select id="motivo" class="form-select" @bind="motivo">
                                 <option>Desplazado por un evento de mayor prioridad</option>
@@ -229,7 +265,13 @@ else
     private string detalle = "";
     private string error = "";
 
-    private bool PorAdministrador => Sesion.Es("Administrador");
+    // Sugerencias de horario libre (mismo horario: otros días en el mismo espacio y otros espacios el día elegido).
+    private record Sugerencia(DateOnly Fecha, int IdEspacio, string Espacio);
+    private List<Sugerencia> sugerencias = new();
+    private bool buscandoSugerencias;
+    private bool sugerenciasListas;
+
+    private bool PorAdministrador => false;
     private bool EstadoReprogramable => evento?.Estado is "APROBADO" or "REPROGRAMADO" or "CANCELADO";
     private EspacioReservableVM? EspacioElegido => espacios.FirstOrDefault(e => e.IdEspacio == idNuevoEspacio);
     private int HorasRestantes => evento is null ? 0 : (int)Math.Max(0, Math.Floor((evento.Inicio - DateTime.Now).TotalHours));
@@ -266,6 +308,67 @@ else
         {
             cargando = false;
         }
+    }
+
+    // Busca bloques libres con el mismo horario: los próximos 14 días en el mismo espacio y,
+    // el día elegido, otros espacios con aforo suficiente. Cada candidato se revisa con el mismo
+    // control de cruces (C1) que usa el botón Reprogramar.
+    private async Task SugerirAsync()
+    {
+        if (evento is null || buscandoSugerencias) return;
+        error = "";
+        if (nuevaHoraFin <= nuevaHoraInicio) { error = "Indica primero un horario válido."; return; }
+
+        buscandoSugerencias = true;
+        sugerenciasListas = false;
+        try
+        {
+            var inicio = nuevaHoraInicio;
+            var fin = nuevaHoraFin;
+            var manana = DateOnly.FromDateTime(DateTime.Today.AddDays(1));
+            var desde = nuevaFecha < manana ? manana : nuevaFecha;
+
+            async Task<bool> EstaLibre(int idEspacio, DateOnly fecha)
+            {
+                try
+                {
+                    var r = await Solicitudes.RevisarConflictos(idEspacio, fecha, inicio, fin, evento.IdEvento);
+                    return r.Verificado && r.Conflictos.Count == 0;
+                }
+                catch (ServicioException)
+                {
+                    return false;
+                }
+            }
+
+            // Mismo espacio, próximos 14 días.
+            var dias = Enumerable.Range(0, 14).Select(d => desde.AddDays(d)).ToList();
+            var libresMismoEspacio = await Task.WhenAll(dias.Select(async d => (Dia: d, Libre: await EstaLibre(evento.IdEspacio, d))));
+
+            // Otros espacios el día elegido (hasta 8 candidatos con aforo suficiente).
+            var candidatos = espacios
+                .Where(e => e.IdEspacio != evento.IdEspacio && e.Estado == "DISPONIBLE" && !e.EnMantenimiento
+                            && e.CapacidadMaxima >= Math.Max(evento.Inscritos, 1))
+                .Take(8).ToList();
+            var libresOtros = await Task.WhenAll(candidatos.Select(async e => (Espacio: e, Libre: await EstaLibre(e.IdEspacio, desde))));
+
+            sugerencias = libresMismoEspacio.Where(x => x.Libre).Take(5)
+                .Select(x => new Sugerencia(x.Dia, evento.IdEspacio, evento.Espacio))
+                .Concat(libresOtros.Where(x => x.Libre).Take(3).Select(x => new Sugerencia(desde, x.Espacio.IdEspacio, x.Espacio.Nombre)))
+                .ToList();
+            sugerenciasListas = true;
+        }
+        finally
+        {
+            buscandoSugerencias = false;
+        }
+    }
+
+    private async Task AplicarSugerenciaAsync(Sugerencia s)
+    {
+        nuevaFecha = s.Fecha;
+        idNuevoEspacio = s.IdEspacio;
+        await AlCambiarFecha();   // recarga los espacios de ese día y revisa los cruces
     }
 
     private async Task AlCambiarFecha()
@@ -326,8 +429,7 @@ else
         {
             evento = await Eventos.Reprogramar(evento.IdEvento, Sesion.Identificador, PorAdministrador,
                                                idNuevoEspacio, nuevaFecha, nuevaHoraInicio, nuevaHoraFin, textoMotivo);
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "EVENTO_REPROGRAMADO", evento.IdEvento,
-                               estadoAnterior, evento.Estado, textoMotivo);
+            // La auditoría de esta acción la registra el servidor (con la cuenta de la sesión).
             mostrarModal = true;
         }
         catch (ServicioException ex)

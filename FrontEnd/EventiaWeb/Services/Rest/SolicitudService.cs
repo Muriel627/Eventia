@@ -13,24 +13,22 @@ public class SolicitudService : ISolicitudService
     private const string FormatoFecha = "yyyy-MM-dd";
     private const string FormatoHora = "HH:mm";
 
-    // Solo para /horario-sugerido, que responde 204 cuando no hay bloque libre
-    // (HttpUtils trata una respuesta vacía como error).
-    private static readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(30) };
-
+    private readonly ClienteSeguro api;   // envia el token de la sesion (ver ClienteSeguro)
     private readonly string urlBase;
     private readonly string urlEspacios;
 
-    public SolicitudService(IConfiguration configuracion)
+    public SolicitudService(IConfiguration configuracion, ClienteSeguro api)
     {
-        var api = configuracion["RestApi:BaseUrl"]!;
-        urlBase = $"{api}/solicitudes";
-        urlEspacios = $"{api}/espacios";
+        this.api = api;
+        var urlApi = configuracion["RestApi:BaseUrl"]!;
+        urlBase = $"{urlApi}/solicitudes";
+        urlEspacios = $"{urlApi}/espacios";
     }
 
     public async Task<List<EspacioReservableVM>> ListarEspacios(DateOnly fecha)
     {
         var url = QueryHelpers.AddQueryString($"{urlBase}/espacios", "fecha", fecha.ToString(FormatoFecha));
-        return (await HttpUtils.DoGet<List<EspacioReservableDTO>>(url)).Select(ToViewModel).ToList();
+        return (await api.Get<List<EspacioReservableDTO>>(url)).Select(ToViewModel).ToList();
     }
 
     // Contrato C1: GET /espacios/{id}/conflictos?fecha=&inicio=&fin=&excluir=
@@ -47,17 +45,16 @@ public class SolicitudService : ISolicitudService
 
         try
         {
-            var lista = await HttpUtils.DoGet<List<ConflictoHorarioDTO>>(url);
+            var lista = await api.Get<List<ConflictoHorarioDTO>>(url);
             return new RevisionConflictosVM { Verificado = true, Conflictos = lista.Select(ToViewModel).ToList() };
         }
-        catch (ServicioException ex) when (ex.CodigoHttp is 404 or 405 or 501)
+        catch (ServicioException)
         {
             // El endpoint de I2 todavía no está desplegado: no se inventan conflictos.
             return new RevisionConflictosVM
             {
                 Verificado = false,
-                Aviso = "No se pudo verificar la ocupación del espacio (servicio de disponibilidad no disponible). " +
-                        "Si hay un cruce, el administrador lo verá al evaluar tu solicitud."
+                Aviso = "No se pudo verificar la ocupación del espacio en este momento. Si hay un cruce, el administrador lo verá al evaluar tu solicitud."
             };
         }
     }
@@ -73,24 +70,22 @@ public class SolicitudService : ISolicitudService
         });
         try
         {
-            var respuesta = await http.GetAsync(url);
-            if (respuesta.StatusCode != HttpStatusCode.OK) return null;
-            var dto = await respuesta.Content.ReadFromJsonAsync<HorarioSugeridoDTO>();
+            var dto = await api.GetOpcional<HorarioSugeridoDTO>(url);   // null si responde 204 (no hay bloque libre)
             return Hora(dto?.HoraInicio);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        catch (ServicioException)
         {
-            return null;
+            return null;   // si no se puede consultar, simplemente no se sugiere horario
         }
     }
 
     public async Task<ResultadoSolicitudVM> Registrar(SolicitudFormulario formulario, string organizador) =>
-        ToViewModel(await HttpUtils.DoPost<SolicitudDTO, RespuestaSolicitudDTO>(urlBase, ToDto(formulario, organizador)));
+        ToViewModel(await api.Post<SolicitudDTO, RespuestaSolicitudDTO>(urlBase, ToDto(formulario, organizador)));
 
     // PUT devuelve el seguimiento actualizado (SeguimientoDTO).
     public async Task<ResultadoSolicitudVM> Actualizar(string idEvento, SolicitudFormulario formulario, string organizador)
     {
-        var d = await HttpUtils.DoPut<SolicitudDTO, SeguimientoDTO>(
+        var d = await api.Put<SolicitudDTO, SeguimientoDTO>(
             $"{urlBase}/{Uri.EscapeDataString(idEvento)}", ToDto(formulario, organizador));
         var pendiente = d.Pasos?.LastOrDefault(p => p.Estado == "PENDIENTE");
         return new ResultadoSolicitudVM
@@ -105,14 +100,14 @@ public class SolicitudService : ISolicitudService
     public async Task<List<SolicitudResumenVM>> ListarMias(string organizador)
     {
         var url = QueryHelpers.AddQueryString($"{urlBase}/mias", "organizador", organizador);
-        return (await HttpUtils.DoGet<List<SolicitudResumenDTO>>(url)).Select(ToViewModel).ToList();
+        return (await api.Get<List<SolicitudResumenDTO>>(url)).Select(ToViewModel).ToList();
     }
 
     public async Task<SeguimientoVM?> Seguimiento(string idEvento)
     {
         try
         {
-            return ToViewModel(await HttpUtils.DoGet<SeguimientoDTO>($"{urlBase}/{Uri.EscapeDataString(idEvento)}/seguimiento"));
+            return ToViewModel(await api.Get<SeguimientoDTO>($"{urlBase}/{Uri.EscapeDataString(idEvento)}/seguimiento"));
         }
         catch (ServicioException ex) when (ex.EsNoEncontrado)
         {
@@ -198,5 +193,5 @@ public class SolicitudService : ISolicitudService
     }
 
     internal static DateTime? FechaHora(string? texto) =>
-        DateTime.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : null;
+        DateTime.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f.AddHours(-5) : null; // RDS guarda en UTC; Lima = UTC-5
 }

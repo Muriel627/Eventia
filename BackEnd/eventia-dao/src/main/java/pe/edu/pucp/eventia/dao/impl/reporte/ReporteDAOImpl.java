@@ -16,7 +16,7 @@ import java.time.LocalDate;
 public class ReporteDAOImpl implements ReporteDAO {
 
     @Override
-    public ReporteAsistencia obtenerReporteAsistencia(LocalDate desde, LocalDate hasta, String oficina) {
+    public ReporteAsistencia obtenerReporteAsistencia(LocalDate desde, LocalDate hasta, String oficina) throws SQLException {
         ReporteAsistencia reporte = new ReporteAsistencia();
         String sql = "{CALL sp_reporte_asistencia(?, ?, ?)}";
         try (Connection con = conectar();
@@ -39,9 +39,16 @@ public class ReporteDAOImpl implements ReporteDAO {
                     }
                 }
             }
+            double sumaAforo = 0;
+            int eventosConAforo = 0;
             if (cs.getMoreResults()) {
                 try (ResultSet rs2 = cs.getResultSet()) {
                     while (rs2.next()) {
+                        int capacidad = rs2.getInt("capacidadMaxima");
+                        if (capacidad > 0) {
+                            sumaAforo += Math.min(100.0, rs2.getInt("asistentes") * 100.0 / capacidad);
+                            eventosConAforo++;
+                        }
                         ReporteAsistencia.DetalleEventoReporte det = new ReporteAsistencia.DetalleEventoReporte();
                         det.setIdEvento(rs2.getString("idEvento"));
                         det.setNombreEvento(rs2.getString("nombreEvento"));
@@ -64,15 +71,13 @@ public class ReporteDAOImpl implements ReporteDAO {
             reporte.setTotalInscritos(totalIns);
             reporte.setTotalAsistentes(totalAsi);
             reporte.setTasaAsistencia(totalIns == 0 ? 0 : Math.round(totalAsi * 1000.0 / totalIns) / 10.0);
-            return reporte;
-        } catch (SQLException e) {
-            System.err.println("Error al obtener reporte de asistencia: " + e.getMessage());
+            reporte.setAforoPromedio(eventosConAforo == 0 ? 0 : (int) Math.round(sumaAforo / eventosConAforo));
             return reporte;
         }
     }
 
     @Override
-    public ReporteOcupacion obtenerReporteOcupacion(LocalDate desde, LocalDate hasta, String oficina) {
+    public ReporteOcupacion obtenerReporteOcupacion(LocalDate desde, LocalDate hasta, String oficina) throws SQLException {
         ReporteOcupacion reporte = new ReporteOcupacion();
         String sql = "{CALL sp_reporte_ocupacion(?, ?, ?)}";
         try (Connection con = conectar();
@@ -112,14 +117,11 @@ public class ReporteDAOImpl implements ReporteDAO {
                 }
             }
             return reporte;
-        } catch (SQLException e) {
-            System.err.println("Error al obtener reporte de ocupacion: " + e.getMessage());
-            return reporte;
         }
     }
 
     @Override
-    public ReporteVolumen obtenerReporteVolumen(LocalDate desde, LocalDate hasta, String oficina) {
+    public ReporteVolumen obtenerReporteVolumen(LocalDate desde, LocalDate hasta, String oficina) throws SQLException {
         ReporteVolumen reporte = new ReporteVolumen();
         String sql = "{CALL sp_reporte_volumen(?, ?, ?)}";
         try (Connection con = conectar();
@@ -155,9 +157,6 @@ public class ReporteDAOImpl implements ReporteDAO {
                     }
                 }
             }
-            return reporte;
-        } catch (SQLException e) {
-            System.err.println("Error al obtener reporte de volumen: " + e.getMessage());
             return reporte;
         }
     }

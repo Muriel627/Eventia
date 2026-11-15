@@ -233,12 +233,22 @@ else
             return;
         }
 
-        using var flujo = archivo.OpenReadStream(TamanoMaximoFoto);
-        using var memoria = new MemoryStream();
-        await flujo.CopyToAsync(memoria);
-        formulario.FotoBase64 = Convert.ToBase64String(memoria.ToArray());
-        formulario.FotoTipo = archivo.ContentType;
-        formulario.QuitarFoto = false;
+                try
+        {
+            // Se reduce en el navegador a 400x400 JPEG (~50 KB) antes de enviarla:
+            // así no se satura la conexión de Blazor ni la base de datos.
+            var reducida = await archivo.RequestImageFileAsync("image/jpeg", 400, 400);
+            using var flujo = reducida.OpenReadStream(TamanoMaximoFoto);
+            using var memoria = new MemoryStream();
+            await flujo.CopyToAsync(memoria);
+            formulario.FotoBase64 = Convert.ToBase64String(memoria.ToArray());
+            formulario.FotoTipo = "image/jpeg";
+            formulario.QuitarFoto = false;
+        }
+        catch (Exception)
+        {
+            errorFoto = "No se pudo leer la imagen. Prueba con otra foto JPG o PNG.";
+        }
     }
 
     private void QuitarFoto()

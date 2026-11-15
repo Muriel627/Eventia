@@ -102,6 +102,10 @@ else
                         <a href="@Rutas.EventoReprogramar(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-calendar2-week me-2"></i>Reprogramar</a>
                     }
                     <a href="@Rutas.SolicitudComprobante(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-envelope me-2"></i>Ver correo de confirmación</a>
+                    @if (Sesion.Es("Organizador") && evento.EsDe(Sesion.Identificador))
+                    {
+                        <a href="@Rutas.SolicitudDuplicar(evento.IdEvento)" class="btn btn-outline-primary text-start" title="Crea una solicitud nueva con los mismos datos"><i class="bi bi-files me-2"></i>Duplicar como nueva solicitud</a>
+                    }
                     @if (evento.Estado is not ("RECHAZADO" or "CANCELADO" or "TERMINADO"))
                     {
                         <a href="@Rutas.PonentesListar(evento.IdEvento)" class="btn btn-outline-primary text-start"><i class="bi bi-person-video3 me-2"></i>Ponentes</a>

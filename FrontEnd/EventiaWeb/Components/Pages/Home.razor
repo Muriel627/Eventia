@@ -1,5 +1,8 @@
 @page "/inicio"
+@using EventiaWeb.Services.Rest
 @inject SesionUsuario Sesion
+@inject IAprobacionService Aprobaciones
+@inject ICatalogoService Catalogo
 
 <PageTitle>Inicio - Eventia</PageTitle>
 
@@ -20,6 +23,11 @@
     }
 </div>
 
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle me-1"></i>@error</div>
+}
+
 @if (Sesion.Es("Administrador", "Autoridad"))
 {
     <h2 class="h5 fw-bold mb-3">Solicitudes por revisar</h2>
@@ -32,11 +40,10 @@
         <div class="list-group">
             @foreach (var s in Pendientes)
             {
-                var ev = DatosDemo.ObtenerEvento(s.IdEvento);
                 <a href="@Rutas.AprobacionEvaluar(s.IdAprobacion)" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
                     <span>
-                        <span class="d-block fw-semibold">@ev.Nombre</span>
-                        <span class="small text-muted">@s.Organizador · @ev.Fecha.ToString("dd/MM/yyyy")</span>
+                        <span class="d-block fw-semibold">@s.NombreEvento</span>
+                        <span class="small text-muted">@s.Organizador · @s.Fecha.ToString("dd/MM/yyyy")</span>
                     </span>
                     <span class="menu-link">Evaluar →</span>
                 </a>
@@ -52,14 +59,14 @@ else
         {
             <a href="@Rutas.EventoVer(ev.IdEvento)" class="list-group-item list-group-item-action d-flex gap-3 align-items-center py-3">
                 <span class="fecha-bloque">
-                    <span class="dia">@ev.Fecha.Day</span>
-                    <span class="mes">@ev.Fecha.ToString("MMM", cultura)</span>
+                    <span class="dia">@ev.FechaDate.Day</span>
+                    <span class="mes">@ev.FechaDate.ToString("MMM", cultura)</span>
                 </span>
                 <span class="flex-grow-1">
                     <span class="d-block fw-semibold">@ev.Nombre</span>
-                    <span class="small text-muted">@ev.Horario · @ev.Ubicacion</span>
+                    <span class="small text-muted">@ev.HoraInicioTime.ToString("HH:mm") - @ev.HoraFinTime.ToString("HH:mm") · @ev.Ubicacion</span>
                 </span>
-                <span class="badge rounded-pill text-bg-light border d-none d-md-inline">@DatosDemo.Etiqueta(ev.TipoEvento)</span>
+                <span class="badge rounded-pill text-bg-light border d-none d-md-inline">@Catalogos.Etiqueta(ev.TipoEvento)</span>
             </a>
         }
     </div>
@@ -76,14 +83,12 @@ else
             new(Rutas.EspaciosBuscar, "bi-search", "Reservar un espacio", "Busca disponibilidad y envía tu solicitud de reserva."),
             new(Rutas.SolicitudesListar, "bi-calendar-check", "Mis eventos", "Revisa el estado y el seguimiento de tus solicitudes."),
             new(Rutas.MisActasOrganizador, "bi-clipboard2-check", "Actas de mis eventos", "Revisa las actas de entrega, devolución y calificación."),
-            new(Rutas.EventosListar, "bi-grid", "Explorar eventos", "Consulta el catálogo de eventos de la comunidad."),
+            new(Rutas.AsistenciaRegistrar, "bi-qr-code-scan", "Registrar asistencia", "Escanea el QR de tus asistentes al llegar al evento."),
         },
         "Autoridad" => new()
         {
             new(Rutas.AprobacionesAutoridad, "bi-patch-check", "Visto bueno", "Evalúa las solicitudes de eventos de tu unidad."),
-            new(Rutas.ActasListar, "bi-clipboard2-check", "Actas e inspección con IA", "Inspecciona la devolución física de espacios y asigna calificaciones con IA."),
-            new(Rutas.EventosListar, "bi-grid", "Explorar eventos", "Consulta el catálogo de eventos de la comunidad."),
-            new(Rutas.InscripcionesListar, "bi-ticket-perforated", "Mis inscripciones", "Eventos a los que asistirás."),
+            new(Rutas.ActasListar, "bi-clipboard2-check", "Supervisión de actas", "Consulta las actas de entrega y devolución de los espacios de tus direcciones."),
         },
         "Administrador" => new()
         {
@@ -102,10 +107,30 @@ else
         }
     };
 
-    private List<SolicitudVM> Pendientes => DatosDemo.Solicitudes
-        .Where(s => s.Estado == "PENDIENTE" && s.TipoAprobacion == (Sesion.Es("Autoridad") ? "AUTORIDAD" : "ADMINISTRADOR_ESPACIO"))
-        .ToList();
+    private List<SolicitudVM> Pendientes = new();
+    private List<CatalogoEventoDTO> Proximos = new();
+    private string error = "";
 
-    private List<EventoVM> Proximos => DatosDemo.Eventos
-        .Where(e => e.Estado is "APROBADO" or "REPROGRAMADO").OrderBy(e => e.Fecha).Take(4).ToList();
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (Sesion.Es("Administrador", "Autoridad"))
+            {
+                var tipo = Sesion.Es("Autoridad") ? "AUTORIDAD" : "ADMINISTRADOR_ESPACIO";
+                Pendientes = (await Aprobaciones.Listar(tipo, "PENDIENTE")).Select(SolicitudMapeo.Desde).ToList();
+            }
+            else
+            {
+                var hoy = DateOnly.FromDateTime(DateTime.Today);
+                Proximos = (await Catalogo.ListarEventosAsync())
+                    .Where(e => e.FechaDate >= hoy)
+                    .OrderBy(e => e.FechaDate).ThenBy(e => e.HoraInicioTime).Take(4).ToList();
+            }
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;   // sin datos de relleno
+        }
+    }
 }

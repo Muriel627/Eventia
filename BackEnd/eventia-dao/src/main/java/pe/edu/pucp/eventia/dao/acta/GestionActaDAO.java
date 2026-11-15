@@ -33,6 +33,13 @@ public interface GestionActaDAO {
     void registrar(String idActa, String tipoActa, NuevaActa datos,
                    int idAdministrador, String nombreAdministrador, String codigoFirma) throws SQLException;
 
+    /**
+     * Crea los borradores de acta que falten (sp_generar_borradores_actas): la entrada de un evento aprobado y la
+     * salida de uno ya terminado. Con idEvento null revisa todos los eventos. Un borrador es un acta sin la firma
+     * del administrador: el administrador la completa y la firma.
+     */
+    void generarBorradores(String idEvento) throws SQLException;
+
     void firmar(String idActa, String rol, int idFirmante, String nombreFirmante, String cargo,
                 String codigoVerificacion, String observacion) throws SQLException;
 }

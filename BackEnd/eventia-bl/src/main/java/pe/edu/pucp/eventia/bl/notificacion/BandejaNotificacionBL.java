@@ -10,6 +10,8 @@ public interface BandejaNotificacionBL {
 
     List<NotificacionBandeja> listar(String identificador) throws BLException;
 
+    /** Las {@code limite} mas recientes. */
+    List<NotificacionBandeja> listarRecientes(String identificador, int limite) throws BLException;
     int contarNoLeidas(String identificador) throws BLException;
 
     void marcarLeida(int idNotificacion, String identificador) throws BLException;

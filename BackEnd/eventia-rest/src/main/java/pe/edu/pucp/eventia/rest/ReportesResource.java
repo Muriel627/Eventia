@@ -17,6 +17,7 @@ import pe.edu.pucp.eventia.rest.dto.ReporteAsistenciaDTO;
 import pe.edu.pucp.eventia.rest.dto.ReporteOcupacionDTO;
 import pe.edu.pucp.eventia.rest.dto.ReporteVolumenDTO;
 import pe.edu.pucp.eventia.rest.mapper.ReporteMapper;
+import pe.edu.pucp.eventia.rest.util.Parametros;
 
 import java.time.LocalDate;
 
@@ -35,13 +36,12 @@ public class ReportesResource {
         this.reporteBL = reporteBL;
     }
 
-    private LocalDate parsearFecha(String s) {
-        if (s == null || s.isBlank()) return null;
-        try {
-            return LocalDate.parse(s.trim());
-        } catch (Exception e) {
-            return null;
-        }
+    // Fecha mal escrita o rango invertido = 400 (antes se descartaba el filtro y el reporte salia "completo").
+    private static LocalDate[] rango(String desde, String hasta) throws BLException {
+        LocalDate d = Parametros.fecha("desde", desde);
+        LocalDate h = Parametros.fecha("hasta", hasta);
+        Parametros.rango(d, h);
+        return new LocalDate[]{d, h};
     }
 
     @GET
@@ -49,7 +49,8 @@ public class ReportesResource {
     public Response reporteAsistencia(@QueryParam("desde") String desde,
                                       @QueryParam("hasta") String hasta,
                                       @QueryParam("oficina") String oficina) throws BLException {
-        ReporteAsistencia r = reporteBL.obtenerReporteAsistencia(parsearFecha(desde), parsearFecha(hasta), oficina);
+        LocalDate[] f = rango(desde, hasta);
+        ReporteAsistencia r = reporteBL.obtenerReporteAsistencia(f[0], f[1], oficina);
         ReporteAsistenciaDTO dto = ReporteMapper.toDTO(r);
         return Response.ok(dto).build();
     }
@@ -59,7 +60,8 @@ public class ReportesResource {
     public Response reporteOcupacion(@QueryParam("desde") String desde,
                                      @QueryParam("hasta") String hasta,
                                      @QueryParam("oficina") String oficina) throws BLException {
-        ReporteOcupacion r = reporteBL.obtenerReporteOcupacion(parsearFecha(desde), parsearFecha(hasta), oficina);
+        LocalDate[] f = rango(desde, hasta);
+        ReporteOcupacion r = reporteBL.obtenerReporteOcupacion(f[0], f[1], oficina);
         ReporteOcupacionDTO dto = ReporteMapper.toDTO(r);
         return Response.ok(dto).build();
     }
@@ -69,7 +71,8 @@ public class ReportesResource {
     public Response reporteVolumen(@QueryParam("desde") String desde,
                                    @QueryParam("hasta") String hasta,
                                    @QueryParam("oficina") String oficina) throws BLException {
-        ReporteVolumen r = reporteBL.obtenerReporteVolumen(parsearFecha(desde), parsearFecha(hasta), oficina);
+        LocalDate[] f = rango(desde, hasta);
+        ReporteVolumen r = reporteBL.obtenerReporteVolumen(f[0], f[1], oficina);
         ReporteVolumenDTO dto = ReporteMapper.toDTO(r);
         return Response.ok(dto).build();
     }

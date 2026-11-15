@@ -2,81 +2,106 @@
 @implements IDisposable
 @inject SesionUsuario Sesion
 @inject NavigationManager Nav
+@inject IAuthService Auth
 
 @* Toda la aplicación toma el color del rol actual (clase rol-*). *@
-<div class="app-shell @Sesion.ClaseRol">
-    <NavMenu />
+@* Sin sesión iniciada no se muestra nada de la aplicación: se envía al login. *@
+@if (!Sesion.EstaAutenticada)
+{
+    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Redirigiendo al inicio de sesión...</div>
+}
+else
+{
+    <div class="app-shell @Sesion.ClaseRol">
+        <NavMenu />
 
-    <div class="app-main">
-        <!-- Barra superior: saludo y usuario -->
-        <header class="app-topbar">
-            <h2>@Sesion.Saludo</h2>
+        <div class="app-main">
+            <!-- Barra superior: saludo y usuario -->
+            <header class="app-topbar">
+                <h2>@Sesion.Saludo</h2>
 
-            <div class="d-flex align-items-center gap-3">
-                @* RF-10: campana de notificaciones (componente del Integrante 5) *@
-                <CampanaNotificaciones />
+                <div class="d-flex align-items-center gap-3">
+                    @* RF-10: campana de notificaciones (componente del Integrante 5) *@
+                    <CampanaNotificaciones />
 
-                <div class="position-relative">
-                    <button class="btn usuario-chip d-flex align-items-center gap-2" @onclick="() => menuUsuario = !menuUsuario">
-                        <span class="avatar-iniciales">@Sesion.Iniciales</span>
-                        <span class="d-none d-sm-block text-start lh-sm">
-                            <span class="d-block fw-semibold small">@Sesion.NombreCorto</span>
-                            <span class="d-block text-muted" style="font-size:.75rem">@Sesion.Rol</span>
-                        </span>
-                        <i class="bi bi-chevron-down small text-muted"></i>
-                    </button>
+                    <div class="position-relative">
+                        <button class="btn usuario-chip d-flex align-items-center gap-2" @onclick="() => menuUsuario = !menuUsuario">
+                            <span class="avatar-iniciales">@Sesion.Iniciales</span>
+                            <span class="d-none d-sm-block text-start lh-sm">
+                                <span class="d-block fw-semibold small">@Sesion.NombreCorto</span>
+                                <span class="d-block text-muted" style="font-size:.75rem">@Sesion.Rol</span>
+                            </span>
+                            <i class="bi bi-chevron-down small text-muted"></i>
+                        </button>
 
-                    @if (menuUsuario)
-                    {
-                        <div class="capa-cierre" @onclick="() => menuUsuario = false"></div>
-                        <div class="dropdown-menu dropdown-menu-end show menu-usuario shadow-sm">
-                            <div class="px-3 pt-2 pb-1">
-                                <div class="fw-semibold small">@Sesion.Nombre</div>
-                                <div class="text-muted" style="font-size:.75rem">@Sesion.Identificador · @Sesion.Cargo</div>
-                            </div>
-                            <div class="dropdown-divider"></div>
-                            <h6 class="dropdown-header">Cambiar de rol</h6>
-                            @foreach (var r in Sesion.RolesDisponibles)
-                            {
-                                var rol = r;
-                                var actual = rol == Sesion.Rol;
-                                <button class="dropdown-item @(actual ? "cuenta-actual" : "")" @onclick="() => CambiarRol(rol)">
-                                    <i class="bi @DatosDemo.Tema(rol).Icono"></i>
-                                    <span class="flex-grow-1 small">@DatosDemo.Tema(rol).Titulo</span>
-                                    @if (actual)
-                                    {
-                                        <i class="bi bi-check2"></i>
-                                    }
+                        @if (menuUsuario)
+                        {
+                            <div class="capa-cierre" @onclick="() => menuUsuario = false"></div>
+                            <div class="dropdown-menu dropdown-menu-end show menu-usuario shadow-sm">
+                                <div class="px-3 pt-2 pb-1">
+                                    <div class="fw-semibold small">@Sesion.Nombre</div>
+                                    <div class="text-muted" style="font-size:.75rem">@Sesion.Identificador · @Sesion.Cargo</div>
+                                </div>
+                                <div class="dropdown-divider"></div>
+                                <h6 class="dropdown-header">Cambiar de rol</h6>
+                                @foreach (var r in Sesion.RolesDisponibles)
+                                {
+                                    var rol = r;
+                                    var actual = rol == Sesion.Rol;
+                                    <button class="dropdown-item @(actual ? "cuenta-actual" : "")" @onclick="() => CambiarRol(rol)">
+                                        <i class="bi @Catalogos.Tema(rol).Icono"></i>
+                                        <span class="flex-grow-1 small">@Catalogos.Tema(rol).Titulo</span>
+                                        @if (actual)
+                                        {
+                                            <i class="bi bi-check2"></i>
+                                        }
+                                    </button>
+                                }
+                                <div class="dropdown-divider"></div>
+                                <button type="button" class="dropdown-item text-danger" @onclick="CerrarSesion">
+                                    <i class="bi bi-box-arrow-right"></i>Cerrar sesión
                                 </button>
-                            }
-                            <div class="dropdown-divider"></div>
-                            <a class="dropdown-item text-danger" href="@Rutas.IniciarSesion" @onclick="() => menuUsuario = false">
-                                <i class="bi bi-box-arrow-right"></i>Cerrar sesión
-                            </a>
-                        </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </header>
+
+            <main class="app-content">
+                @* @key: al cambiar de cuenta la página se vuelve a crear con los datos del nuevo usuario. *@
+                <div @key="ClaveSesion">
+                    @if (RolesPermitidos is { } roles && !Sesion.Es(roles))
+                    {
+                        <AccesoRestringido Roles="roles" />
+                    }
+                    else
+                    {
+                        @* Red de seguridad: un error no controlado en cualquier pantalla muestra este aviso
+                           en lugar de dejar la aplicación sin respuesta. *@
+                        <ErrorBoundary @ref="limiteErrores">
+                            <ChildContent>@Body</ChildContent>
+                            <ErrorContent Context="falla">
+                                <div class="alert alert-danger d-flex align-items-center gap-3" role="alert">
+                                    <i class="bi bi-exclamation-octagon fs-4"></i>
+                                    <div class="flex-grow-1">
+                                        <strong>Ocurrió un error inesperado en esta pantalla.</strong>
+                                        <div class="small">Sus datos no se perdieron en el servidor. Puede reintentar o volver al inicio.</div>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" @onclick="() => limiteErrores?.Recover()">Reintentar</button>
+                                    <a href="@Rutas.Inicio" class="btn btn-light btn-sm">Ir al inicio</a>
+                                </div>
+                            </ErrorContent>
+                        </ErrorBoundary>
                     }
                 </div>
-            </div>
-        </header>
-
-        <main class="app-content">
-            @* @key: al cambiar de cuenta la página se vuelve a crear con los datos del nuevo usuario. *@
-            <div @key="ClaveSesion">
-                @if (RolesPermitidos is { } roles && !Sesion.Es(roles))
-                {
-                    <AccesoRestringido Roles="roles" />
-                }
-                else
-                {
-                    @Body
-                }
-            </div>
-        </main>
+            </main>
+        </div>
     </div>
-</div>
+}
 
 @code {
     private bool menuUsuario;
+    private ErrorBoundary? limiteErrores;
     private string ClaveSesion => $"{Sesion.Identificador}-{Sesion.Rol}";
 
     // Qué roles pueden abrir cada grupo de pantallas (gana la primera regla que coincide).
@@ -87,10 +112,10 @@
         ("aprobaciones/", new[] { "Autoridad", "Administrador" }),
         ("panel/", new[] { "Administrador" }),
         ("espacios/buscar", new[] { "Organizador", "Administrador" }),
-        ("espacios/", new[] { "Administrador" }),
+        ("espacios/", new[] { "Autoridad", "Administrador" }),     // el Administrador solo gestiona el inventario
         ("usuarios/", new[] { "Administrador" }),
-        ("direcciones", new[] { "Administrador" }),
-        ("oficinas", new[] { "Administrador" }),
+        ("direcciones", new[] { "Autoridad" }),                    // el Administrador no crea ni modifica direcciones
+        ("oficinas", new[] { "Autoridad", "Administrador" }),      // el Administrador solo edita la oficina a su cargo
         ("solicitudes/listar", new[] { "Organizador" }),
         ("solicitudes/", new[] { "Organizador", "Administrador" }),
         ("ponentes/", new[] { "Organizador", "Administrador" }),
@@ -123,14 +148,35 @@
         if (Sesion.ElegirRol(rol)) Nav.NavigateTo(Rutas.Inicio);
     }
 
+    // Cierra la sesión local y avisa al servidor para que invalide el token.
+    private async Task CerrarSesion()
+    {
+        menuUsuario = false;
+        var token = Sesion.Token;
+        Sesion.CerrarSesion();
+        Nav.NavigateTo(Rutas.IniciarSesion);
+        await Auth.CerrarSesion(token);
+    }
+
     protected override void OnInitialized()
     {
+        if (!Sesion.EstaAutenticada) Nav.NavigateTo(Rutas.IniciarSesion);
         Sesion.OnCambio += Refrescar;
         Nav.LocationChanged += AlNavegar;
     }
 
-    private void Refrescar() => InvokeAsync(StateHasChanged);
-    private void AlNavegar(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+    // Si la sesión se cerró (cierre manual o un 401 del servidor), se vuelve al login en cualquier pantalla.
+    private void Refrescar() => InvokeAsync(() =>
+    {
+        if (!Sesion.EstaAutenticada) Nav.NavigateTo(Rutas.IniciarSesion);
+        StateHasChanged();
+    });
+    private void AlNavegar(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        if (!Sesion.EstaAutenticada) Nav.NavigateTo(Rutas.IniciarSesion);
+        limiteErrores?.Recover();      // al cambiar de pantalla se limpia un error anterior
+        InvokeAsync(StateHasChanged);
+    }
 
     public void Dispose()
     {

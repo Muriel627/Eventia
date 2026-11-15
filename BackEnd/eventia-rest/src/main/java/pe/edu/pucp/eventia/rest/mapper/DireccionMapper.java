@@ -3,6 +3,7 @@ package pe.edu.pucp.eventia.rest.mapper;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.espacio.Direccion;
 import pe.edu.pucp.eventia.rest.dto.DireccionDTO;
+import pe.edu.pucp.eventia.rest.util.Parametros;
 
 public final class DireccionMapper {
 
@@ -18,11 +19,12 @@ public final class DireccionMapper {
         return dto;
     }
 
-    public static Direccion toModelo(DireccionDTO dto) {
+    /** estadoPorDefecto: el que se usa si el cuerpo no trae 'estado' (ACTIVO al crear, el actual al editar). */
+    public static Direccion toModelo(DireccionDTO dto, TipoEstado estadoPorDefecto) {
         Direccion d = new Direccion();
         d.setIdDireccion(dto.getIdDireccion());
         d.setNombre(dto.getNombre());
-        d.setTipoEstado("INACTIVO".equals(dto.getEstado()) ? TipoEstado.INACTIVO : TipoEstado.ACTIVO);
+        d.setTipoEstado(Parametros.estado(dto.getEstado(), estadoPorDefecto));
         return d;
     }
 }
