@@ -3202,6 +3202,7 @@ CREATE PROCEDURE sp_insertar_bloqueo_mantenimiento(
 BEGIN
     DECLARE v_conflictos INT DEFAULT 0;
     DECLARE v_primerEvento VARCHAR(200) DEFAULT NULL;
+    DECLARE v_msg VARCHAR(500) DEFAULT NULL;
     IF NOT EXISTS (SELECT 1 FROM ESPACIO WHERE idEspacio = p_idEspacio) THEN
         SIGNAL SQLSTATE '45001' SET MESSAGE_TEXT = 'El espacio no existe';
 END IF;
@@ -3222,10 +3223,10 @@ END IF;
        AND TIMESTAMP(ev.fecha, ev.horaInicio) < p_fechaHoraFin
        AND p_fechaHoraInicio < TIMESTAMP(ev.fecha, ev.horaFin);
     IF COALESCE(p_estado,'ACTIVO') = 'ACTIVO' AND v_conflictos > 0 THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = CONCAT('No se puede programar el mantenimiento: hay ', v_conflictos,
+        SET v_msg = CONCAT('No se puede programar el mantenimiento: hay ', v_conflictos,
                 ' evento(s) en ese horario, por ejemplo ', v_primerEvento,
                 '. Cancelalos o reprogramalos primero');
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
     END IF;
     IF COALESCE(p_estado,'ACTIVO') NOT IN ('ACTIVO','INACTIVO') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Estado del bloqueo no valido';
@@ -3247,6 +3248,7 @@ BEGIN
     DECLARE v_idEspacio INT DEFAULT NULL;
     DECLARE v_conflictos INT DEFAULT 0;
     DECLARE v_primerEvento VARCHAR(200) DEFAULT NULL;
+    DECLARE v_msg VARCHAR(500) DEFAULT NULL;
 
 SELECT estado, idEspacio INTO v_estado, v_idEspacio FROM BLOQUEO_MANTENIMIENTO WHERE idBloqueo = p_idBloqueo;
 IF v_estado IS NULL THEN
@@ -3272,10 +3274,10 @@ END IF;
        AND TIMESTAMP(ev.fecha, ev.horaInicio) < p_fechaHoraFin
        AND p_fechaHoraInicio < TIMESTAMP(ev.fecha, ev.horaFin);
     IF v_conflictos > 0 THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = CONCAT('No se puede programar el mantenimiento: hay ', v_conflictos,
+        SET v_msg = CONCAT('No se puede programar el mantenimiento: hay ', v_conflictos,
                 ' evento(s) en ese horario, por ejemplo ', v_primerEvento,
                 '. Cancelalos o reprogramalos primero');
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
     END IF;
 
 UPDATE BLOQUEO_MANTENIMIENTO
