@@ -60,19 +60,11 @@ else
         </div>
     </div>
 
-    @if (esBorrador)
+    @if (esBorrador && Sesion.Es("Administrador"))
     {
-        <div class="alert alert-info d-print-none mx-auto d-flex align-items-center gap-3" style="max-width: 900px;">
-            <i class="bi bi-magic fs-4"></i>
-            <div class="small flex-grow-1">
-                <strong>Borrador generado por el sistema.</strong> El inventario ya está cargado con lo esperado.
-                El administrador del espacio lo revisa, ajusta el conteo si hace falta y lo firma.
-            </div>
-            @if (Sesion.Es("Administrador"))
-            {
-                <a href="@(esRecepcion ? Rutas.ActaRecepcionRegistrar(idEvento) : Rutas.ActaSalidaRegistrar(idEvento))"
-                   class="btn btn-sm btn-warning text-nowrap"><i class="bi bi-pen me-1"></i>Completar y firmar</a>
-            }
+        <div class="d-print-none mx-auto mb-3 text-end" style="max-width: 900px;">
+            <a href="@(esRecepcion ? Rutas.ActaRecepcionRegistrar(idEvento) : Rutas.ActaSalidaRegistrar(idEvento))"
+               class="btn btn-sm btn-warning text-nowrap"><i class="bi bi-pen me-1"></i>Completar y firmar</a>
         </div>
     }
 

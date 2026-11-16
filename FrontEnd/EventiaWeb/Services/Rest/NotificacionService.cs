@@ -10,6 +10,7 @@ public class NotificacionService : INotificacionService
 {
     private readonly string urlBase;
     private readonly ClienteSeguro api;
+    private readonly SesionUsuario sesion;
 
     public event Action? Cambiaron;
 
@@ -17,24 +18,44 @@ public class NotificacionService : INotificacionService
     private static readonly TimeSpan VigenciaResumen = TimeSpan.FromSeconds(3);
     private Task<ResumenNotificaciones>? resumenEnCurso;
     private DateTime resumenDesde;
+    private string? rolDelResumen;
     private int? ultimoContador;
+    private string rolConocido;
 
-    public NotificacionService(IConfiguration configuracion, ClienteSeguro api)
+    // Cada rol tiene su propia bandeja: todas las llamadas llevan el rol activo de la sesión.
+    private string Rol => Uri.EscapeDataString(sesion.Rol);
+
+    public NotificacionService(IConfiguration configuracion, ClienteSeguro api, SesionUsuario sesion)
     {
         this.api = api;
+        this.sesion = sesion;
         urlBase = $"{configuracion["RestApi:BaseUrl"]!}/notificaciones";
+        rolConocido = sesion.Rol;
+        sesion.OnCambio += AlCambiarSesion;
+    }
+
+    // Al cambiar de rol la campana, el contador y el historial deben mostrar la bandeja del rol nuevo.
+    private void AlCambiarSesion()
+    {
+        if (rolConocido == sesion.Rol) return;
+        rolConocido = sesion.Rol;
+        resumenEnCurso = null;
+        ultimoContador = null;
+        Cambiaron?.Invoke();
     }
 
     public async Task<List<NotificacionVM>> Listar(string usuario) =>
-        (await api.Get<List<NotificacionDTO>>($"{urlBase}?usuario={Uri.EscapeDataString(usuario)}"))
+        (await api.Get<List<NotificacionDTO>>($"{urlBase}?usuario={Uri.EscapeDataString(usuario)}&rol={Rol}"))
             .Select(ToViewModel).ToList();
 
     public Task<ResumenNotificaciones> ObtenerResumen(string usuario, int limite = 5)
     {
-        if (resumenEnCurso is not null && DateTime.UtcNow - resumenDesde < VigenciaResumen && !resumenEnCurso.IsFaulted)
+        if (resumenEnCurso is not null && DateTime.UtcNow - resumenDesde < VigenciaResumen && !resumenEnCurso.IsFaulted
+            && rolDelResumen == sesion.Rol)
             return resumenEnCurso;
 
         resumenDesde = DateTime.UtcNow;
+        rolDelResumen = sesion.Rol;
         resumenEnCurso = CargarResumen(usuario, limite);
         return resumenEnCurso;
     }
@@ -42,7 +63,7 @@ public class NotificacionService : INotificacionService
     private async Task<ResumenNotificaciones> CargarResumen(string usuario, int limite)
     {
         var dto = await api.Get<ResumenNotificacionesDTO>(
-            $"{urlBase}/resumen?usuario={Uri.EscapeDataString(usuario)}&limite={limite}");
+            $"{urlBase}/resumen?usuario={Uri.EscapeDataString(usuario)}&rol={Rol}&limite={limite}");
         var resumen = new ResumenNotificaciones(dto.NoLeidas, dto.Ultimas.Select(ToViewModel).ToList());
 
         // Si llegó algo nuevo mientras el usuario seguía en la misma pantalla, se avisa a los demás componentes.
@@ -53,7 +74,7 @@ public class NotificacionService : INotificacionService
     }
 
     public async Task<int> ContarNoLeidas(string usuario) =>
-        (await api.Get<ContadorDTO>($"{urlBase}/no-leidas?usuario={Uri.EscapeDataString(usuario)}")).Cantidad;
+        (await api.Get<ContadorDTO>($"{urlBase}/no-leidas?usuario={Uri.EscapeDataString(usuario)}&rol={Rol}")).Cantidad;
 
     public async Task MarcarLeida(int idNotificacion, string usuario)
     {
@@ -66,7 +87,7 @@ public class NotificacionService : INotificacionService
     public async Task<int> MarcarTodasLeidas(string usuario)
     {
         var resultado = await api.Patch<object, ContadorDTO>(
-            $"{urlBase}/leidas?usuario={Uri.EscapeDataString(usuario)}", new { });
+            $"{urlBase}/leidas?usuario={Uri.EscapeDataString(usuario)}&rol={Rol}", new { });
         resumenEnCurso = null;
         Cambiaron?.Invoke();
         return resultado.Cantidad;

@@ -66,9 +66,6 @@ public static class Rutas
 
     // Administración
     public const string Panel = "panel/ver";
-    public const string UsuariosListar = "usuarios/listar";
-    public const string UsuarioRegistrar = "usuarios/registrar";
-    public static string UsuarioEditar(int id) => $"usuarios/editar/{id}";
 
     // Estructura organizativa (direcciones y oficinas)
     public const string DireccionesListar = "direcciones/listar";
@@ -89,7 +86,6 @@ public static class Rutas
     // Actas de Entrada (Recepción) y Salida (Devolución) de Espacios
     public const string ActasListar = "actas/listar";
     public const string MisActasOrganizador = "organizador/mis-actas";
-    public const string AsistenciaRegistrar = "organizador/asistencia";
     public static string ActaRecepcionRegistrar(string idEvento) => $"actas/recepcion/registrar/{idEvento}";
     public static string ActaSalidaRegistrar(string idEvento) => $"actas/salida/registrar/{idEvento}";
     public static string ActaVer(string idActa) => $"actas/ver/{idActa}";

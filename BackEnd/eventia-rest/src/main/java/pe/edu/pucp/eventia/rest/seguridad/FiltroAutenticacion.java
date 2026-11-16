@@ -23,9 +23,15 @@ import java.util.Set;
  * el id que guarda el servidor para ese token, asi que no se puede falsificar ni sobrevive a una baja.
  *
  * Rol minimo por recurso (Asistente 0 < Organizador 1 < Autoridad 2 < Administrador 3):
- *   /usuarios ........................ Administrador (cualquiera puede ver SOLO su propio perfil)
- *   /espacios, /articulos ............ lectura: Organizador+ | escribir (POST/PUT/PATCH/DELETE): Administrador
- *   /oficinas, /direcciones .......... Administrador (lectura y escritura)
+ *   /usuarios ........................ nadie lista, registra, modifica ni da de baja usuarios (solo se ve el propio perfil)
+ *   /espacios ........................ lectura: Organizador+ | modificar, dar de baja, bloqueos por mantenimiento e
+ *                                      inventario: solo el Administrador, en los espacios de SUS oficinas |
+ *                                      registrar espacios nuevos: nadie (la Autoridad solo consulta)
+ *   /articulos ....................... lectura: Organizador+ | escribir (POST/PUT/DELETE): Administrador
+ *   /oficinas ........................ lectura: Autoridad y Administrador | modificar (PUT) y dar de baja (DELETE): el
+ *                                      Administrador de ESA oficina | registrar: nadie
+ *   /direcciones ..................... lectura: Autoridad y Administrador | modificar (PUT) y dar de baja (DELETE): la
+ *                                      Autoridad de ESA direccion | registrar: nadie
  *   /reportes, GET /auditoria ........ Administrador
  *   /aprobaciones .................... Autoridad+ (ademas, la decision valida el tipo de aprobacion)
  *   /solicitudes ..................... Organizador+
@@ -118,29 +124,37 @@ public class FiltroAutenticacion implements ContainerRequestFilter {
         boolean lectura = "GET".equalsIgnoreCase(metodo) || "HEAD".equalsIgnoreCase(metodo);
         switch (segmentos[0].toLowerCase()) {
             case "usuarios":
-                // Una cuenta que no es administradora solo puede ver su propio perfil.
-                return administrador || (lectura && segmentos.length == 2
+                // Ya no existe el modulo de usuarios: solo se puede ver el propio perfil.
+                return (lectura && segmentos.length == 2
                         && segmentos[1].equals(String.valueOf(cuenta.idAsistente())));
             case "espacios":
-                // Crear/editar/dar de baja espacios y bloqueos: Autoridad. El Administrador solo gestiona el
-                // INVENTARIO (el recurso comprueba ademas que el espacio sea de su oficina).
+                // La Autoridad solo CONSULTA los espacios. Unicamente el Administrador escribe (editar, dar de baja,
+                // bloquear por mantenimiento e inventario); el recurso comprueba ademas que el espacio sea de una oficina
+                // suya. Nadie registra espacios nuevos (POST /espacios); si, en cambio, POST /espacios/{id}/bloqueos o
+                // /inventario.
                 if (lectura) return nivel >= 1;
-                return autoridad || (administrador && segmentos.length >= 3 && "inventario".equalsIgnoreCase(segmentos[2]));
+                boolean registrarEspacio = "POST".equalsIgnoreCase(metodo) && segmentos.length == 1;
+                return administrador && !registrarEspacio;
             case "articulos":
                 // Catalogo de articulos del inventario.
-                return lectura ? nivel >= 1 : (autoridad || administrador);
+                // Solo el Administrador lo modifica; la Autoridad solo lo consulta (autocompletado del inventario).
+                return lectura ? nivel >= 1 : administrador;
             case "oficinas":
                 if (lectura) {
                     // La lista de candidatos a administrador solo la usa quien crea oficinas (Autoridad).
                     boolean candidatos = segmentos.length >= 2 && "candidatos-administrador".equalsIgnoreCase(segmentos[1]);
                     return candidatos ? autoridad : (autoridad || administrador);
                 }
-                // Autoridad: crea, edita y da de baja (las de sus direcciones). Administrador: solo edita (PUT)
-                // sus oficinas. El recurso comprueba ademas el alcance concreto.
-                return autoridad || (administrador && "PUT".equalsIgnoreCase(metodo) && segmentos.length == 2);
+                // Nadie registra oficinas nuevas. El Administrador modifica (PUT) y da de baja (DELETE) SUS oficinas
+                // (el recurso comprueba ademas que sea el administrador de esa oficina); la Autoridad solo consulta.
+                return administrador && segmentos.length == 2
+                        && ("PUT".equalsIgnoreCase(metodo) || "DELETE".equalsIgnoreCase(metodo));
             case "direcciones":
-                // Autoridad: crea y edita direcciones. Administrador: no puede crear ni modificar (solo consulta).
-                return lectura ? (autoridad || administrador) : autoridad;
+                // Nadie registra direcciones nuevas. La Autoridad modifica (PUT) y da de baja (DELETE) las SUYAS (el
+                // recurso comprueba ademas que sea la autoridad de esa direccion); el Administrador solo consulta.
+                if (lectura) return autoridad || administrador;
+                return autoridad && segmentos.length == 2
+                        && ("PUT".equalsIgnoreCase(metodo) || "DELETE".equalsIgnoreCase(metodo));
             case "reportes":
                 return administrador;
             case "auditoria":

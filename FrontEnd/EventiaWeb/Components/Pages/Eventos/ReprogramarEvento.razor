@@ -3,6 +3,7 @@
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
 @inject ISolicitudService Solicitudes
+@inject IEspacioService EspacioService
 @inject IEventoGestionService Eventos
 
 @* =====================================================================
@@ -104,19 +105,23 @@ else
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label for="fecha" class="form-label">Nueva fecha</label>
-                            <input id="fecha" type="date" class="form-control" @bind="nuevaFecha" @bind:after="AlCambiarFecha" />
+                            <SelectorFecha Id="fecha" Value="nuevaFecha" ValueChanged="AlElegirFecha" EsNoDisponible="DiaNoDisponible" />
                         </div>
                         <div class="col-md-4">
                             <label for="inicio" class="form-label">Hora de inicio</label>
-                            <input id="inicio" type="time" class="form-control" @bind="nuevaHoraInicio" @bind:after="Revisar" />
+                            <SelectorHora Id="inicio" Value="nuevaHoraInicio" ValueChanged="AlElegirInicio" EsNoDisponible="InicioNoDisponible" />
                         </div>
                         <div class="col-md-4">
                             <label for="fin" class="form-label">Hora de fin</label>
-                            <input id="fin" type="time" class="form-control" @bind="nuevaHoraFin" @bind:after="Revisar" />
+                            <SelectorHora Id="fin" Value="nuevaHoraFin" ValueChanged="AlElegirFin" EsNoDisponible="FinNoDisponible" />
+                            @if (DuracionExcedida)
+                            {
+                                <div class="form-text text-danger fw-semibold">La reserva puede durar como máximo 4 horas.</div>
+                            }
                         </div>
                         <div class="col-12">
                             <label for="espacio" class="form-label">Espacio</label>
-                            <select id="espacio" class="form-select" @bind="idNuevoEspacio" @bind:after="Revisar">
+                            <select id="espacio" class="form-select" @bind="idNuevoEspacio" @bind:after="AlCambiarEspacio">
                                 @foreach (var e in espacios)
                                 {
                                     <option value="@e.IdEspacio" disabled="@(e.Estado != "DISPONIBLE")">
@@ -260,6 +265,75 @@ else
     private DateOnly nuevaFecha;
     private TimeOnly nuevaHoraInicio;
     private TimeOnly nuevaHoraFin;
+
+    // Calendario y horas: lo que ya pasó o está en mantenimiento no se puede elegir.
+    private List<EspacioBloqueo> bloqueos = new();
+    private int idEspacioBloqueos;
+    private sealed record EspacioBloqueo(DateTime Inicio, DateTime Fin);
+
+    private static DateOnly Hoy => DateOnly.FromDateTime(DateTime.Today);
+    private DateTime Dt(TimeOnly hora) => nuevaFecha.ToDateTime(hora);
+
+    private async Task CargarBloqueos()
+    {
+        idEspacioBloqueos = idNuevoEspacio;
+        bloqueos = new();
+        if (idNuevoEspacio <= 0) return;
+        try
+        {
+            bloqueos = (await EspacioService.ListarBloqueos(idNuevoEspacio))
+                .Where(b => string.IsNullOrEmpty(b.Estado) || b.Estado == "ACTIVO")
+                .Select(b => new EspacioBloqueo(b.Inicio, b.Fin)).ToList();
+        }
+        catch (ServicioException)
+        {
+            // Sin los bloqueos no se ponen días en gris; el servidor igual rechaza una reserva en mantenimiento.
+        }
+    }
+
+    private bool DiaNoDisponible(DateOnly dia) => bloqueos.Any(b =>
+        b.Inicio <= dia.ToDateTime(TimeOnly.MinValue) && b.Fin >= dia.AddDays(1).ToDateTime(TimeOnly.MinValue));
+
+    private bool InicioNoDisponible(TimeOnly hora) =>
+        (nuevaFecha == Hoy && hora <= TimeOnly.FromDateTime(DateTime.Now))
+        || bloqueos.Any(b => b.Inicio <= Dt(hora) && Dt(hora) < b.Fin);
+
+    private bool FinNoDisponible(TimeOnly hora) =>
+        hora <= nuevaHoraInicio
+        || hora - nuevaHoraInicio > TimeSpan.FromHours(4)
+        || bloqueos.Any(b => b.Inicio < Dt(hora) && Dt(nuevaHoraInicio) < b.Fin);
+
+    private async Task AlElegirFecha(DateOnly fecha)
+    {
+        nuevaFecha = fecha;
+        await AlCambiarFecha();
+    }
+
+    private async Task AlElegirInicio(TimeOnly inicio)
+    {
+        var duracion = nuevaHoraFin > nuevaHoraInicio ? nuevaHoraFin - nuevaHoraInicio : TimeSpan.FromHours(1);
+        if (duracion > TimeSpan.FromHours(4)) duracion = TimeSpan.FromHours(4);
+        nuevaHoraInicio = inicio;
+        var fin = inicio.ToTimeSpan() + duracion;
+        nuevaHoraFin = fin < TimeSpan.FromHours(24) ? TimeOnly.FromTimeSpan(fin) : new TimeOnly(23, 59);
+        await Revisar();
+    }
+
+    private async Task AlElegirFin(TimeOnly fin)
+    {
+        nuevaHoraFin = fin;
+        await Revisar();
+    }
+
+    private async Task AlCambiarEspacio()
+    {
+        await CargarBloqueos();
+        await Revisar();
+    }
+
+    // Una reserva dura como maximo 4 horas (el backend lo vuelve a comprobar).
+    private bool DuracionExcedida =>
+        nuevaHoraFin > nuevaHoraInicio && nuevaHoraFin - nuevaHoraInicio > TimeSpan.FromHours(4);
     private int idNuevoEspacio;
     private string motivo = "Desplazado por un evento de mayor prioridad";
     private string detalle = "";
@@ -298,6 +372,7 @@ else
             idNuevoEspacio = evento.IdEspacio;
 
             espacios = await Solicitudes.ListarEspacios(nuevaFecha);
+            await CargarBloqueos();
             await Revisar();
         }
         catch (ServicioException ex)
@@ -376,6 +451,7 @@ else
         try
         {
             espacios = await Solicitudes.ListarEspacios(nuevaFecha);
+            if (idNuevoEspacio != idEspacioBloqueos) await CargarBloqueos();
         }
         catch (ServicioException ex)
         {
@@ -411,6 +487,7 @@ else
 
         // Validaciones rápidas en pantalla; el backend vuelve a validar todo.
         if (nuevaHoraFin <= nuevaHoraInicio) { error = "La hora de fin debe ser posterior a la hora de inicio."; return; }
+        if (DuracionExcedida) { error = "La reserva puede durar como máximo 4 horas."; return; }
         if (nuevaFecha.ToDateTime(nuevaHoraInicio) <= DateTime.Now) { error = "La nueva fecha y hora deben ser posteriores a este momento."; return; }
         if (EspacioElegido?.EnMantenimiento == true) { error = "El espacio elegido está bloqueado por mantenimiento en esa fecha."; return; }
         if (EspacioElegido is not null && evento.Inscritos > EspacioElegido.CapacidadMaxima)

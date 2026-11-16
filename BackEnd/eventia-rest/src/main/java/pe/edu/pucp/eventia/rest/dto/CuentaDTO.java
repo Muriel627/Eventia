@@ -11,7 +11,6 @@ public class CuentaDTO {
     private String cargo;
     private String categoria;
     private String organizacion;
-    private boolean femenino;
     private boolean administraOficina;
     private String oficina;
     private String rolMasAlto;
@@ -91,14 +90,6 @@ public class CuentaDTO {
 
     public void setOrganizacion(String organizacion) {
         this.organizacion = organizacion;
-    }
-
-    public boolean isFemenino() {
-        return femenino;
-    }
-
-    public void setFemenino(boolean femenino) {
-        this.femenino = femenino;
     }
 
     public boolean isAdministraOficina() {

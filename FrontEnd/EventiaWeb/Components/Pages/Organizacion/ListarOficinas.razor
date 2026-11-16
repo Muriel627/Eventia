@@ -16,7 +16,6 @@
 <PageHeader Eyebrow="Administración" Title="Gestionar Oficinas" Subtitle="Oficinas dueñas de espacios, con su dirección y administrador encargado.">
     <Actions>
         <a href="@Rutas.DireccionesListar" class="btn btn-outline-primary"><i class="bi bi-diagram-3 me-1"></i>Ver direcciones</a>
-        <a href="@Rutas.OficinaRegistrar" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Registrar oficina</a>
     </Actions>
 </PageHeader>
 
@@ -124,7 +123,11 @@ else
                             <td>@o.CantidadEspacios</td>
                             <td><EstadoBadge Estado="@o.Estado" /></td>
                             <td class="text-nowrap">
-                                @if (o.Estado == "ACTIVO")
+                                @if (!PuedeGestionar(o))
+                                {
+                                    <span class="text-muted small">Solo lectura</span>
+                                }
+                                else if (o.Estado == "ACTIVO")
                                 {
                                     <AccionesFila UrlEditar="@Rutas.OficinaEditar(o.IdOficina)" OnEliminar="() => AbrirBaja(oficina)" TextoEliminar="Dar de baja" />
                                 }
@@ -157,6 +160,9 @@ else
     private string mensaje = "";
     private bool mensajeEsError;
     private bool cargando = true;
+
+    // Solo el Administrador de la oficina la modifica o la da de baja; nadie registra oficinas nuevas.
+    private bool PuedeGestionar(OficinaVM o) => Sesion.Es("Administrador") && o.IdAdministrador == Sesion.IdAsistente;
     private bool mostrarModal;
     private OficinaVM? seleccionada;
     private List<DireccionVM> direcciones = new();

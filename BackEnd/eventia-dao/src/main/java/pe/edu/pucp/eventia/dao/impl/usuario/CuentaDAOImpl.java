@@ -114,7 +114,6 @@ public class CuentaDAOImpl implements CuentaDAO {
                 rs.getInt("nivelPrioridad"),
                 rs.getString("esActivo"),
                 rs.getString("organizacion"),
-                rs.getBoolean("femenino"),
                 oficina,
                 rs.getString("oficina"),
                 rs.getBoolean("esAutoridad"),

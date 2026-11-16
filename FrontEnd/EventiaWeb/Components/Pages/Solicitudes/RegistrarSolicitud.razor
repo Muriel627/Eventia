@@ -90,32 +90,29 @@ else
                                 </span>
                             </div>
                             <ValidationMessage For="@(() => formulario.Capacidad)" />
-                            @if (CapacidadDelEspacio > 0)
+                            @if (CapacidadDelEspacio > 0 && CapacidadExcedida)
                             {
-                                <div class="form-text @(CapacidadExcedida ? "text-danger fw-semibold" : "")">
-                                    @if (CapacidadExcedida)
-                                    {
-                                        <span><i class="bi bi-exclamation-triangle-fill me-1"></i>Supera la capacidad del espacio.</span>
-                                    }
-                                    else
-                                    {
-                                        <span>Cupos para inscripciones; el tope lo define el espacio.</span>
-                                    }
+                                <div class="form-text text-danger fw-semibold">
+                                    <span><i class="bi bi-exclamation-triangle-fill me-1"></i>Supera la capacidad del espacio.</span>
                                 </div>
                             }
                         </div>
 
                         <div class="col-md-4">
                             <label for="fecha" class="form-label">Fecha</label>
-                            <InputDate id="fecha" class="form-control" @bind-Value="formulario.Fecha" @bind-Value:after="AlCambiarEspacio" />
+                            <SelectorFecha Id="fecha" Value="formulario.Fecha" ValueChanged="AlElegirFecha" EsNoDisponible="DiaNoDisponible" />
                         </div>
                         <div class="col-md-4">
                             <label for="inicio" class="form-label">Hora de inicio</label>
-                            <InputDate id="inicio" Type="InputDateType.Time" class="form-control" @bind-Value="formulario.HoraInicio" @bind-Value:after="AlCambiarEspacio" />
+                            <SelectorHora Id="inicio" Value="formulario.HoraInicio" ValueChanged="AlElegirInicio" EsNoDisponible="InicioNoDisponible" />
                         </div>
                         <div class="col-md-4">
                             <label for="fin" class="form-label">Hora de fin</label>
-                            <InputDate id="fin" Type="InputDateType.Time" class="form-control" @bind-Value="formulario.HoraFin" @bind-Value:after="AlCambiarEspacio" />
+                            <SelectorHora Id="fin" Value="formulario.HoraFin" ValueChanged="AlElegirFin" EsNoDisponible="FinNoDisponible" />
+                            @if (DuracionExcedida)
+                            {
+                                <div class="form-text text-danger fw-semibold">La reserva puede durar como máximo @DuracionMaximaHoras horas.</div>
+                            }
                         </div>
                     </div>
 
@@ -154,6 +151,7 @@ else
                                                 <th scope="col">Organizador</th>
                                                 <th scope="col">Horario</th>
                                                 <th scope="col">Estado</th>
+                                                <th scope="col" title="1 = prioridad más alta">Prioridad</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -164,10 +162,22 @@ else
                                                     <td>@(string.IsNullOrEmpty(c.Organizador) ? "—" : c.Organizador)</td>
                                                     <td>@c.Horario</td>
                                                     <td><EstadoBadge Estado="@c.Estado" /></td>
+                                                    <td>@(c.NivelPrioridad > 0 ? c.NivelPrioridad.ToString() : "—")</td>
                                                 </tr>
                                             }
                                         </tbody>
                                     </table>
+                                </div>
+
+                                <div class="alert alert-secondary small d-flex align-items-start gap-2 mb-3" role="status">
+                                    <i class="bi bi-people mt-1"></i>
+                                    <div>
+                                        Si registras tu solicitud en este horario, quedarías en la
+                                        <strong>posición @PosicionEnCola</strong> de la cola de espera
+                                        (@(PosicionEnCola == 1 ? "serías la primera" : $"hay {PosicionEnCola - 1} por delante")).
+                                        Se ordena por prioridad del organizador (la tuya es <strong>@Sesion.NivelPrioridad</strong>)
+                                        y, a igual prioridad, por orden de llegada.
+                                    </div>
                                 </div>
 
                                 <p class="small text-muted mb-2">

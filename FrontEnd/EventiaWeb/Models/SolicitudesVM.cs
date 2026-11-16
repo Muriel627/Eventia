@@ -109,6 +109,7 @@ public class ConflictoHorarioVM
     public TimeOnly HoraInicio { get; set; }
     public TimeOnly HoraFin { get; set; }
     public string Estado { get; set; } = "";
+    public int NivelPrioridad { get; set; }          // prioridad del organizador de esa reserva (1 = la mas alta)
 
     public string Horario => $"{HoraInicio:HH\\:mm} - {HoraFin:HH\\:mm}";
 }

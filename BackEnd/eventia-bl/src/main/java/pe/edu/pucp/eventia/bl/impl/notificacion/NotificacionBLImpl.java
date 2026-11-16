@@ -40,6 +40,8 @@ public class NotificacionBLImpl implements NotificacionBL {
         Notificacion notificacion = new Notificacion(asunto, mensaje, destinatario, eventoRelacionado);
         notificacion.setFechaEnvio(LocalDateTime.now());
         notificacion.setEstadoNotificacion(EstadoNotificacion.ENVIADA);
+        // Un Organizador recibe este aviso como organizador; cualquier otra persona, como asistente.
+        notificacion.setRol(destinatario instanceof pe.edu.pucp.eventia.model.usuario.Organizador ? "ORGANIZADOR" : "ASISTENTE");
 
         return notificacionDAO.save(notificacion);
     }

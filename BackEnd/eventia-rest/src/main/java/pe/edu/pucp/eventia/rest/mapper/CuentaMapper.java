@@ -32,7 +32,6 @@ public final class CuentaMapper {
         dto.setCargo(c.cargo());
         dto.setCategoria(c.categoria());
         dto.setOrganizacion(c.organizacion());
-        dto.setFemenino(c.femenino());
         dto.setAdministraOficina(c.administraOficina());
         dto.setOficina(c.oficina() == null ? "" : c.oficina());
         dto.setRolMasAlto(c.rolMasAlto());
@@ -54,7 +53,6 @@ public final class CuentaMapper {
         dto.setRol(c.rolMasAlto());
         dto.setOficina(c.oficina());
         dto.setTipoCuenta(c.tipoCuenta());
-        dto.setFemenino(c.femenino());
         dto.setUltimoAcceso(c.ultimoAcceso() == null ? null : c.ultimoAcceso().toString());
         return dto;
     }
@@ -84,7 +82,6 @@ public final class CuentaMapper {
                 throw new ValidacionException("Tipo de cuenta invalido: use PERSONA u ORGANIZACION_ESTUDIANTIL.");
             }
         }
-        a.setFemenino(dto.getFemenino());   // null = conservar el valor actual
         // El estado del cuerpo NO se usa: se crea ACTIVO y solo cambia por PATCH /usuarios/{id}/estado.
         a.setEsActivo(TipoEstado.ACTIVO);
         return a;

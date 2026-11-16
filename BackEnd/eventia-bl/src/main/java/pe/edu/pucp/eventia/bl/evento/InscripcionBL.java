@@ -18,8 +18,6 @@ public interface InscripcionBL {
 
     boolean cancelarInscripcion(int idInscripcion) throws BusinessLogicException;
 
-    boolean marcarAsistencia(int idInscripcion) throws BusinessLogicException;
-
     Inscripcion actualizar(Inscripcion inscripcion) throws BusinessLogicException;
 
     boolean eliminar(int idInscripcion);

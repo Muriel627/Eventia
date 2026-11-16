@@ -257,6 +257,9 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
         if (!evento.getHoraFin().isAfter(evento.getHoraInicio())) {
             throw new BusinessLogicException("La hora de fin debe ser posterior a la de inicio.");
         }
+        if (ReglasReserva.excedeDuracionMaxima(evento.getHoraInicio(), evento.getHoraFin())) {
+            throw new BusinessLogicException(ReglasReserva.MENSAJE_DURACION);
+        }
         if (LocalDateTime.of(evento.getFecha(), evento.getHoraInicio()).isBefore(LocalDateTime.now())) {
             throw new BusinessLogicException("No se puede solicitar un evento en una fecha pasada.");
         }

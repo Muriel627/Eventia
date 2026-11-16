@@ -158,6 +158,7 @@ public class ConflictoHorarioDTO
     public string HoraInicio { get; set; } = "";
     public string HoraFin { get; set; } = "";
     public string Estado { get; set; } = "";
+    public int NivelPrioridad { get; set; }     // 1 = prioridad mas alta
 }
 
 public class HorarioSugeridoDTO

@@ -151,20 +151,6 @@ public class InscripcionDAOImpl implements InscripcionDAO {
     }
 
     @Override
-    public boolean marcarAsistencia(int idInscripcion) {
-        String sql = "{call sp_marcar_asistencia_evento(?)}";
-        try (Connection con = conectar();
-             CallableStatement cs = con.prepareCall(sql)) {
-
-            cs.setInt(1, idInscripcion);
-            return cs.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.err.println("Error al marcar asistencia: " + e.getMessage());
-            return false;
-        }
-    }
-
-    @Override
     public List<Inscripcion> listarPorEvento(String idEvento) {
         List<Inscripcion> lista = new ArrayList<>();
         String sql = "{call sp_listar_inscripciones_por_evento(?)}";

@@ -525,10 +525,12 @@ else
     {
         var miOficina = Sesion.Cuenta.Oficina;
         if (string.IsNullOrWhiteSpace(miOficina) || string.IsNullOrWhiteSpace(oficinaEvento)) return true;
-        return string.Compare(miOficina.Trim(), oficinaEvento.Trim(),
-                              System.Globalization.CultureInfo.InvariantCulture,
-                              System.Globalization.CompareOptions.IgnoreCase
-                              | System.Globalization.CompareOptions.IgnoreNonSpace) == 0;
+        // Un administrador puede tener varias oficinas: "Oficina A, Oficina B".
+        return miOficina.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Any(o => string.Compare(o, oficinaEvento.Trim(),
+                                     System.Globalization.CultureInfo.InvariantCulture,
+                                     System.Globalization.CompareOptions.IgnoreCase
+                                     | System.Globalization.CompareOptions.IgnoreNonSpace) == 0);
     }
 
     private bool AdministraEvento(string idEvento) =>

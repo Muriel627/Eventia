@@ -50,7 +50,7 @@ public static class Catalogos
             "Revisa las solicitudes de eventos y da el visto bueno de tu unidad.",
             "Ingresar como autoridad", "¡Hola, Autoridad!", "Accede con tu cuenta institucional"),
         new("Administrador", "rol-administrador", "bi-gear-wide-connected", "Administración",
-            "Aprueba reservas de espacios y administra espacios y usuarios del sistema.",
+            "Aprueba reservas de espacios y administra los espacios de tus oficinas.",
             "Panel de administración", "Panel del Administrador", "Ingresa tus credenciales"),
     };
 

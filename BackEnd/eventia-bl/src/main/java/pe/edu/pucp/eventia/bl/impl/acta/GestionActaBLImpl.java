@@ -7,6 +7,7 @@ import pe.edu.pucp.eventia.bl.error.ValidacionException;
 import pe.edu.pucp.eventia.dao.acta.GestionActaDAO;
 import pe.edu.pucp.eventia.dao.impl.acta.GestionActaDAOImpl;
 import pe.edu.pucp.eventia.dao.impl.notificacion.BandejaNotificacionDAOImpl;
+import pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL;
 import pe.edu.pucp.eventia.dao.impl.usuario.CuentaDAOImpl;
 import pe.edu.pucp.eventia.dao.notificacion.BandejaNotificacionDAO;
 import pe.edu.pucp.eventia.dao.usuario.CuentaDAO;
@@ -144,7 +145,7 @@ public class GestionActaBLImpl implements GestionActaBL {
         auditoriaBL.registrarAccionDeEvento(identificadorAdministrador, "REGISTRAR_ACTA_RECEPCION", evento.idEvento(),
                 "SIN_ACTA_DE_ENTRADA", "PENDIENTE_FIRMA_ORGANIZADOR", "Acta " + idActa + " registrada");
 
-        avisar(evento.idOrganizador(), "Acta de entrada pendiente de tu firma",
+        avisar(evento.idOrganizador(), "ORGANIZADOR", "Acta de entrada pendiente de tu firma",
                 "El administrador del espacio generó el acta de entrada de " + evento.espacio() + " para "
                         + evento.nombre() + ". Revísala y fírmala digitalmente.",
                 evento.idEvento(), "actas/ver/" + idActa);
@@ -189,7 +190,7 @@ public class GestionActaBLImpl implements GestionActaBL {
                 "SIN_ACTA_DE_SALIDA", "PENDIENTE_FIRMA_ORGANIZADOR",
                 "Acta " + idActa + " registrada" + (datos.huboDanios() ? " con daños reportados" : ""));
 
-        avisar(evento.idOrganizador(), "Acta de salida pendiente de tu firma",
+        avisar(evento.idOrganizador(), "ORGANIZADOR", "Acta de salida pendiente de tu firma",
                 "El administrador registró la devolución de " + evento.espacio() + " (" + evento.nombre()
                         + ") con el conteo del inventario y tu puntaje. Revísala y fírmala digitalmente.",
                 evento.idEvento(), "actas/ver/" + idActa);
@@ -242,7 +243,7 @@ public class GestionActaBLImpl implements GestionActaBL {
             String detalle = observacion == null || observacion.isBlank()
                     ? " en conformidad."
                     : " con esta observación: " + observacion.trim();
-            avisar(acta.idAdministradorFirmante(), "Acta firmada por el organizador",
+            avisar(acta.idAdministradorFirmante(), "ADMINISTRADOR", "Acta firmada por el organizador",
                     acta.organizador() + " firmó el acta " + idActa + detalle,
                     acta.idEvento(), "actas/ver/" + idActa);
         }
@@ -385,10 +386,11 @@ public class GestionActaBLImpl implements GestionActaBL {
     /** Solo el administrador de la oficina duena del espacio registra sus actas. */
     private CuentaEventia validarAdministrador(String identificador, EventoParaActa evento) throws BLException {
         CuentaEventia admin = cuenta(identificador);
+        // Un administrador puede tener varias oficinas: se comprueba la del evento, no solo una de ellas.
         if (!admin.administraOficina()) {
             throw new ValidacionException("Solo un administrador de espacios puede registrar actas.");
         }
-        if (admin.idOficina() != evento.idOficina()) {
+        if (!AlcanceBL.administraOficina(admin, evento.idOficina())) {
             throw new ValidacionException("Solo el administrador de la oficina a cargo de " + evento.espacio()
                     + " puede registrar sus actas.");
         }
@@ -429,9 +431,9 @@ public class GestionActaBLImpl implements GestionActaBL {
     }
 
     /** Un aviso que no se pudo enviar no debe deshacer el acta: solo se registra en el log. */
-    private void avisar(int idDestinatario, String asunto, String mensaje, String idEvento, String enlace) {
+    private void avisar(int idDestinatario, String rol, String asunto, String mensaje, String idEvento, String enlace) {
         try {
-            notificacionDAO.notificar(idDestinatario, asunto, mensaje, idEvento, enlace, "bi-pen");
+            notificacionDAO.notificar(idDestinatario, asunto, mensaje, idEvento, enlace, "bi-pen", rol);
         } catch (SQLException ex) {
             LOG.log(Level.WARNING, "No se pudo enviar la notificacion: " + asunto, ex);
         }

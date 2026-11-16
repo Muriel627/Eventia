@@ -164,7 +164,8 @@ public class EspacioDAOImpl implements EspacioDAO {
                             rs.getString("organizador"),
                             rs.getTime("horaInicio").toLocalTime(),
                             rs.getTime("horaFin").toLocalTime(),
-                            rs.getString("estado")));
+                            rs.getString("estado"),
+                            rs.getInt("nivelPrioridad")));
                 }
             }
         } catch (SQLException ex) {

@@ -7,6 +7,10 @@ public class ConflictoHorarioDTO {
     private String horaInicio;
     private String horaFin;
     private String estado;
+    private int nivelPrioridad;      // 1 = prioridad mas alta del organizador de esa reserva
+
+    public int getNivelPrioridad() { return nivelPrioridad; }
+    public void setNivelPrioridad(int nivelPrioridad) { this.nivelPrioridad = nivelPrioridad; }
 
     public String getIdEvento() { return idEvento; }
     public void setIdEvento(String idEvento) { this.idEvento = idEvento; }

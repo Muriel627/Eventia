@@ -145,7 +145,6 @@ public class UsuarioVM
     public string Correo { get; set; } = "";
     public string Rol { get; set; } = "";
     public string TipoCuenta { get; set; } = "";       // PERSONA / ORGANIZACION_ESTUDIANTIL (la define el codigo: ORG#####)
-    public bool? Femenino { get; set; }                // se conserva al editar; el formulario no lo modifica
     public string Categoria { get; set; } = "";        // CategoriaUsuario
     public string Estado { get; set; } = "";           // TipoEstado
     public DateTime UltimoAcceso { get; set; }
@@ -211,7 +210,7 @@ public class OrganizadorVM
 // AdministraOficina: dato de la BD de Eventia (no de la API): la persona está asignada a una oficina.
 public record CuentaPucp(string Codigo, string Correo, string Nombre, string NombreCorto,
                          string TipoCuenta, string Cargo, string Categoria,
-                         string Organizacion = "", bool Femenino = false,
+                         string Organizacion = "",
                          bool AdministraOficina = false, string Oficina = "",
                          int IdAsistente = 0, string RolMasAlto = "", string Token = "",
                          IReadOnlyList<string>? Roles = null)

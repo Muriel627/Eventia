@@ -21,7 +21,7 @@ public class AuthService : IAuthService
             var credenciales = new CredencialesDTO { Identificador = identificador.Trim(), Contrasena = clave };
             var dto = await HttpUtils.DoPost<CredencialesDTO, CuentaDTO>(urlLogin, credenciales);
             return new CuentaPucp(dto.Codigo, dto.Correo, dto.Nombre, dto.NombreCorto, dto.TipoCuenta, dto.Cargo,
-                                  dto.Categoria, dto.Organizacion, dto.Femenino, dto.AdministraOficina, dto.Oficina,
+                                  dto.Categoria, dto.Organizacion, dto.AdministraOficina, dto.Oficina,
                                   dto.IdAsistente, dto.RolMasAlto, dto.Token, dto.Roles);
         }
         catch (ServicioException ex) when (ex.EsNoAutorizado)

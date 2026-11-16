@@ -262,26 +262,26 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
         for (DestinatarioAviso d : destinatarios) {
             if ("ORGANIZADOR".equals(d.rol())) {
                 if ("RECHAZADO".equals(decision)) {
-                    avisar(d.idAsistente(), "Tu solicitud fue rechazada",
+                    avisar(d, "Tu solicitud fue rechazada",
                             "«" + nombre + "» fue rechazada" + (esAutoridad ? " en el visto bueno" : " por el administrador del espacio")
                                     + ". Motivo: " + (motivo == null ? "" : motivo.trim()),
                             idEvento, seguimiento, "bi-x-octagon");
                 } else if (pasaAlAdministrador) {
-                    avisar(d.idAsistente(), "Visto bueno concedido",
+                    avisar(d, "Visto bueno concedido",
                             "«" + nombre + "» recibió el visto bueno de la autoridad. Ahora espera la aprobación del espacio.",
                             idEvento, seguimiento, "bi-patch-check");
                 } else {
-                    avisar(d.idAsistente(), "Tu evento fue aprobado",
+                    avisar(d, "Tu evento fue aprobado",
                             "«" + nombre + "» fue aprobado. El administrador del espacio generará el acta de entrada antes del evento.",
                             idEvento, seguimiento, "bi-calendar-check");
                 }
             } else if ("ADMINISTRADOR".equals(d.rol())) {
                 if (pasaAlAdministrador) {
-                    avisar(d.idAsistente(), "Nueva reserva de espacio por aprobar",
+                    avisar(d, "Nueva reserva de espacio por aprobar",
                             "«" + nombre + "» ya tiene el visto bueno de la autoridad y espera la aprobación del espacio.",
                             idEvento, "aprobaciones/administrador/listar", "bi-check2-square");
                 } else if ("APROBADO".equals(decision)) {
-                    avisar(d.idAsistente(), "Acta de entrada lista para firmar",
+                    avisar(d, "Acta de entrada lista para firmar",
                             "«" + nombre + "» fue aprobado y el borrador del acta de entrada ya está listo con el inventario"
                                     + " del espacio. Revísalo y fírmalo antes del evento.",
                             idEvento, "actas/recepcion/registrar/" + idEvento, "bi-box-arrow-in-right");
@@ -290,9 +290,9 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
         }
     }
 
-    private void avisar(int idDestinatario, String asunto, String mensaje, String idEvento, String enlace, String icono) {
+    private void avisar(DestinatarioAviso d, String asunto, String mensaje, String idEvento, String enlace, String icono) {
         try {
-            notificacionDAO.notificar(idDestinatario, asunto, mensaje, idEvento, enlace, icono);
+            notificacionDAO.notificar(d.idAsistente(), asunto, mensaje, idEvento, enlace, icono, d.rolNotificacion());
         } catch (SQLException ex) {
             LOG.log(Level.WARNING, "No se pudo enviar la notificacion: " + asunto, ex);
         }

@@ -1,0 +1,68 @@
+.selector-fecha {
+    position: relative;
+}
+
+/* Capa transparente: un clic fuera del calendario lo cierra. */
+.selector-fecha-velo {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+}
+
+.selector-fecha-panel {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 1050;
+    width: 18.5rem;
+    margin-top: .25rem;
+}
+
+.selector-fecha-grilla {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+
+.sf-cab {
+    text-align: center;
+    font-size: .75rem;
+    color: #6c757d;
+    padding: .25rem 0;
+}
+
+.sf-dia {
+    border: 0;
+    background: transparent;
+    border-radius: .375rem;
+    padding: .45rem 0;
+}
+
+.sf-dia:hover:not(:disabled) {
+    background: var(--bs-primary-bg-subtle);
+}
+
+.sf-dia.hoy {
+    outline: 1px solid var(--bs-primary);
+}
+
+.sf-dia.sel {
+    background: var(--bs-primary);
+    color: #fff;
+}
+
+/* Días que no se pueden reservar: gris y sin selección. */
+.sf-dia:disabled {
+    background: #e5e7eb;
+    color: #9ca3af;
+    cursor: not-allowed;
+}
+
+.sf-leyenda {
+    display: inline-block;
+    width: .9rem;
+    height: .9rem;
+    border-radius: .2rem;
+    background: #e5e7eb;
+    border: 1px solid #d1d5db;
+}

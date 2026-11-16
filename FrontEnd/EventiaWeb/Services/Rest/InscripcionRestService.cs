@@ -36,15 +36,6 @@ public class InscripcionRestService : IInscripcionService
         return await api.Get<List<InscripcionDTO>>(url);
     }
 
-    public async Task<string> CodigoAsistenciaAsync(int idInscripcion)
-    {
-        var resp = await api.Get<CodigoAsistenciaDTO>($"{_baseUrl}/inscripciones/{idInscripcion}/codigo-asistencia");
-        return resp.Codigo;
-    }
-
-    public async Task<ResultadoAsistenciaDTO> RegistrarAsistenciaAsync(string codigo) =>
-        await api.Post<object, ResultadoAsistenciaDTO>($"{_baseUrl}/inscripciones/asistencia", new { codigo });
-
     public async Task<List<InscripcionDTO>> ListarEventosAsistidosAsync(string usuario)
     {
         var url = $"{_baseUrl}/inscripciones/asistidas?usuario={Uri.EscapeDataString(usuario)}";

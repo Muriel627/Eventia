@@ -1,6 +1,7 @@
 using EventiaWeb.Data;
 using EventiaWeb.Models;
 using EventiaWeb.Services;
+using EventiaWeb.Services.Rest;
 using Microsoft.AspNetCore.Components;
 
 namespace EventiaWeb.Components.Pages.Solicitudes;
@@ -30,6 +31,7 @@ public partial class RegistrarSolicitud
     [Inject] private SesionUsuario Sesion { get; set; } = default!;
     [Inject] private BitacoraAuditoria Bitacora { get; set; } = default!;
     [Inject] private ISolicitudService Solicitudes { get; set; } = default!;
+    [Inject] private IEspacioService EspacioService { get; set; } = default!;
 
     private readonly string[] nombresPasos = { "Espacio y horario", "Datos del evento", "Confirmación" };
     private int paso = 1;
@@ -54,8 +56,98 @@ public partial class RegistrarSolicitud
 
     private List<ConflictoHorarioVM> Conflictos => revision.Conflictos;
     private bool HayConflicto => Conflictos.Count > 0;
-    private bool BloqueadoPorMantenimiento => EspacioElegido?.EnMantenimiento == true;
+    // Mantenimiento: se mira el horario elegido contra los bloqueos del espacio (no todo el día, como antes).
+    // Si no se pudieron cargar los bloqueos, se usa el aviso del día que trae la lista de espacios.
+    private bool BloqueadoPorMantenimiento => bloqueosCargados
+        ? bloqueos.Any(b => b.Inicio < Dt(formulario.HoraFin) && Dt(formulario.HoraInicio) < b.Fin)
+        : EspacioElegido?.EnMantenimiento == true;
     private TimeOnly? HorarioSugerido => horarioSugerido;
+
+    // Una reserva dura como maximo 4 horas (el backend lo vuelve a comprobar).
+    private const int DuracionMaximaHoras = 4;
+    private bool DuracionExcedida =>
+        formulario.HoraFin > formulario.HoraInicio
+        && formulario.HoraFin - formulario.HoraInicio > TimeSpan.FromHours(DuracionMaximaHoras);
+
+    // ------------------------------------------------------------------
+    // Calendario y horas: lo que ya pasó o está en mantenimiento no se puede elegir.
+    // ------------------------------------------------------------------
+    private List<BloqueoMantenimientoDTO> bloqueos = new();
+    private bool bloqueosCargados;
+    private int idEspacioBloqueos;
+
+    private static DateOnly Hoy => DateOnly.FromDateTime(DateTime.Today);
+    private DateTime Dt(TimeOnly hora) => formulario.Fecha.ToDateTime(hora);
+
+    private async Task CargarBloqueos()
+    {
+        idEspacioBloqueos = formulario.IdEspacio;
+        bloqueos = new();
+        bloqueosCargados = false;
+        if (formulario.IdEspacio <= 0) return;
+        try
+        {
+            bloqueos = (await EspacioService.ListarBloqueos(formulario.IdEspacio))
+                .Where(b => string.IsNullOrEmpty(b.Estado) || b.Estado == "ACTIVO").ToList();
+            bloqueosCargados = true;
+        }
+        catch (ServicioException)
+        {
+            // Sin los bloqueos no se ponen días en gris; el servidor igual rechaza una reserva en mantenimiento.
+        }
+    }
+
+    // Un día sale en gris entero solo si un bloqueo lo cubre completo; si es parcial, salen en gris sus horas.
+    private bool DiaNoDisponible(DateOnly dia) => bloqueos.Any(b =>
+        b.Inicio <= dia.ToDateTime(TimeOnly.MinValue) && b.Fin >= dia.AddDays(1).ToDateTime(TimeOnly.MinValue));
+
+    private bool InicioNoDisponible(TimeOnly hora) =>
+        (formulario.Fecha == Hoy && hora <= TimeOnly.FromDateTime(DateTime.Now))
+        || bloqueos.Any(b => b.Inicio <= Dt(hora) && Dt(hora) < b.Fin);
+
+    private bool FinNoDisponible(TimeOnly hora) =>
+        hora <= formulario.HoraInicio
+        || hora - formulario.HoraInicio > TimeSpan.FromHours(DuracionMaximaHoras)
+        || bloqueos.Any(b => b.Inicio < Dt(hora) && Dt(formulario.HoraInicio) < b.Fin);
+
+    private async Task AlElegirFecha(DateOnly fecha)
+    {
+        formulario.Fecha = fecha;
+        await AlCambiarEspacio();
+    }
+
+    private async Task AlElegirInicio(TimeOnly inicio)
+    {
+        var duracion = formulario.HoraFin > formulario.HoraInicio ? formulario.HoraFin - formulario.HoraInicio : TimeSpan.FromHours(1);
+        if (duracion > TimeSpan.FromHours(DuracionMaximaHoras)) duracion = TimeSpan.FromHours(DuracionMaximaHoras);
+        formulario.HoraInicio = inicio;
+        // Se conserva la duración; si ya no cabe en el día, el fin queda lo más tarde posible.
+        var fin = inicio.ToTimeSpan() + duracion;
+        formulario.HoraFin = fin < TimeSpan.FromHours(24)
+            ? TimeOnly.FromTimeSpan(fin)
+            : new TimeOnly(23, 59);
+        await AlCambiarEspacio();
+    }
+
+    private async Task AlElegirFin(TimeOnly fin)
+    {
+        formulario.HoraFin = fin;
+        await AlCambiarEspacio();
+    }
+
+    // Cola de espera: se ordena por prioridad del organizador (1 = la más alta) y, a igual prioridad, por orden de
+    // llegada. Una reserva ya aprobada solo la desplaza una de mayor prioridad con 48 h o más de anticipación.
+    private int PosicionEnCola
+    {
+        get
+        {
+            var mia = Sesion.NivelPrioridad;
+            var delante = Conflictos.Count(c =>
+                c.NivelPrioridad <= mia
+                || (c.Estado is "APROBADO" or "REPROGRAMADO" && !ConflictoResolublePorPrioridad));
+            return delante + 1;
+        }
+    }
 
     private double HorasParaElEvento => (formulario.Fecha.ToDateTime(formulario.HoraInicio) - DateTime.Now).TotalHours;
     private bool ConflictoResolublePorPrioridad => HorasParaElEvento >= 48;
@@ -127,6 +219,7 @@ public partial class RegistrarSolicitud
             }
 
             await CargarEspacios();
+            await CargarBloqueos();
             if (!EsEdicion && EspacioElegido is { } espacio)
                 formulario.Capacidad = Math.Min(formulario.Capacidad, espacio.CapacidadMaxima);
             await RevisarConflictos();
@@ -152,7 +245,7 @@ public partial class RegistrarSolicitud
     private async Task RevisarConflictos()
     {
         horarioSugerido = null;
-        if (formulario.IdEspacio <= 0 || formulario.HoraFin <= formulario.HoraInicio)
+        if (formulario.IdEspacio <= 0 || formulario.HoraFin <= formulario.HoraInicio || DuracionExcedida)
         {
             revision = new RevisionConflictosVM { Verificado = true };
             return;
@@ -172,6 +265,8 @@ public partial class RegistrarSolicitud
         error = "";
         try
         {
+            // Los bloqueos son del espacio elegido: se cargan al cambiar de espacio.
+            if (formulario.IdEspacio != idEspacioBloqueos) await CargarBloqueos();
             // El bloqueo por mantenimiento depende de la fecha: se recarga si cambió.
             if (formulario.Fecha != fechaEspacios) await CargarEspacios();
             formulario.CapacidadMaximaEspacio = CapacidadDelEspacio;
@@ -225,6 +320,7 @@ public partial class RegistrarSolicitud
         {
             if (formulario.IdEspacio <= 0 || EspacioElegido is null) { avisoPaso = "Selecciona un espacio antes de continuar."; return; }
             if (formulario.HoraFin <= formulario.HoraInicio) { avisoPaso = "La hora de fin debe ser posterior a la hora de inicio."; return; }
+            if (DuracionExcedida) { avisoPaso = $"La reserva puede durar como máximo {DuracionMaximaHoras} horas."; return; }
             if (formulario.Fecha.ToDateTime(formulario.HoraInicio) <= DateTime.Now) { avisoPaso = "La fecha y hora del evento deben ser posteriores a este momento."; return; }
             if (BloqueadoPorMantenimiento) { avisoPaso = "El espacio está bloqueado por mantenimiento en esa fecha. Elige otra fecha u otro espacio."; return; }
             if (formulario.Capacidad <= 0) { avisoPaso = "La capacidad del evento debe ser mayor que cero."; return; }

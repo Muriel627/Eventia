@@ -31,6 +31,12 @@ public class AlcanceDAOImpl {
                 idOficina, idAutoridad);
     }
 
+    /** Estricto: la oficina esta en una direccion que tiene a esta autoridad a cargo (no vale "direccion sin asignar"). */
+    public boolean autoridadDeOficina(int idAutoridad, int idOficina) {
+        return existe("SELECT 1 FROM DIRECCION_OFICINA dof JOIN DIRECCION d ON d.idDireccion = dof.idDireccion"
+                + " WHERE dof.idOficina = ? AND d.idAutoridad = ?", idOficina, idAutoridad);
+    }
+
     public boolean administraOficina(int idAdministrador, int idOficina) {
         return existe("SELECT 1 FROM ADMINISTRADOR WHERE idAsistente = ? AND idOficina = ?", idAdministrador, idOficina);
     }
@@ -40,6 +46,19 @@ public class AlcanceDAOImpl {
         try (Connection con = conectar();
              PreparedStatement ps = con.prepareStatement("SELECT idOficina FROM ESPACIO WHERE idEspacio = ?")) {
             ps.setInt(1, idEspacio);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : -1;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("No se pudo verificar el alcance del usuario por un problema con la base de datos.", ex);
+        }
+    }
+
+    /** Espacio al que pertenece el bloqueo de mantenimiento, o -1 si el bloqueo no existe. */
+    public int espacioDelBloqueo(int idBloqueo) {
+        try (Connection con = conectar();
+             PreparedStatement ps = con.prepareStatement("SELECT idEspacio FROM BLOQUEO_MANTENIMIENTO WHERE idBloqueo = ?")) {
+            ps.setInt(1, idBloqueo);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getInt(1) : -1;
             }

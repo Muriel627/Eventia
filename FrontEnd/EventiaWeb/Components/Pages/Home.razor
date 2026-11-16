@@ -53,7 +53,11 @@
 }
 else
 {
-    <h2 class="h5 fw-bold mb-3">Próximos eventos</h2>
+    <h2 class="h5 fw-bold mb-3">@(EsOrganizador ? "Mis próximos eventos" : "Próximos eventos")</h2>
+    @if (EsOrganizador && Proximos.Count == 0 && string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-info">Aún no tienes eventos confirmados próximos.</div>
+    }
     <div class="list-group">
         @foreach (var ev in Proximos)
         {
@@ -83,7 +87,6 @@ else
             new(Rutas.EspaciosBuscar, "bi-search", "Reservar un espacio", "Busca disponibilidad y envía tu solicitud de reserva."),
             new(Rutas.SolicitudesListar, "bi-calendar-check", "Mis eventos", "Revisa el estado y el seguimiento de tus solicitudes."),
             new(Rutas.MisActasOrganizador, "bi-clipboard2-check", "Actas de mis eventos", "Revisa las actas de entrega, devolución y calificación."),
-            new(Rutas.AsistenciaRegistrar, "bi-qr-code-scan", "Registrar asistencia", "Escanea el QR de tus asistentes al llegar al evento."),
         },
         "Autoridad" => new()
         {
@@ -95,7 +98,7 @@ else
             new(Rutas.AprobacionesAdministrador, "bi-check2-square", "Aprobaciones", "Aprueba o rechaza las reservas de espacios."),
             new(Rutas.Panel, "bi-speedometer2", "Panel de control", "Eventos por estado, cancelaciones y ponentes."),
             new(Rutas.ActasListar, "bi-clipboard2-check", "Actas de espacios", "Constatación física de entrega (recepción) y salida (devolución)."),
-            new(Rutas.EspaciosListar, "bi-building", "Gestionar espacios", "Registra y edita aulas, laboratorios y auditorios."),
+            new(Rutas.EspaciosListar, "bi-building", "Gestionar espacios", "Edita los espacios de tus oficinas, su inventario y sus bloqueos por mantenimiento."),
             new(Rutas.AuditoriaListar, "bi-journal-text", "Auditoría", "Bitácora de aprobaciones, rechazos y cancelaciones."),
             new(Rutas.ReportesVer, "bi-bar-chart-line", "Reportes", "Asistencia, aforos y uso de espacios por oficina."),
         },
@@ -109,6 +112,9 @@ else
 
     private List<SolicitudVM> Pendientes = new();
     private List<CatalogoEventoDTO> Proximos = new();
+
+    // Organizador: "Mis próximos eventos" (los suyos ya confirmados); Asistente: los próximos de la comunidad.
+    private bool EsOrganizador => Sesion.Es("Organizador");
     private string error = "";
 
     protected override async Task OnInitializedAsync()
@@ -123,8 +129,11 @@ else
             else
             {
                 var hoy = DateOnly.FromDateTime(DateTime.Today);
-                Proximos = (await Catalogo.ListarEventosAsync())
-                    .Where(e => e.FechaDate >= hoy)
+                // El catálogo solo trae eventos confirmados (aprobados o reprogramados).
+                var eventos = (await Catalogo.ListarEventosAsync()).Where(e => e.FechaDate >= hoy);
+                if (EsOrganizador)
+                    eventos = eventos.Where(e => Sesion.EsMiOrganizacion(e.IdOrganizador));
+                Proximos = eventos
                     .OrderBy(e => e.FechaDate).ThenBy(e => e.HoraInicioTime).Take(4).ToList();
             }
         }

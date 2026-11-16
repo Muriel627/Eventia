@@ -2,6 +2,7 @@ package pe.edu.pucp.eventia.rest.mapper;
 
 import pe.edu.pucp.eventia.bl.error.ValidacionException;
 import pe.edu.pucp.eventia.model.enums.TipoEspacio;
+import pe.edu.pucp.eventia.model.enums.TipoEstado;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoRecurso;
 import pe.edu.pucp.eventia.model.espacio.Articulo;
 import pe.edu.pucp.eventia.model.espacio.BloqueoMantenimiento;
@@ -118,6 +119,9 @@ public final class EspacioMapper {
         ArticuloDTO dto = new ArticuloDTO();
         dto.setIdArticulo(a.getIdArticulo());
         dto.setNombre(a.getNombre());
+        dto.setCategoria(a.getCategoria());
+        dto.setEstado(a.getEstado() == null ? TipoEstado.ACTIVO.name() : a.getEstado().name());
+        dto.setEspaciosQueLoUsan(a.getEspaciosQueLoUsan());
         return dto;
     }
 
@@ -129,7 +133,16 @@ public final class EspacioMapper {
         if (dto == null) {
             throw new ValidacionException("Los datos del articulo son obligatorios");
         }
-        return new Articulo(dto.getIdArticulo(), dto.getNombre());
+        TipoEstado estado = TipoEstado.ACTIVO;
+        if (dto.getEstado() != null && !dto.getEstado().isBlank()) {
+            try {
+                estado = TipoEstado.valueOf(dto.getEstado().trim().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                throw new ValidacionException("Estado del articulo no valido: use ACTIVO o INACTIVO");
+            }
+        }
+        // La categoria y el estado tambien viajan: antes se descartaban y el articulo quedaba sin categoria.
+        return new Articulo(dto.getIdArticulo(), dto.getNombre(), dto.getCategoria(), estado);
     }
 
     // ---------- Bloqueo de mantenimiento ----------
@@ -156,6 +169,7 @@ public final class EspacioMapper {
         dto.setHoraInicio(c.horaInicio() != null ? c.horaInicio().format(HORA) : null);
         dto.setHoraFin(c.horaFin() != null ? c.horaFin().format(HORA) : null);
         dto.setEstado(c.estado());
+        dto.setNivelPrioridad(c.nivelPrioridad());
         return dto;
     }
 
