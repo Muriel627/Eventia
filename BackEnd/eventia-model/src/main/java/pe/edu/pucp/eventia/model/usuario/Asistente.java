@@ -23,7 +23,6 @@ public class Asistente {
     private TipoEstado esActivo;
     private CategoriaUsuario categoriaUsuario;
     private TipoCuenta tipoCuenta;   // null = sin especificar (al guardar se conserva el valor actual o PERSONA)
-    private Boolean femenino;        // null = sin especificar (al guardar se conserva el valor actual o false)
     private ArrayList<Inscripcion> listaInscripciones;
 
     public Asistente(){
@@ -47,11 +46,10 @@ public class Asistente {
 
     public Asistente(int idAsistente, String documentoIdentidad, String codigoPUCP, String nombres,
                      String apellidoPaterno, String apellidoMaterno, String correoElectronico, TipoEstado esActivo,
-                     CategoriaUsuario categoriaUsuario, TipoCuenta tipoCuenta, boolean femenino) {
+                     CategoriaUsuario categoriaUsuario, TipoCuenta tipoCuenta) {
         this(idAsistente, documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno,
                 correoElectronico, esActivo, categoriaUsuario);
         this.tipoCuenta = tipoCuenta;
-        this.femenino = femenino;
     }
 
     /**
@@ -158,21 +156,6 @@ public class Asistente {
 
     public boolean esOrganizacion() {
         return tipoCuenta == TipoCuenta.ORGANIZACION_ESTUDIANTIL;
-    }
-
-    /** true solo si es femenino (solo cambia el saludo "Bienvenida"). */
-    public boolean isFemenino() {
-        return Boolean.TRUE.equals(femenino);
-    }
-
-    /** Valor tal como se guardara: null = sin especificar. */
-    public Boolean getFemenino() {
-        return femenino;
-    }
-
-    public Asistente setFemenino(Boolean femenino) {
-        this.femenino = femenino;
-        return this;
     }
 
     public ArrayList<Inscripcion> getListaInscripciones() {

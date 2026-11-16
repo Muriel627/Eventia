@@ -9,11 +9,5 @@ public interface IInscripcionService
     Task<List<InscripcionDTO>> ListarMisInscripcionesAsync(string usuario);
 
     Task<List<InscripcionDTO>> ListarEventosAsistidosAsync(string usuario);
-
-    /// <summary>Código del QR de una inscripción propia.</summary>
-    Task<string> CodigoAsistenciaAsync(int idInscripcion);
-
-    /// <summary>El organizador registra la asistencia de quien presenta ese código.</summary>
-    Task<ResultadoAsistenciaDTO> RegistrarAsistenciaAsync(string codigo);
 }
 

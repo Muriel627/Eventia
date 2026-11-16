@@ -9,5 +9,6 @@ public record ConflictoHorario(
         String organizador,
         LocalTime horaInicio,
         LocalTime horaFin,
-        String estado) {
+        String estado,
+        int nivelPrioridad) {
 }

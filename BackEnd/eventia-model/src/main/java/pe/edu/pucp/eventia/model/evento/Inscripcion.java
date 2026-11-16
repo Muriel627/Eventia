@@ -77,10 +77,5 @@ public class Inscripcion {
         this.asistioAlEvento = asistioAlEvento;
         return this;
     }
-
-    // Método para marcar la asistencia en el evento
-    public void registrarAsistenciaEfectiva() {
-        this.asistioAlEvento = true;
-    }
 }
 

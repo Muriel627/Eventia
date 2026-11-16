@@ -42,7 +42,8 @@ public class DireccionService : IDireccionService
         IdDireccion = dto.IdDireccion,
         Nombre = dto.Nombre,
         Estado = dto.Estado,
-        CantidadOficinas = dto.CantidadOficinas
+        CantidadOficinas = dto.CantidadOficinas,
+        Gestionable = dto.Gestionable
     };
 
     private static DireccionDTO ToDto(DireccionVM vm) => new()

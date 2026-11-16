@@ -21,6 +21,7 @@ import pe.edu.pucp.eventia.rest.seguridad.Identidad;
 /**
  * RF-10: bandeja de notificaciones. ?usuario= es el codigo PUCP o el correo
  * de quien inicio sesion; cada operacion solo afecta sus propias notificaciones.
+ * ?rol= es el rol activo (Asistente, Organizador, Autoridad o Administrador): cada rol tiene su bandeja.
  */
 @Path("/notificaciones")
 @Produces("application/json")
@@ -37,26 +38,26 @@ public class NotificacionesResource {
     }
 
     @GET
-    public Response listar(@QueryParam("usuario") String usuario) throws BLException {
-        return Response.ok(NotificacionMapper.toDTOs(bandejaBL.listar(propio(usuario)))).build();
+    public Response listar(@QueryParam("usuario") String usuario, @QueryParam("rol") String rol) throws BLException {
+        return Response.ok(NotificacionMapper.toDTOs(bandejaBL.listar(propio(usuario), rol))).build();
     }
 
     /** Todo lo que necesita la campana en UNA llamada: el contador y las ultimas N (por defecto 5). */
     @GET
     @Path("/resumen")
-    public Response resumen(@QueryParam("usuario") String usuario,
+    public Response resumen(@QueryParam("usuario") String usuario, @QueryParam("rol") String rol,
                             @QueryParam("limite") @jakarta.ws.rs.DefaultValue("5") int limite) throws BLException {
         String propio = propio(usuario);
         pe.edu.pucp.eventia.rest.dto.ResumenNotificacionesDTO dto = new pe.edu.pucp.eventia.rest.dto.ResumenNotificacionesDTO();
-        dto.setNoLeidas(bandejaBL.contarNoLeidas(propio));
-        dto.setUltimas(NotificacionMapper.toDTOs(bandejaBL.listarRecientes(propio, limite)));
+        dto.setNoLeidas(bandejaBL.contarNoLeidas(propio, rol));
+        dto.setUltimas(NotificacionMapper.toDTOs(bandejaBL.listarRecientes(propio, rol, limite)));
         return Response.ok(dto).build();
     }
 
     @GET
     @Path("/no-leidas")
-    public Response noLeidas(@QueryParam("usuario") String usuario) throws BLException {
-        return Response.ok(contador(bandejaBL.contarNoLeidas(propio(usuario)))).build();
+    public Response noLeidas(@QueryParam("usuario") String usuario, @QueryParam("rol") String rol) throws BLException {
+        return Response.ok(contador(bandejaBL.contarNoLeidas(propio(usuario), rol))).build();
     }
 
     @PATCH
@@ -68,8 +69,8 @@ public class NotificacionesResource {
 
     @PATCH
     @Path("/leidas")
-    public Response marcarTodas(@QueryParam("usuario") String usuario) throws BLException {
-        return Response.ok(contador(bandejaBL.marcarTodasLeidas(propio(usuario)))).build();
+    public Response marcarTodas(@QueryParam("usuario") String usuario, @QueryParam("rol") String rol) throws BLException {
+        return Response.ok(contador(bandejaBL.marcarTodasLeidas(propio(usuario), rol))).build();
     }
 
     @DELETE

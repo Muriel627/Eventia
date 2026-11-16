@@ -16,22 +16,23 @@ import java.util.List;
 public class BandejaNotificacionDAOImpl implements BandejaNotificacionDAO {
 
     @Override
-    public List<NotificacionBandeja> listar(String identificador) throws SQLException {
-        return leer("{call sp_listar_notificaciones_de(?)}", identificador, null);
+    public List<NotificacionBandeja> listar(String identificador, String rol) throws SQLException {
+        return leer("{call sp_listar_notificaciones_de(?, ?)}", identificador, rol, null);
     }
 
     @Override
-    public List<NotificacionBandeja> listarRecientes(String identificador, int limite) throws SQLException {
-        return leer("{call sp_listar_notificaciones_recientes(?, ?)}", identificador, limite);
+    public List<NotificacionBandeja> listarRecientes(String identificador, String rol, int limite) throws SQLException {
+        return leer("{call sp_listar_notificaciones_recientes(?, ?, ?)}", identificador, rol, limite);
     }
 
-    private List<NotificacionBandeja> leer(String sql, String identificador, Integer limite) throws SQLException {
+    private List<NotificacionBandeja> leer(String sql, String identificador, String rol, Integer limite) throws SQLException {
         List<NotificacionBandeja> lista = new ArrayList<>();
         try (Connection con = conectar();
              CallableStatement cs = con.prepareCall(sql)) {
             cs.setString(1, identificador);
+            cs.setString(2, rol);
             if (limite != null) {
-                cs.setInt(2, limite);
+                cs.setInt(3, limite);
             }
             try (ResultSet rs = cs.executeQuery()) {
                 while (rs.next()) {
@@ -52,8 +53,8 @@ public class BandejaNotificacionDAOImpl implements BandejaNotificacionDAO {
     }
 
     @Override
-    public int contarNoLeidas(String identificador) throws SQLException {
-        return enteroDe("{call sp_contar_notificaciones_no_leidas(?)}", "cantidad", identificador, null);
+    public int contarNoLeidas(String identificador, String rol) throws SQLException {
+        return enteroDeRol("{call sp_contar_notificaciones_no_leidas(?, ?)}", "cantidad", identificador, rol);
     }
 
     @Override
@@ -62,8 +63,8 @@ public class BandejaNotificacionDAOImpl implements BandejaNotificacionDAO {
     }
 
     @Override
-    public int marcarTodasLeidas(String identificador) throws SQLException {
-        return enteroDe("{call sp_marcar_todas_notificaciones_leidas(?)}", "filas", identificador, null);
+    public int marcarTodasLeidas(String identificador, String rol) throws SQLException {
+        return enteroDeRol("{call sp_marcar_todas_notificaciones_leidas(?, ?)}", "filas", identificador, rol);
     }
 
     @Override
@@ -73,16 +74,29 @@ public class BandejaNotificacionDAOImpl implements BandejaNotificacionDAO {
 
     @Override
     public void notificar(int idDestinatario, String asunto, String mensaje, String idEvento,
-                          String enlace, String icono) throws SQLException {
+                          String enlace, String icono, String rol) throws SQLException {
         try (Connection con = conectar();
-             CallableStatement cs = con.prepareCall("{call sp_notificar(?, ?, ?, ?, ?, ?)}")) {
+             CallableStatement cs = con.prepareCall("{call sp_notificar(?, ?, ?, ?, ?, ?, ?)}")) {
             cs.setInt(1, idDestinatario);
             cs.setString(2, asunto);
             cs.setString(3, mensaje);
             setTextoONull(cs, 4, idEvento);
             setTextoONull(cs, 5, enlace);
             setTextoONull(cs, 6, icono);
+            setTextoONull(cs, 7, rol);
             cs.execute();
+        }
+    }
+
+    /** Igual que enteroDe, para los procedimientos que reciben (identificador, rol). */
+    private static int enteroDeRol(String sql, String columna, String identificador, String rol) throws SQLException {
+        try (Connection con = conectar();
+             CallableStatement cs = con.prepareCall(sql)) {
+            cs.setString(1, identificador);
+            cs.setString(2, rol);
+            try (ResultSet rs = cs.executeQuery()) {
+                return rs.next() ? rs.getInt(columna) : 0;
+            }
         }
     }
 

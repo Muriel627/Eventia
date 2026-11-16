@@ -10,7 +10,6 @@ public static class ServiciosAcceso
     {
          servicios.AddScoped<ClienteSeguro>();   // envía el token y cierra la sesión ante un 401
          servicios.AddScoped<IAuthService, AuthService>();
-         servicios.AddScoped<IUsuarioService, UsuarioService>();
          servicios.AddScoped<IDireccionService, DireccionService>();
          servicios.AddScoped<IOficinaService, OficinaService>();
         return servicios;

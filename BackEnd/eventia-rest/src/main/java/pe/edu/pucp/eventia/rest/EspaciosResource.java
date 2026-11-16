@@ -32,7 +32,7 @@ public class EspaciosResource {
     private ContainerRequestContext peticion;
 
     /**
-     * Inventario: lo gestiona una Autoridad o el Administrador de la oficina DUENA del espacio
+     * Inventario: lo gestiona el Administrador de la oficina DUENA del espacio
      * (el filtro ya dejo pasar a los administradores; aqui se comprueba que sea su oficina).
      */
     private void exigirGestionInventario(int idEspacio) throws pe.edu.pucp.eventia.bl.error.AccesoDenegadoException,
@@ -40,13 +40,17 @@ public class EspaciosResource {
         pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirInventario(Identidad.cuenta(peticion), idEspacio);
     }
 
-    /** Crear/editar/dar de baja/bloquear: la Autoridad de la direccion de la oficina del espacio. */
+    /** Editar/dar de baja/bloquear: el Administrador de la oficina del espacio. */
     private void exigirGestionEspacio(int idEspacio) throws pe.edu.pucp.eventia.bl.error.NoAutenticadoException {
         pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirEspacio(Identidad.cuenta(peticion), idEspacio);
     }
 
     private void exigirGestionOficina(int idOficina) throws pe.edu.pucp.eventia.bl.error.NoAutenticadoException {
-        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirOficina(Identidad.cuenta(peticion), idOficina, false);
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirAdministradorDeOficina(Identidad.cuenta(peticion), idOficina);
+    }
+
+    private void exigirGestionBloqueo(int idBloqueo) {
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirBloqueo(Identidad.cuenta(peticion), idBloqueo);
     }
 
     private void exigirItemDelEspacio(int idEspacio, int idItem) {
@@ -209,6 +213,7 @@ public class EspaciosResource {
     @PUT
     @Path("/bloqueos/{idBloqueo}")
     public Response modificarBloqueo(@PathParam("idBloqueo") int idBloqueo, BloqueoMantenimientoDTO dto) {
+        exigirGestionBloqueo(idBloqueo);
         BloqueoMantenimiento modificado = espacioBL.modificarBloqueo(idBloqueo,
                 dto.getMotivo(),
                 EspacioMapper.parsearFechaHora(dto.getFechaHoraInicio()),
@@ -239,6 +244,7 @@ public class EspaciosResource {
     @DELETE
     @Path("/bloqueos/{idBloqueo}")
     public Response cancelarBloqueo(@PathParam("idBloqueo") int idBloqueo) {
+        exigirGestionBloqueo(idBloqueo);
         espacioBL.cancelarBloqueo(idBloqueo);
         return Response.noContent().build();
     }

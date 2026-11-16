@@ -66,18 +66,6 @@ public class InscripcionBLImpl implements InscripcionBL {
     }
 
     @Override
-    public boolean marcarAsistencia(int idInscripcion) throws BusinessLogicException {
-        if (idInscripcion <= 0) {
-            throw new BusinessLogicException("El ID de inscripcion debe ser mayor a 0.");
-        }
-        boolean marcada = inscripcionDAO.marcarAsistencia(idInscripcion);
-        if (!marcada) {
-            throw new BusinessLogicException("No se pudo marcar la asistencia para la inscripcion: " + idInscripcion);
-        }
-        return true;
-    }
-
-    @Override
     public Inscripcion actualizar(Inscripcion inscripcion) throws BusinessLogicException {
         if (inscripcion == null || inscripcion.getIdInscripcion() <= 0) {
             throw new BusinessLogicException("La inscripcion a actualizar debe tener un ID valido.");

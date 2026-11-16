@@ -8,15 +8,20 @@ public class ActaService : IActaService
 {
     private readonly string urlBase;
     private readonly ClienteSeguro api;
+    private readonly SesionUsuario sesion;
 
-    public ActaService(IConfiguration configuracion, ClienteSeguro api)
+    public ActaService(IConfiguration configuracion, ClienteSeguro api, SesionUsuario sesion)
     {
         this.api = api;
+        this.sesion = sesion;
         urlBase = $"{configuracion["RestApi:BaseUrl"]!}/actas";
     }
 
+    // Cada rol ve solo lo suyo: el servidor filtra según el rol con el que se navega.
+    private string Rol => Uri.EscapeDataString(sesion.Rol);
+
     public async Task<List<EventoParaActaVM>> EventosParaActa() =>
-        (await api.Get<List<EventoParaActaDTO>>($"{urlBase}/eventos")).Select(ToViewModel).ToList();
+        (await api.Get<List<EventoParaActaDTO>>($"{urlBase}/eventos?rol={Rol}")).Select(ToViewModel).ToList();
 
     public async Task<EventoParaActaVM?> EventoParaActa(string idEvento)
     {
@@ -36,7 +41,7 @@ public class ActaService : IActaService
 
     public async Task<(List<ActaRecepcionVM> Recepciones, List<ActaSalidaVM> Salidas)> Listar()
     {
-        var actas = await api.Get<List<ActaDTO>>(urlBase);
+        var actas = await api.Get<List<ActaDTO>>($"{urlBase}?rol={Rol}");
         return (actas.Where(a => a.TipoActa == "RECEPCION").Select(ToRecepcion).ToList(),
                 actas.Where(a => a.TipoActa == "SALIDA").Select(ToSalida).ToList());
     }

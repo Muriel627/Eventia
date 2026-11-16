@@ -6,8 +6,17 @@ public class DireccionDTO {
     private String nombre;
     private String estado;
     private int cantidadOficinas;
+    private boolean gestionable;     // solo lectura: la cuenta puede modificarla o darla de baja
 
     public DireccionDTO() {
+    }
+
+    public boolean isGestionable() {
+        return gestionable;
+    }
+
+    public void setGestionable(boolean gestionable) {
+        this.gestionable = gestionable;
     }
 
     public int getIdDireccion() {

@@ -58,18 +58,6 @@ public class InscripcionRegistroDTO
     public string Usuario { get; set; } = "";
 }
 
-public class CodigoAsistenciaDTO
-{
-    public string Codigo { get; set; } = "";
-}
-
-public class ResultadoAsistenciaDTO
-{
-    public string Asistente { get; set; } = "";
-    public string Evento { get; set; } = "";
-    public bool YaRegistrada { get; set; }
-}
-
 public class RespuestaInscripcionDTO
 {
     public int IdInscripcion { get; set; }

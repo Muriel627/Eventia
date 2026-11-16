@@ -89,9 +89,9 @@ public class OficinasResource {
         if (dto.getIdOficina() != id) {
             throw new ValidacionException("El id de la ruta y el del cuerpo no coinciden.");
         }
-        // Autoridad de la direccion de la oficina o Administrador de ESA oficina (no de otra).
-        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirOficina(
-                pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion), id, true);
+        // Solo el Administrador de ESA oficina (no de otra).
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirAdministradorDeOficina(
+                pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion), id);
         OficinaDetalle actual = oficinaBL.obtenerDetalle(id);
 
         // Direccion padre y administrador son FIJOS al editar.
@@ -115,8 +115,8 @@ public class OficinasResource {
     @DELETE
     @Path("/{id}")
     public Response darDeBaja(@PathParam("id") int id) throws BLException {
-        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirOficina(
-                pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion), id, false);
+        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirAdministradorDeOficina(
+                pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion), id);
         oficinaBL.remove(id);
         return Response.noContent().build();
     }

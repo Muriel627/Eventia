@@ -16,7 +16,6 @@
 <PageHeader Eyebrow="Administración" Title="Gestionar Direcciones" Subtitle="Direcciones y áreas de la universidad a las que pertenecen las oficinas.">
     <Actions>
         <a href="@Rutas.OficinasListar" class="btn btn-outline-primary"><i class="bi bi-diagram-3 me-1"></i>Ver oficinas</a>
-        <a href="@Rutas.DireccionRegistrar" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Registrar dirección</a>
     </Actions>
 </PageHeader>
 
@@ -86,7 +85,12 @@ else
                             <td>@d.CantidadOficinas</td>
                             <td><EstadoBadge Estado="@d.Estado" /></td>
                             <td class="text-nowrap">
-                                @if (d.Estado == "ACTIVO")
+                                @if (!d.Gestionable)
+                                {
+                                    // Solo la Autoridad a cargo la modifica o la da de baja: las demás son de solo lectura.
+                                    <a href="@Rutas.OficinasDeDireccion(d.IdDireccion)" class="btn-accion accion-otra" title="Ver oficinas"><i class="bi bi-building"></i></a>
+                                }
+                                else if (d.Estado == "ACTIVO")
                                 {
                                     <AccionesFila UrlEditar="@Rutas.DireccionEditar(d.IdDireccion)" OnEliminar="() => AbrirBaja(direccion)" TextoEliminar="Dar de baja">
                                         <a href="@Rutas.OficinasDeDireccion(d.IdDireccion)" class="btn-accion accion-otra" title="Ver oficinas"><i class="bi bi-building"></i></a>

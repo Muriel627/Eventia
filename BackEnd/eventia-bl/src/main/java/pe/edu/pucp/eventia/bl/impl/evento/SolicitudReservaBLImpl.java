@@ -66,21 +66,21 @@ public class SolicitudReservaBLImpl implements SolicitudReservaBL {
         String id = resultado.idEvento();
         for (DestinatarioAviso d : destinatarios(id)) {
             switch (d.rol()) {
-                case "ORGANIZADOR" -> avisar(d.idAsistente(), "Solicitud de reserva registrada",
+                case "ORGANIZADOR" -> avisar(d, "Solicitud de reserva registrada",
                         "Registramos tu solicitud " + id + " para «" + s.nombre() + "» (" + cuando + "). "
                                 + (resultado.enConflicto() > 0 ? "El horario se cruza con otra reserva: la decidirá quien apruebe. " : "")
                                 + "Puedes ver su avance en el seguimiento.",
                         id, "solicitudes/seguimiento/" + id, "bi-receipt");
                 case "AUTORIDAD" -> {
                     if ("AUTORIDAD".equals(resultado.tipoAprobacion())) {
-                        avisar(d.idAsistente(), "Nueva solicitud por revisar",
+                        avisar(d, "Nueva solicitud por revisar",
                                 "«" + s.nombre() + "» (" + cuando + ") espera tu visto bueno." + textoConflicto(resultado, s),
                                 id, "aprobaciones/autoridad/listar", "bi-patch-check");
                     }
                 }
                 case "ADMINISTRADOR" -> {
                     if ("ADMINISTRADOR_ESPACIO".equals(resultado.tipoAprobacion())) {
-                        avisar(d.idAsistente(), "Nueva reserva de espacio por aprobar",
+                        avisar(d, "Nueva reserva de espacio por aprobar",
                                 "«" + s.nombre() + "» (" + cuando + ") espera la aprobación del espacio." + textoConflicto(resultado, s),
                                 id, "aprobaciones/administrador/listar", "bi-check2-square");
                     }
@@ -107,7 +107,7 @@ public class SolicitudReservaBLImpl implements SolicitudReservaBL {
         for (DestinatarioAviso d : destinatarios(s.idEvento())) {
             boolean aprobadorPendiente = esAutoridad ? "AUTORIDAD".equals(d.rol()) : "ADMINISTRADOR".equals(d.rol());
             if (aprobadorPendiente) {
-                avisar(d.idAsistente(), "Solicitud actualizada",
+                avisar(d, "Solicitud actualizada",
                         "El organizador modificó «" + detalle.nombre() + "» antes de tu revisión.",
                         s.idEvento(), esAutoridad ? "aprobaciones/autoridad/listar" : "aprobaciones/administrador/listar",
                         "bi-pencil-square");
@@ -160,6 +160,8 @@ public class SolicitudReservaBLImpl implements SolicitudReservaBL {
             throw new ValidacionException("Indica la fecha y el horario del evento.");
         if (!s.horaFin().isAfter(s.horaInicio()))
             throw new ValidacionException("La hora de fin debe ser posterior a la hora de inicio.");
+        if (ReglasReserva.excedeDuracionMaxima(s.horaInicio(), s.horaFin()))
+            throw new ValidacionException(ReglasReserva.MENSAJE_DURACION);
         if (s.capacidad() <= 0) throw new ValidacionException("La capacidad del evento debe ser mayor que cero.");
         if (s.nombre() == null || s.nombre().isBlank()) throw new ValidacionException("Ingresa el título del evento.");
         if (s.nombre().trim().length() > 150) throw new ValidacionException("El título admite como máximo 150 caracteres.");
@@ -214,9 +216,9 @@ public class SolicitudReservaBLImpl implements SolicitudReservaBL {
     }
 
     /** Un aviso que no se pudo enviar no debe deshacer la solicitud: solo se registra en el log. */
-    private void avisar(int idDestinatario, String asunto, String mensaje, String idEvento, String enlace, String icono) {
+    private void avisar(DestinatarioAviso d, String asunto, String mensaje, String idEvento, String enlace, String icono) {
         try {
-            notificacionDAO.notificar(idDestinatario, asunto, mensaje, idEvento, enlace, icono);
+            notificacionDAO.notificar(d.idAsistente(), asunto, mensaje, idEvento, enlace, icono, d.rolNotificacion());
         } catch (SQLException ex) {
             LOG.log(Level.WARNING, "No se pudo enviar la notificacion: " + asunto, ex);
         }

@@ -3,7 +3,6 @@
 @inject IInscripcionService InscripcionService
 @inject SesionUsuario Sesion
 @inject NavigationManager Nav
-@inject IJSRuntime JS
 
 <PageTitle>Mis inscripciones - Eventia</PageTitle>
 
@@ -111,13 +110,6 @@ else if (pestañaActiva == "vigentes")
                             <td>@(DateTime.TryParse(ins.FechaInscripcion, out var fi) ? fi.ToString("dd/MM/yyyy HH:mm") : ins.FechaInscripcion)</td>
                             <td><EstadoBadge Estado="@ins.Estado" /></td>
                             <td class="text-nowrap">
-                                @if (PuedeMostrarQr(ins))
-                                {
-                                    <button type="button" class="btn btn-sm btn-outline-primary me-1" title="Mostrar mi código QR para registrar mi asistencia"
-                                            @onclick="() => MostrarQr(ins)">
-                                        <i class="bi bi-qr-code me-1"></i>Mi QR
-                                    </button>
-                                }
                                 @if (ins.Estado != "CANCELADA")
                                 {
                                     <button type="button" class="btn btn-sm btn-outline-danger" title="@(ins.Estado == "EN_ESPERA" ? "Salir de la lista de espera" : "Anular inscripción")" disabled="@anulando" @onclick="() => PrepararAnulacion(ins)">
@@ -209,26 +201,6 @@ else
     }
 }
 
-<ModalConfirmacion @bind-Visible="mostrarQr" Titulo="Mi código de asistencia" Icono="bi-qr-code" TextoConfirmar="" TextoCancelar="Cerrar">
-    @if (qrInscripcion is not null)
-    {
-        <div class="text-center">
-            <p class="mb-2"><strong>@qrInscripcion.NombreEvento</strong><br />
-                <span class="small text-muted">@qrInscripcion.FechaDate.ToString("dd/MM/yyyy") · @qrInscripcion.HoraInicioTime.ToString("HH:mm")</span></p>
-            @if (!string.IsNullOrEmpty(errorQr))
-            {
-                <div class="alert alert-danger small">@errorQr</div>
-            }
-            else
-            {
-                <canvas id="qr-asistencia" aria-label="Código QR de asistencia"></canvas>
-                <p class="small text-muted mt-2 mb-1">Muéstralo al organizador al llegar: marcará tu asistencia en un segundo.</p>
-                <p class="small font-monospace text-muted mb-0">@codigoQr</p>
-            }
-        </div>
-    }
-</ModalConfirmacion>
-
 <ModalConfirmacion @bind-Visible="mostrarModalAnular" Titulo="Anular inscripción" Icono="bi-exclamation-triangle text-danger"
                    TextoCancelar="No, conservar mi cupo" TextoConfirmar="Sí, anular inscripción" ClaseConfirmar="btn-danger"
                    OnConfirmar="ConfirmarAnulacionAsync">
@@ -252,45 +224,6 @@ else
     private List<InscripcionDTO> listaFiltrada = new();
     private List<InscripcionDTO> eventosAsistidos = new();
     private InscripcionDTO? inscripcionAAnular;
-
-    // Código QR de asistencia (el organizador lo escanea al llegar).
-    private bool mostrarQr;
-    private InscripcionDTO? qrInscripcion;
-    private string codigoQr = "";
-    private string errorQr = "";
-    private bool dibujarQr;
-
-    // Solo mientras la inscripción está vigente y el evento no terminó.
-    private static bool PuedeMostrarQr(InscripcionDTO ins) =>
-        ins.Estado is "CONFIRMADA" or "PENDIENTE" or "REPROGRAMADA"
-        && ins.FechaDate.ToDateTime(ins.HoraFinTime) >= DateTime.Now;
-
-    private async Task MostrarQr(InscripcionDTO ins)
-    {
-        qrInscripcion = ins;
-        codigoQr = "";
-        errorQr = "";
-        try
-        {
-            codigoQr = await InscripcionService.CodigoAsistenciaAsync(ins.IdInscripcion);
-            dibujarQr = true;
-        }
-        catch (Exception ex)
-        {
-            errorQr = ex.Message;
-        }
-        mostrarQr = true;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (dibujarQr && mostrarQr && !string.IsNullOrEmpty(codigoQr))
-        {
-            dibujarQr = false;
-            try { await JS.InvokeVoidAsync("eventiaQr.dibujar", "qr-asistencia", codigoQr); }
-            catch (JSException) { errorQr = "No se pudo dibujar el código QR."; StateHasChanged(); }
-        }
-    }
 
     protected override async Task OnInitializedAsync()
     {

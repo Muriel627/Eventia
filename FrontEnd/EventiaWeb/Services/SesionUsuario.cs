@@ -42,13 +42,11 @@ public class SesionUsuario
     public int NivelPrioridad => Catalogos.NivelPrioridad(Cuenta.Categoria);
     public TemaRol Tema => Catalogos.Tema(Rol);
     public string ClaseRol => Tema.Clase;
-    public string Saludo => $"¡Hola, {PrimerNombre}! {Bienvenida} de nuevo.";
+    public string Saludo => $"¡Hola, {PrimerNombre}! Qué bueno verte de nuevo.";
     public string Iniciales => string.Concat(Cuenta.NombreCorto.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(p => p[0])).ToUpper();
 
     // Código o correo para mostrar (las organizaciones no tienen código PUCP).
     public string Identificador => Cuenta.Codigo != "" ? Cuenta.Codigo : Cuenta.Correo;
-
-    private string Bienvenida => Cuenta.EsOrganizacion ? "Bienvenidos" : Cuenta.Femenino ? "Bienvenida" : "Bienvenido";
 
     public event Action? OnCambio;
 

@@ -78,19 +78,19 @@ public class EventoGestionBLImpl implements EventoGestionBL {
 
         for (DestinatarioAviso d : destinatarios) {
             switch (d.rol()) {
-                case "ORGANIZADOR" -> avisar(d.idAsistente(),
+                case "ORGANIZADOR" -> avisar(d,
                         porAdministrador ? "Tu evento fue cancelado" : (eraSolicitud ? "Solicitud retirada" : "Cancelaste tu evento"),
                         (porAdministrador ? "La administración canceló " : "Se canceló ") + nombre + ". Motivo: " + motivo.trim()
                                 + (porAdministrador ? " Puedes reprogramarlo desde el enlace." : ""),
                         evento.idEvento(),
                         porAdministrador ? "eventos/reprogramar/" + evento.idEvento() : "solicitudes/seguimiento/" + evento.idEvento(),
                         "bi-x-octagon");
-                case "INSCRITO" -> avisar(d.idAsistente(), "Evento cancelado",
+                case "INSCRITO" -> avisar(d, "Evento cancelado",
                         nombre + " fue cancelado. Motivo: " + motivo.trim() + " Tu inscripción quedó anulada.",
                         evento.idEvento(), "eventos/ver/" + evento.idEvento(), "bi-x-octagon");
                 case "ADMINISTRADOR" -> {
                     if (!porAdministrador) {
-                        avisar(d.idAsistente(), eraSolicitud ? "Solicitud retirada" : "Evento cancelado por el organizador",
+                        avisar(d, eraSolicitud ? "Solicitud retirada" : "Evento cancelado por el organizador",
                                 nombre + " ya no usará " + evento.espacio() + ". Motivo: " + motivo.trim(),
                                 evento.idEvento(), "aprobaciones/administrador/listar", "bi-calendar-x");
                     }
@@ -115,6 +115,8 @@ public class EventoGestionBLImpl implements EventoGestionBL {
             throw new ValidacionException("Indica la nueva fecha y el nuevo horario.");
         if (!horaFin.isAfter(horaInicio))
             throw new ValidacionException("La hora de fin debe ser posterior a la hora de inicio.");
+        if (ReglasReserva.excedeDuracionMaxima(horaInicio, horaFin))
+            throw new ValidacionException(ReglasReserva.MENSAJE_DURACION);
         if (motivo == null || motivo.trim().length() < 5)
             throw new ValidacionException("Indica el motivo de la reprogramación (al menos 5 caracteres).");
 
@@ -135,22 +137,22 @@ public class EventoGestionBLImpl implements EventoGestionBL {
 
         for (DestinatarioAviso d : destinatarios(evento.idEvento())) {
             switch (d.rol()) {
-                case "ORGANIZADOR" -> avisar(d.idAsistente(), "Evento reprogramado",
+                case "ORGANIZADOR" -> avisar(d, "Evento reprogramado",
                         "«" + evento.nombre() + "» se reprogramó para " + nuevo + ". Vuelve a pasar por aprobación. Motivo: " + motivo.trim(),
                         evento.idEvento(), "solicitudes/seguimiento/" + evento.idEvento(), "bi-calendar2-week");
-                case "INSCRITO" -> avisar(d.idAsistente(), "Evento reprogramado",
+                case "INSCRITO" -> avisar(d, "Evento reprogramado",
                         "«" + evento.nombre() + "» cambió: ahora es " + nuevo + ". Te avisaremos cuando se confirme.",
                         evento.idEvento(), "eventos/ver/" + evento.idEvento(), "bi-calendar2-week");
                 case "AUTORIDAD" -> {
                     if ("AUTORIDAD".equals(tipoNuevoPaso)) {
-                        avisar(d.idAsistente(), "Evento reprogramado por revisar",
+                        avisar(d, "Evento reprogramado por revisar",
                                 "«" + evento.nombre() + "» se reprogramó para " + nuevo + " y espera tu visto bueno.",
                                 evento.idEvento(), "aprobaciones/autoridad/listar", "bi-patch-check");
                     }
                 }
                 case "ADMINISTRADOR" -> {
                     if ("ADMINISTRADOR_ESPACIO".equals(tipoNuevoPaso)) {
-                        avisar(d.idAsistente(), "Evento reprogramado por aprobar",
+                        avisar(d, "Evento reprogramado por aprobar",
                                 "«" + evento.nombre() + "» se reprogramó para " + nuevo + " y espera la aprobación del espacio.",
                                 evento.idEvento(), "aprobaciones/administrador/listar", "bi-check2-square");
                     }
@@ -246,9 +248,9 @@ public class EventoGestionBLImpl implements EventoGestionBL {
         }
     }
 
-    private void avisar(int idDestinatario, String asunto, String mensaje, String idEvento, String enlace, String icono) {
+    private void avisar(DestinatarioAviso d, String asunto, String mensaje, String idEvento, String enlace, String icono) {
         try {
-            notificacionDAO.notificar(idDestinatario, asunto, mensaje, idEvento, enlace, icono);
+            notificacionDAO.notificar(d.idAsistente(), asunto, mensaje, idEvento, enlace, icono, d.rolNotificacion());
         } catch (SQLException ex) {
             LOG.log(Level.WARNING, "No se pudo enviar la notificacion: " + asunto, ex);
         }

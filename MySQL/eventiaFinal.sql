@@ -24,6 +24,9 @@
 DROP DATABASE IF EXISTS eventia;
 CREATE DATABASE eventia CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE eventia;
+-- El servidor esta en UTC: la sesion usa hora de Lima para que NOW() y CURDATE() de los datos de prueba coincidan
+-- con lo que ve el usuario (el backend hace lo mismo en cada conexion, ver DBManager).
+SET time_zone = '-05:00';
 
 
 -- =====================================================================
@@ -218,7 +221,7 @@ CREATE TABLE INSCRIPCION (
                              fechaInscripcion  DATETIME     NOT NULL,
                              estadoInscripcion ENUM('PENDIENTE','CONFIRMADA','REPROGRAMADA','CANCELADA','EN_ESPERA')
                       NOT NULL DEFAULT 'PENDIENTE',
-                             asistioAlEvento   BOOLEAN      NOT NULL DEFAULT FALSE,  -- asistencia efectiva (sp_marcar_asistencia_evento)
+                             asistioAlEvento   BOOLEAN      NOT NULL DEFAULT FALSE,  -- sin uso: la asistencia ya no se marca; cuenta la inscripcion CONFIRMADA
                              PRIMARY KEY (idInscripcion),
                              KEY idx_inscripcion_evento_estado (idEvento, estadoInscripcion),
                              CONSTRAINT fk_inscripcion_asistente FOREIGN KEY (idAsistente)
@@ -307,6 +310,8 @@ CREATE TABLE NOTIFICACION (
                               estadoNotificacion ENUM('PENDIENTE','ENVIADA','LEIDA','FALLIDA') NOT NULL DEFAULT 'PENDIENTE',
                               idDestinatario     INT UNSIGNED  NOT NULL,
                               idEvento           VARCHAR(20)   NULL,
+    -- Rol para el que se genero el aviso: solo se ve con ese rol activo.
+                              rol                ENUM('ASISTENTE','ORGANIZADOR','AUTORIDAD','ADMINISTRADOR') NOT NULL DEFAULT 'ASISTENTE',
                               PRIMARY KEY (idNotificacion),
                               KEY idx_notificacion_destinatario (idDestinatario, estadoNotificacion),
                               CONSTRAINT fk_notificacion_destinatario FOREIGN KEY (idDestinatario)
@@ -1216,18 +1221,6 @@ SET estadoInscripcion = 'CANCELADA'
 WHERE idInscripcion = p_idInscripcion;
 END$$
 
-CREATE PROCEDURE sp_marcar_asistencia_evento(
-    IN p_idInscripcion INT UNSIGNED
-)
-BEGIN
-    -- Marca la asistencia efectiva sin tocar el estado de la inscripcion.
-    -- No aplica a inscripciones CANCELADAS (no pueden haber asistido).
-UPDATE INSCRIPCION
-SET asistioAlEvento = TRUE
-WHERE idInscripcion = p_idInscripcion
-  AND estadoInscripcion <> 'CANCELADA';
-END$$
-
 CREATE PROCEDURE sp_listar_inscripciones_por_evento(
     IN p_idEvento VARCHAR(20)
 )
@@ -1263,11 +1256,12 @@ CREATE PROCEDURE sp_insertar_notificacion(
     IN p_fechaEnvio         DATETIME,
     IN p_estadoNotificacion VARCHAR(20),
     IN p_idDestinatario     INT UNSIGNED,
-    IN p_idEvento           VARCHAR(20)
+    IN p_idEvento           VARCHAR(20),
+    IN p_rol                VARCHAR(20)     -- NULL = ASISTENTE
 )
 BEGIN
-INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento)
-VALUES (p_asunto, p_mensaje, p_fechaEnvio, p_estadoNotificacion, p_idDestinatario, p_idEvento);
+INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, rol)
+VALUES (p_asunto, p_mensaje, p_fechaEnvio, p_estadoNotificacion, p_idDestinatario, p_idEvento, COALESCE(p_rol, 'ASISTENTE'));
 
 SELECT * FROM NOTIFICACION WHERE idNotificacion = LAST_INSERT_ID();
 END$$
@@ -1943,15 +1937,15 @@ INSERT INTO ACTA_SALIDA (idActa, estadoEquipamientoFinal, huboDanios, detalleDan
 -- ---------------------------------------------------------------------
 -- 7. Notificaciones (RF-10) y auditoria (RF-12)
 -- ---------------------------------------------------------------------
-INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento) VALUES
+INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, rol) VALUES
                                                                                                          ('Evento aprobado',   'Tu evento ''Taller de Java con BD'' fue APROBADO y ya es publico.',
-                                                                                                          NOW() - INTERVAL 4 DAY, 'ENVIADA', 4, 'EV-001'),
+                                                                                                          NOW() - INTERVAL 4 DAY, 'ENVIADA', 4, 'EV-001', 'ORGANIZADOR'),
                                                                                                          ('Evento rechazado',  'Tu evento ''Hackaton nocturna'' fue RECHAZADO. Motivo: El horario excede el permitido en el campus',
-                                                                                                          NOW() - INTERVAL 3 DAY, 'ENVIADA', 4, 'EV-004'),
+                                                                                                          NOW() - INTERVAL 3 DAY, 'ENVIADA', 4, 'EV-004', 'ORGANIZADOR'),
                                                                                                          ('Inscripcion confirmada', 'Te inscribiste en ''Taller de Java con BD''.',
-                                                                                                          NOW() - INTERVAL 3 DAY, 'ENVIADA', 6, 'EV-001'),
+                                                                                                          NOW() - INTERVAL 3 DAY, 'ENVIADA', 6, 'EV-001', 'ASISTENTE'),
                                                                                                          ('Recordatorio', 'Manana es el ''Taller de Java con BD''. Te esperamos en el Laboratorio V-201.',
-                                                                                                          NULL, 'PENDIENTE', 7, 'EV-001');
+                                                                                                          NULL, 'PENDIENTE', 7, 'EV-001', 'ASISTENTE');
 
 INSERT INTO REGISTRO_AUDITORIA (idUsuario, accionRealizada, entidadAfectada, idEntidadAfectada,
                                 estadoAnterior, estadoNuevo, motivo, fechaHora) VALUES
@@ -2039,7 +2033,6 @@ SET NAMES utf8mb4;
 -- ---------------------------------------------------------------------
 -- 1. Cambios de tablas
 --    tipoCuenta: las organizaciones estudiantiles ingresan con su correo.
---    femenino:   solo para el saludo ("Bienvenida").
 --    rolExterno: rol que declara la API de autenticacion de la PUCP al iniciar sesion
 --                (ASISTENTE, ORGANIZADOR, AUTORIDAD o ADMINISTRADOR). NULL = cuenta
 --                creada a mano en Eventia.
@@ -2069,7 +2062,6 @@ DELIMITER ;
 
 CALL sp_agregar_columna_si_falta('ASISTENTE', 'tipoCuenta',
      "ENUM('PERSONA','ORGANIZACION_ESTUDIANTIL') NOT NULL DEFAULT 'PERSONA'");
-CALL sp_agregar_columna_si_falta('ASISTENTE', 'femenino', 'BOOLEAN NOT NULL DEFAULT FALSE');
 CALL sp_agregar_columna_si_falta('ASISTENTE', 'rolExterno', 'VARCHAR(20) NULL');
 CALL sp_agregar_columna_si_falta('ORGANIZADOR', 'unidad', 'VARCHAR(100) NULL');
 -- idAutoridad: la Autoridad de la direccion (una sola por direccion; NULL = aun sin asignar).
@@ -2117,7 +2109,6 @@ SELECT a.idAsistente,
        a.apellidoMaterno,
        a.documentoIdentidad,
        a.tipoCuenta,
-       a.femenino,
        a.rolExterno,
        a.esActivo,
        c.nombre         AS categoria,
@@ -2329,8 +2320,7 @@ CREATE PROCEDURE sp_insertar_asistente(
     IN p_correoElectronico  VARCHAR(100),
     IN p_esActivo           VARCHAR(10),
     IN p_categoriaUsuario   VARCHAR(40),
-    IN p_tipoCuenta         VARCHAR(30),    -- NULL = PERSONA
-    IN p_femenino           TINYINT         -- NULL = FALSE
+    IN p_tipoCuenta         VARCHAR(30)     -- NULL = PERSONA
 )
 BEGIN
     DECLARE v_idCategoria TINYINT UNSIGNED DEFAULT NULL;
@@ -2355,10 +2345,10 @@ BEGIN
 
     INSERT INTO ASISTENTE (documentoIdentidad, codigoPUCP, nombres, apellidoPaterno,
                            apellidoMaterno, correoElectronico, esActivo, idCategoriaUsuario,
-                           tipoCuenta, femenino)
+                           tipoCuenta)
     VALUES (p_documentoIdentidad, p_codigoPUCP, p_nombres, p_apellidoPaterno,
             p_apellidoMaterno, LOWER(TRIM(p_correoElectronico)), v_estado, v_idCategoria,
-            v_tipo, COALESCE(p_femenino, 0));
+            v_tipo);
     SET v_id = LAST_INSERT_ID();
 
     CALL sp_sincronizar_roles_asistente(v_id);
@@ -2376,8 +2366,7 @@ CREATE PROCEDURE sp_modificar_asistente(
     IN p_correoElectronico  VARCHAR(100),
     IN p_esActivo           VARCHAR(10),
     IN p_categoriaUsuario   VARCHAR(40),
-    IN p_tipoCuenta         VARCHAR(30),    -- NULL = conservar el actual
-    IN p_femenino           TINYINT         -- NULL = conservar el actual
+    IN p_tipoCuenta         VARCHAR(30)     -- NULL = conservar el actual
 )
 BEGIN
     DECLARE v_idCategoria TINYINT UNSIGNED DEFAULT NULL;
@@ -2412,19 +2401,18 @@ BEGIN
            correoElectronico  = LOWER(TRIM(p_correoElectronico)),
            esActivo           = v_estado,
            idCategoriaUsuario = v_idCategoria,
-           tipoCuenta         = COALESCE(v_tipo, tipoCuenta),
-           femenino           = COALESCE(p_femenino, femenino)
+           tipoCuenta         = COALESCE(v_tipo, tipoCuenta)
      WHERE idAsistente = p_idAsistente;
 
     CALL sp_sincronizar_roles_asistente(p_idAsistente);
 END$$
 
--- Lecturas de ASISTENTE (las usa AsistenteDAOImpl): ahora incluyen tipoCuenta y femenino.
+-- Lecturas de ASISTENTE (las usa AsistenteDAOImpl): ahora incluyen tipoCuenta.
 CREATE PROCEDURE sp_listar_asistentes()
 BEGIN
     SELECT a.idAsistente, a.documentoIdentidad, a.codigoPUCP, a.nombres,
            a.apellidoPaterno, a.apellidoMaterno, a.correoElectronico, a.esActivo,
-           c.nombre AS categoriaUsuario, a.tipoCuenta, a.femenino
+           c.nombre AS categoriaUsuario, a.tipoCuenta
       FROM ASISTENTE a
       JOIN CATEGORIA_USUARIO c ON c.idCategoriaUsuario = a.idCategoriaUsuario
      ORDER BY a.idAsistente;
@@ -2436,7 +2424,7 @@ CREATE PROCEDURE sp_obtener_asistente_por_id(
 BEGIN
     SELECT a.idAsistente, a.documentoIdentidad, a.codigoPUCP, a.nombres,
            a.apellidoPaterno, a.apellidoMaterno, a.correoElectronico, a.esActivo,
-           c.nombre AS categoriaUsuario, a.tipoCuenta, a.femenino
+           c.nombre AS categoriaUsuario, a.tipoCuenta
       FROM ASISTENTE a
       JOIN CATEGORIA_USUARIO c ON c.idCategoriaUsuario = a.idCategoriaUsuario
      WHERE a.idAsistente = p_idAsistente;
@@ -2590,18 +2578,18 @@ SET NAMES utf8mb4;
 
 -- Cuentas de prueba (ids 9 a 12; otros scripts de datos las referencian).
 INSERT IGNORE INTO ASISTENTE (idAsistente, documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno,
-                              correoElectronico, idCategoriaUsuario, tipoCuenta, femenino)
+                              correoElectronico, idCategoriaUsuario, tipoCuenta)
 SELECT 9,  '72210958', '20210958', 'Astrid Carolina', 'Serna', 'Garrampie', 'a.serna@pucp.edu.pe',
-       idCategoriaUsuario, 'PERSONA', TRUE  FROM CATEGORIA_USUARIO WHERE nombre = 'ESTUDIANTE'
+       idCategoriaUsuario, 'PERSONA' FROM CATEGORIA_USUARIO WHERE nombre = 'ESTUDIANTE'
 UNION ALL
 SELECT 10, '72220401', '20220401', 'Luciana Muriel', 'Pastor', 'Fortún', 'l.pastor@pucp.edu.pe',
-       idCategoriaUsuario, 'PERSONA', TRUE  FROM CATEGORIA_USUARIO WHERE nombre = 'ESTUDIANTE'
+       idCategoriaUsuario, 'PERSONA' FROM CATEGORIA_USUARIO WHERE nombre = 'ESTUDIANTE'
 UNION ALL
 SELECT 11, 'ORG-0001', 'ORG00001', 'Círculo de IA PUCP', '', NULL, 'circulo.ia@pucp.edu.pe',
-       idCategoriaUsuario, 'ORGANIZACION_ESTUDIANTIL', FALSE FROM CATEGORIA_USUARIO WHERE nombre = 'AGRUPACION_ESTUDIANTIL'
+       idCategoriaUsuario, 'ORGANIZACION_ESTUDIANTIL' FROM CATEGORIA_USUARIO WHERE nombre = 'AGRUPACION_ESTUDIANTIL'
 UNION ALL
 SELECT 12, '42212601', '20212601', 'Antonio Valentino', 'Ramírez', 'Guzmán', 'a.ramirez@pucp.edu.pe',
-       idCategoriaUsuario, 'PERSONA', FALSE FROM CATEGORIA_USUARIO WHERE nombre = 'AUTORIDADES_UNIDAD_ACADEMICA';
+       idCategoriaUsuario, 'PERSONA' FROM CATEGORIA_USUARIO WHERE nombre = 'AUTORIDADES_UNIDAD_ACADEMICA';
 
 -- Roles de las cuentas nuevas (con la unidad con la que figuran en sus eventos).
 INSERT IGNORE INTO ORGANIZADOR (idAsistente, cargo, telefonoContacto, descripcion, tieneOportunidad, unidad) VALUES
@@ -2784,6 +2772,7 @@ DROP PROCEDURE IF EXISTS sp_cambiar_estado_espacio;
 DROP PROCEDURE IF EXISTS sp_listar_espacios_filtros;
 DROP PROCEDURE IF EXISTS sp_buscar_espacios_disponibles_filtros;
 DROP PROCEDURE IF EXISTS sp_buscar_espacios_disponibles;
+DROP PROCEDURE IF EXISTS sp_conflictos_espacio;
 DROP PROCEDURE IF EXISTS sp_horario_sugerido;
 DROP PROCEDURE IF EXISTS sp_insertar_item_inventario;
 DROP PROCEDURE IF EXISTS sp_modificar_item_inventario;
@@ -2987,7 +2976,38 @@ WHERE e.estado = 'DISPONIBLE'
 ORDER BY e.nombre;
 END$$
 
--- C1: sp_conflictos_espacio de eventiaFinal.sql ya cumple el contrato (no se redefine).
+-- C1: reservas vigentes que se cruzan con el horario pedido en un espacio.
+-- Devuelve una fila por reserva: idEvento, nombre, organizador, horaInicio, horaFin, estado y la
+-- prioridad (nivelPrioridad) de su organizador: 1 = la mas alta. Con eso la pantalla calcula en que
+-- posicion de la cola quedaria quien pide el mismo horario. p_excluir deja fuera un evento (el propio, al
+-- reprogramar). Sin cruces => 0 filas.
+CREATE PROCEDURE sp_conflictos_espacio(
+    IN p_idEspacio INT,
+    IN p_fecha     DATE,
+    IN p_inicio    TIME,
+    IN p_fin       TIME,
+    IN p_excluir   VARCHAR(20)
+)
+BEGIN
+    SELECT ev.idEvento,
+           ev.nombre,
+           COALESCE(NULLIF(org.unidad, ''), CONCAT(a.nombres, ' ', a.apellidoPaterno)) AS organizador,
+           ev.horaInicio,
+           ev.horaFin,
+           ev.tipoEstadoEvento AS estado,
+           c.nivelPrioridad
+      FROM EVENTO ev
+      JOIN ORGANIZADOR org       ON org.idAsistente = ev.idOrganizador
+      JOIN ASISTENTE a           ON a.idAsistente = org.idAsistente
+      JOIN CATEGORIA_USUARIO c   ON c.idCategoriaUsuario = a.idCategoriaUsuario
+     WHERE ev.idEspacio = p_idEspacio
+       AND ev.fecha = p_fecha
+       AND ev.tipoEstadoEvento NOT IN ('RECHAZADO', 'CANCELADO')
+       AND ev.horaInicio < p_fin AND p_inicio < ev.horaFin
+       AND (p_excluir IS NULL OR p_excluir = '' OR ev.idEvento <> p_excluir)
+     ORDER BY c.nivelPrioridad ASC, ev.horaInicio ASC, ev.idEvento ASC;
+END$$
+
 
 -- C1: primer bloque libre del mismo tamano a partir de p_inicio.
 -- Los candidatos son: la hora pedida, el fin de cada evento y el fin de cada
@@ -3604,6 +3624,9 @@ BEGIN
     IF p_horaFin <= p_horaInicio THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La hora de fin debe ser posterior a la hora de inicio.';
     END IF;
+    IF TIME_TO_SEC(TIMEDIFF(p_horaFin, p_horaInicio)) > 14400 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La reserva puede durar como máximo 4 horas.';
+    END IF;
     IF TIMESTAMP(p_fecha, p_horaInicio) <= NOW() THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La nueva fecha y hora deben ser posteriores a este momento.';
     END IF;
@@ -3931,6 +3954,9 @@ BEGIN
     END IF;
     IF p_horaFin <= p_horaInicio THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La hora de fin debe ser posterior a la hora de inicio.';
+    END IF;
+    IF TIME_TO_SEC(TIMEDIFF(p_horaFin, p_horaInicio)) > 14400 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La reserva puede durar como máximo 4 horas.';
     END IF;
     IF TIMESTAMP(p_fecha, p_horaInicio) <= NOW() THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha y hora del evento deben ser posteriores a este momento.';
@@ -4986,12 +5012,12 @@ BEGIN
             '). Si se libera un cupo, te inscribimos y te avisamos.');
         CALL sp_notificar(v_idAsistente, 'Estás en la lista de espera',
             CONCAT('«', v_nombreEvento, '» está lleno. Te inscribiremos automáticamente si se libera un cupo.'),
-            p_idEvento, CONCAT('eventos/ver/', p_idEvento), 'bi-hourglass-split');
+            p_idEvento, CONCAT('eventos/ver/', p_idEvento), 'bi-hourglass-split', 'ASISTENTE');
     ELSE
         CALL sp_notificar(v_idAsistente, 'Inscripción confirmada',
             CONCAT('Quedaste inscrito en «', v_nombreEvento, '» del ', DATE_FORMAT(v_fecha, '%d/%m/%Y'),
                    ' a las ', TIME_FORMAT(v_horaInicio, '%H:%i'), '.'),
-            p_idEvento, CONCAT('eventos/ver/', p_idEvento), 'bi-ticket-perforated');
+            p_idEvento, CONCAT('eventos/ver/', p_idEvento), 'bi-ticket-perforated', 'ASISTENTE');
     END IF;
 
     COMMIT;
@@ -5058,7 +5084,7 @@ BEGIN
             SELECT nombre INTO v_nombreEvento FROM EVENTO WHERE idEvento = v_idEvento;
             CALL sp_notificar(v_asistenteSiguiente, '¡Se liberó un cupo!',
                 CONCAT('Quedaste inscrito en «', v_nombreEvento, '»: era tu turno en la lista de espera.'),
-                v_idEvento, CONCAT('eventos/ver/', v_idEvento), 'bi-ticket-perforated');
+                v_idEvento, CONCAT('eventos/ver/', v_idEvento), 'bi-ticket-perforated', 'ASISTENTE');
         END IF;
     END IF;
 END$$
@@ -5125,7 +5151,7 @@ BEGIN
         e.horaFin,
         esp.nombre AS espacio,
         COALESCE(NULLIF(org.unidad, ''), CONCAT(a.nombres, ' ', a.apellidoPaterno)) AS organizador,
-        i.asistioAlEvento,
+        TRUE AS asistioAlEvento,   -- inscripcion confirmada: la asistencia ya no se marca con QR
         -- Estado de la encuesta: ENVIADA, PENDIENTE o CERRADA (> 7 dias)
         CASE 
             WHEN enc.idEncuesta IS NOT NULL THEN 'ENVIADA'
@@ -5141,10 +5167,12 @@ BEGIN
     JOIN ASISTENTE a ON a.idAsistente = org.idAsistente
     LEFT JOIN ENCUESTA enc ON enc.idInscripcion = i.idInscripcion
     WHERE i.idAsistente = v_idAsistente
+      -- Cuenta como asistido cuando la persona confirmo su inscripcion y el evento ya concluyo (no depende de QR).
+      AND i.estadoInscripcion = 'CONFIRMADA'
       AND (
-          i.asistioAlEvento = TRUE 
-          OR e.tipoEstadoEvento = 'TERMINADO'
-          OR (e.fecha < CURDATE() AND i.estadoInscripcion = 'CONFIRMADA')
+          e.tipoEstadoEvento = 'TERMINADO'
+          OR e.fecha < CURDATE()
+          OR (e.fecha = CURDATE() AND e.horaFin <= CURTIME())
       )
     ORDER BY e.fecha DESC, e.horaInicio DESC;
 END$$
@@ -5201,10 +5229,10 @@ BEGIN
         END IF;
     END IF;
 
-    -- 3. Validar asistencia efectiva o confirmada
-    IF NOT (v_asistioAlEvento = TRUE OR v_estadoInscripcion = 'CONFIRMADA') THEN
+    -- 3. Validar que la inscripcion este confirmada (la asistencia no se marca con QR)
+    IF v_estadoInscripcion <> 'CONFIRMADA' THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Solo los participantes que asistieron al evento pueden responder la encuesta.';
+            SET MESSAGE_TEXT = 'Solo los participantes con inscripción confirmada pueden responder la encuesta.';
     END IF;
 
     -- 4. Validar que el evento ya concluyó
@@ -5740,6 +5768,7 @@ DELIMITER ;
 CALL sp_tmp_agregar_columna('NOTIFICACION', 'fechaLectura', 'DATETIME NULL');
 CALL sp_tmp_agregar_columna('NOTIFICACION', 'enlace',       'VARCHAR(200) NULL');
 CALL sp_tmp_agregar_columna('NOTIFICACION', 'icono',        'VARCHAR(40) NULL');
+CALL sp_tmp_agregar_columna('NOTIFICACION', 'rol',          "ENUM('ASISTENTE','ORGANIZADOR','AUTORIDAD','ADMINISTRADOR') NOT NULL DEFAULT 'ASISTENTE'");
 DROP PROCEDURE IF EXISTS sp_tmp_agregar_columna;
 
 -- ---------------------------------------------------------------------
@@ -5757,7 +5786,8 @@ DELIMITER $$
 
 -- Bandeja completa del usuario, mas recientes primero.
 CREATE PROCEDURE sp_listar_notificaciones_de(
-    IN p_identificador VARCHAR(100)
+    IN p_identificador VARCHAR(100),
+    IN p_rol           VARCHAR(20)
 )
 BEGIN
     SELECT n.idNotificacion, n.asunto, n.mensaje, n.fechaEnvio, n.estadoNotificacion,
@@ -5766,12 +5796,14 @@ BEGIN
       JOIN vw_cuenta c ON c.idAsistente = n.idDestinatario
      WHERE (c.codigoPUCP = p_identificador OR LOWER(c.correoElectronico) = LOWER(p_identificador))
        AND n.estadoNotificacion <> 'PENDIENTE'
+       AND n.rol = p_rol
      ORDER BY n.fechaEnvio DESC, n.idNotificacion DESC;
 END$$
 
 -- Solo las ultimas N (la campana muestra 5): evita traer toda la bandeja en cada pagina.
 CREATE PROCEDURE sp_listar_notificaciones_recientes(
     IN p_identificador VARCHAR(100),
+    IN p_rol           VARCHAR(20),
     IN p_limite        INT
 )
 BEGIN
@@ -5781,19 +5813,22 @@ BEGIN
       JOIN vw_cuenta c ON c.idAsistente = n.idDestinatario
      WHERE (c.codigoPUCP = p_identificador OR LOWER(c.correoElectronico) = LOWER(p_identificador))
        AND n.estadoNotificacion <> 'PENDIENTE'
+       AND n.rol = p_rol
      ORDER BY n.fechaEnvio DESC, n.idNotificacion DESC
      LIMIT p_limite;
 END$$
 
 CREATE PROCEDURE sp_contar_notificaciones_no_leidas(
-    IN p_identificador VARCHAR(100)
+    IN p_identificador VARCHAR(100),
+    IN p_rol           VARCHAR(20)
 )
 BEGIN
     SELECT COUNT(*) AS cantidad
       FROM NOTIFICACION n
       JOIN vw_cuenta c ON c.idAsistente = n.idDestinatario
      WHERE (c.codigoPUCP = p_identificador OR LOWER(c.correoElectronico) = LOWER(p_identificador))
-       AND n.estadoNotificacion = 'ENVIADA';
+       AND n.estadoNotificacion = 'ENVIADA'
+       AND n.rol = p_rol;
 END$$
 
 -- Solo el destinatario puede marcar o eliminar su notificacion:
@@ -5822,7 +5857,8 @@ BEGIN
 END$$
 
 CREATE PROCEDURE sp_marcar_todas_notificaciones_leidas(
-    IN p_identificador VARCHAR(100)
+    IN p_identificador VARCHAR(100),
+    IN p_rol           VARCHAR(20)
 )
 BEGIN
     DECLARE v_id INT UNSIGNED;
@@ -5834,7 +5870,8 @@ BEGIN
        SET estadoNotificacion = 'LEIDA',
            fechaLectura       = NOW()
      WHERE estadoNotificacion = 'ENVIADA'
-       AND idDestinatario = v_id;
+       AND idDestinatario = v_id
+       AND rol = p_rol;
     SELECT ROW_COUNT() AS filas;
 END$$
 
@@ -5862,11 +5899,12 @@ CREATE PROCEDURE sp_notificar(
     IN p_mensaje        TEXT,
     IN p_idEvento       VARCHAR(20),
     IN p_enlace         VARCHAR(200),
-    IN p_icono          VARCHAR(40)
+    IN p_icono          VARCHAR(40),
+    IN p_rol            VARCHAR(20)     -- rol para el que es el aviso (NULL = ASISTENTE)
 )
 BEGIN
-    INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono)
-    VALUES (p_asunto, p_mensaje, NOW(), 'ENVIADA', p_idDestinatario, p_idEvento, p_enlace, COALESCE(p_icono, 'bi-bell'));
+    INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
+    VALUES (p_asunto, p_mensaje, NOW(), 'ENVIADA', p_idDestinatario, p_idEvento, p_enlace, COALESCE(p_icono, 'bi-bell'), COALESCE(p_rol, 'ASISTENTE'));
 END$$
 
 DELIMITER ;
@@ -5875,26 +5913,26 @@ DELIMITER ;
 -- 3. Notificaciones de prueba para las actas pendientes de firma
 -- ---------------------------------------------------------------------
 -- Cada aviso se inserta solo si aun no existe, para poder repetir el script.
-INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono)
+INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
 SELECT 'Acta de salida pendiente de tu firma',
        'El administrador registró la devolución del Laboratorio V-201 (Taller de Inteligencia Artificial Generativa). Revísala y fírmala digitalmente.',
-       NOW(), 'ENVIADA', 11, 'EV-501', 'actas/ver/SAL-EV-501', 'bi-pen'
+       NOW(), 'ENVIADA', 11, 'EV-501', 'actas/ver/SAL-EV-501', 'bi-pen', 'ORGANIZADOR'
   FROM DUAL
  WHERE NOT EXISTS (SELECT 1 FROM NOTIFICACION
                     WHERE idDestinatario = 11 AND asunto = 'Acta de salida pendiente de tu firma' AND idEvento = 'EV-501');
 
-INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono)
+INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
 SELECT 'Acta de entrada pendiente de tu firma',
        'El administrador generó el acta de entrada del Auditorio de Ingeniería para el Congreso de Derecho Constitucional 2026.',
-       NOW(), 'ENVIADA', 12, 'EV-503', 'actas/ver/REC-EV-503', 'bi-pen'
+       NOW(), 'ENVIADA', 12, 'EV-503', 'actas/ver/REC-EV-503', 'bi-pen', 'ORGANIZADOR'
   FROM DUAL
  WHERE NOT EXISTS (SELECT 1 FROM NOTIFICACION
                     WHERE idDestinatario = 12 AND asunto = 'Acta de entrada pendiente de tu firma' AND idEvento = 'EV-503');
 
-INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono)
+INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
 SELECT 'Bienvenido a la bandeja de notificaciones',
        'Desde aquí verás los avisos de actas firmadas y de nuevas solicitudes.',
-       NOW(), 'ENVIADA', 2, NULL, NULL, 'bi-bell'
+       NOW(), 'ENVIADA', 2, NULL, NULL, 'bi-bell', 'ADMINISTRADOR'
   FROM DUAL
  WHERE NOT EXISTS (SELECT 1 FROM NOTIFICACION
                     WHERE idDestinatario = 2 AND asunto = 'Bienvenido a la bandeja de notificaciones');
@@ -5917,7 +5955,8 @@ CREATE PROCEDURE sp_tmp_sembrar_notificacion(
     IN p_enlace         VARCHAR(200),
     IN p_icono          VARCHAR(40),
     IN p_leida          BOOLEAN,
-    IN p_horasAtras     INT
+    IN p_horasAtras     INT,
+    IN p_rol            VARCHAR(20)
 )
 BEGIN
     -- Solo se inserta si aun no existe: el script se puede repetir.
@@ -5926,11 +5965,11 @@ BEGIN
                       AND asunto = p_asunto
                       AND (idEvento <=> p_idEvento)) THEN
         INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario,
-                                  idEvento, enlace, icono, fechaLectura)
+                                  idEvento, enlace, icono, fechaLectura, rol)
         VALUES (p_asunto, p_mensaje, NOW() - INTERVAL p_horasAtras HOUR,
                 IF(p_leida, 'LEIDA', 'ENVIADA'), p_idDestinatario,
                 p_idEvento, p_enlace, p_icono,
-                IF(p_leida, NOW() - INTERVAL GREATEST(p_horasAtras - 1, 0) HOUR, NULL));
+                IF(p_leida, NOW() - INTERVAL GREATEST(p_horasAtras - 1, 0) HOUR, NULL), p_rol);
     END IF;
 END$$
 DELIMITER ;
@@ -5938,35 +5977,35 @@ DELIMITER ;
 -- Jorge Paredes (Administrador): acciones que le tocan y una ya leida.
 CALL sp_tmp_sembrar_notificacion(2, 'Nueva acta de entrada por registrar',
      'El evento Charla de Ciberseguridad para Estudiantes fue aprobado. Registra el acta de entrada de Laboratorio V-201 y fírmala como administrador.',
-     'EV-504', 'actas/recepcion/registrar/EV-504', 'bi-box-arrow-in-right', FALSE, 2);
+     'EV-504', 'actas/recepcion/registrar/EV-504', 'bi-box-arrow-in-right', FALSE, 2, 'ADMINISTRADOR');
 CALL sp_tmp_sembrar_notificacion(2, 'Acta de salida por registrar',
      'El Taller de Python para Ciencia de Datos ya se realizó y el organizador firmó la entrada. Registra la devolución de Laboratorio V-201.',
-     'EV-506', 'actas/salida/registrar/EV-506', 'bi-box-arrow-right', FALSE, 5);
+     'EV-506', 'actas/salida/registrar/EV-506', 'bi-box-arrow-right', FALSE, 5, 'ADMINISTRADOR');
 CALL sp_tmp_sembrar_notificacion(2, 'Devolución pendiente de registro',
      'El Seminario de Derecho Digital terminó ayer. Registra el acta de salida con el conteo del inventario.',
-     'EV-507', 'actas/salida/registrar/EV-507', 'bi-box-arrow-right', FALSE, 20);
+     'EV-507', 'actas/salida/registrar/EV-507', 'bi-box-arrow-right', FALSE, 20, 'ADMINISTRADOR');
 CALL sp_tmp_sembrar_notificacion(2, 'Acta firmada por el organizador',
      'Círculo de IA PUCP firmó el acta de entrada del Taller de Inteligencia Artificial Generativa en conformidad.',
-     'EV-501', 'actas/ver/REC-EV-501', 'bi-pen', TRUE, 72);
+     'EV-501', 'actas/ver/REC-EV-501', 'bi-pen', TRUE, 72, 'ADMINISTRADOR');
 
 -- Circulo de IA (Organizador): dos firmas pendientes y una confirmacion ya leida.
 CALL sp_tmp_sembrar_notificacion(11, 'Acta de entrada pendiente de tu firma',
      'El administrador generó el acta de entrada de Laboratorio V-201 para el Workshop de Robótica Educativa. Revísala y fírmala digitalmente.',
-     'EV-508', 'actas/ver/REC-EV-508', 'bi-pen', FALSE, 3);
+     'EV-508', 'actas/ver/REC-EV-508', 'bi-pen', FALSE, 3, 'ORGANIZADOR');
 CALL sp_tmp_sembrar_notificacion(11, 'Acta de salida pendiente de tu firma',
      'El administrador registró la devolución de Laboratorio V-201 (Feria de Emprendimiento TI) con daños reportados. Revísala y fírmala digitalmente.',
-     'EV-509', 'actas/ver/SAL-EV-509', 'bi-pen', FALSE, 30);
+     'EV-509', 'actas/ver/SAL-EV-509', 'bi-pen', FALSE, 30, 'ORGANIZADOR');
 CALL sp_tmp_sembrar_notificacion(11, 'Acta de entrada firmada correctamente',
      'Tu firma quedó registrada en el acta de entrada del Taller de Python para Ciencia de Datos.',
-     'EV-506', 'actas/ver/REC-EV-506', 'bi-patch-check', TRUE, 48);
+     'EV-506', 'actas/ver/REC-EV-506', 'bi-patch-check', TRUE, 48, 'ORGANIZADOR');
 
 -- Valentino Ramirez (Autoridad): un aviso informativo SIN enlace y una confirmacion leida.
 CALL sp_tmp_sembrar_notificacion(12, 'Tu evento fue aprobado',
      'La Hackaton de Datos Abiertos fue aprobada. El administrador del espacio generará el acta de entrada antes del evento.',
-     'EV-505', NULL, 'bi-calendar-check', FALSE, 6);
+     'EV-505', NULL, 'bi-calendar-check', FALSE, 6, 'ORGANIZADOR');
 CALL sp_tmp_sembrar_notificacion(12, 'Acta de entrada firmada correctamente',
      'Tu firma como autoridad responsable quedó registrada en el acta de entrada del Seminario de Derecho Digital.',
-     'EV-507', 'actas/ver/REC-EV-507', 'bi-patch-check', TRUE, 24);
+     'EV-507', 'actas/ver/REC-EV-507', 'bi-patch-check', TRUE, 24, 'AUTORIDAD');
 
 DROP PROCEDURE IF EXISTS sp_tmp_sembrar_notificacion;
 
@@ -6002,9 +6041,9 @@ BEGIN
     SELECT e.tipoEvento,
            COUNT(DISTINCT e.idEvento)                                     AS totalEventos,
            COUNT(i.idInscripcion)                                         AS totalInscritos,
-           SUM(CASE WHEN i.asistioAlEvento = 1 THEN 1 ELSE 0 END)         AS totalAsistentes,
+           SUM(CASE WHEN i.estadoInscripcion = 'CONFIRMADA' THEN 1 ELSE 0 END)         AS totalAsistentes,
            ROUND(CASE WHEN COUNT(i.idInscripcion) > 0
-                THEN (SUM(CASE WHEN i.asistioAlEvento = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(i.idInscripcion))
+                THEN (SUM(CASE WHEN i.estadoInscripcion = 'CONFIRMADA' THEN 1 ELSE 0 END) * 100.0 / COUNT(i.idInscripcion))
                 ELSE 0 END, 1)                                            AS tasaAsistencia
     FROM EVENTO e
     JOIN ESPACIO esp    ON esp.idEspacio = e.idEspacio
@@ -6029,9 +6068,9 @@ BEGIN
            esp.capacidadMaxima,
            o.nombre                                                       AS oficina,
            COUNT(i.idInscripcion)                                         AS inscritos,
-           SUM(CASE WHEN i.asistioAlEvento = 1 THEN 1 ELSE 0 END)         AS asistentes,
+           SUM(CASE WHEN i.estadoInscripcion = 'CONFIRMADA' THEN 1 ELSE 0 END)         AS asistentes,
            ROUND(CASE WHEN COUNT(i.idInscripcion) > 0
-                THEN (SUM(CASE WHEN i.asistioAlEvento = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(i.idInscripcion))
+                THEN (SUM(CASE WHEN i.estadoInscripcion = 'CONFIRMADA' THEN 1 ELSE 0 END) * 100.0 / COUNT(i.idInscripcion))
                 ELSE 0 END, 1)                                            AS tasaAsistencia
     FROM EVENTO e
     JOIN ESPACIO esp    ON esp.idEspacio = e.idEspacio
@@ -6060,7 +6099,7 @@ BEGIN
            o.nombre                                                       AS oficina,
            COUNT(DISTINCT esp.idEspacio)                                  AS espacios,
            COUNT(DISTINCT e.idEvento)                                     AS eventos,
-           COALESCE(ROUND(AVG(CASE WHEN e.idEvento IS NOT NULL AND esp.capacidadMaxima > 0 THEN LEAST(100, COALESCE((SELECT COUNT(*) FROM INSCRIPCION ins WHERE ins.idEvento = e.idEvento AND ins.asistioAlEvento = 1), 0) * 100.0 / esp.capacidadMaxima) END), 1), 0)                                            AS aforoPromedio
+           COALESCE(ROUND(AVG(CASE WHEN e.idEvento IS NOT NULL AND esp.capacidadMaxima > 0 THEN LEAST(100, COALESCE((SELECT COUNT(*) FROM INSCRIPCION ins WHERE ins.idEvento = e.idEvento AND ins.estadoInscripcion = 'CONFIRMADA'), 0) * 100.0 / esp.capacidadMaxima) END), 1), 0)                                            AS aforoPromedio
     FROM OFICINA o
     JOIN ESPACIO esp ON esp.idOficina = o.idOficina
     LEFT JOIN EVENTO e ON e.idEspacio = esp.idEspacio
@@ -6093,7 +6132,7 @@ BEGIN
     LEFT JOIN (
         SELECT idEvento, COUNT(*) AS asistentes
         FROM INSCRIPCION
-        WHERE asistioAlEvento = 1
+        WHERE estadoInscripcion = 'CONFIRMADA'
         GROUP BY idEvento
     ) sub ON sub.idEvento = e.idEvento
     WHERE (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
@@ -6115,7 +6154,7 @@ BEGIN
            MONTH(e.fecha)                                                 AS mes,
            COUNT(DISTINCT e.idEvento)                                     AS totalEventos,
            COUNT(i.idInscripcion)                                         AS totalInscritos,
-           SUM(CASE WHEN i.asistioAlEvento = 1 THEN 1 ELSE 0 END)         AS totalAsistentes
+           SUM(CASE WHEN i.estadoInscripcion = 'CONFIRMADA' THEN 1 ELSE 0 END)         AS totalAsistentes
     FROM EVENTO e
     JOIN ESPACIO esp    ON esp.idEspacio = e.idEspacio
     LEFT JOIN OFICINA o ON o.idOficina = esp.idOficina
@@ -6131,9 +6170,9 @@ BEGIN
     SELECT COALESCE(NULLIF(org.unidad, ''), c.nombre, 'Sin organizacion') AS facultad,
            COUNT(DISTINCT e.idEvento)                                     AS totalEventos,
            COUNT(i.idInscripcion)                                         AS totalInscritos,
-           SUM(CASE WHEN i.asistioAlEvento = 1 THEN 1 ELSE 0 END)         AS totalAsistentes,
+           SUM(CASE WHEN i.estadoInscripcion = 'CONFIRMADA' THEN 1 ELSE 0 END)         AS totalAsistentes,
            ROUND(CASE WHEN COUNT(DISTINCT e.idEvento) > 0
-                THEN (SUM(CASE WHEN i.asistioAlEvento = 1 THEN 1 ELSE 0 END) * 1.0 / COUNT(DISTINCT e.idEvento))
+                THEN (SUM(CASE WHEN i.estadoInscripcion = 'CONFIRMADA' THEN 1 ELSE 0 END) * 1.0 / COUNT(DISTINCT e.idEvento))
                 ELSE 0 END, 1)                                            AS promedioPorEvento
     FROM EVENTO e
     JOIN ESPACIO esp           ON esp.idEspacio = e.idEspacio
@@ -6733,11 +6772,11 @@ BEGIN
      WHERE ai.cantidadVerificada < ai.cantidadEsperada;
 
     IF v_incidencias > 0 THEN
-        INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono)
+        INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
         SELECT 'Daños o faltantes en un espacio',
                CONCAT('La devolución de ', es.nombre, ' (', e.nombre, ') reportó ', v_incidencias,
                       ' artículo(s) con daños o faltantes. El inventario del espacio quedó con lo contado: repón o da de baja lo que corresponda.'),
-               NOW(), 'ENVIADA', va.idAutoridad, e.idEvento, CONCAT('actas/ver/', p_idActa), 'bi-exclamation-triangle'
+               NOW(), 'ENVIADA', va.idAutoridad, e.idEvento, CONCAT('actas/ver/', p_idActa), 'bi-exclamation-triangle', 'AUTORIDAD'
           FROM ACTA a
           JOIN EVENTO e ON e.idEvento = a.idEvento
           JOIN ESPACIO es ON es.idEspacio = e.idEspacio
@@ -6749,8 +6788,8 @@ END$$
 -- Publica lo que haya en la tabla temporal tmp_avisos, una sola vez por (tipo, referencia, destinatario).
 CREATE PROCEDURE sp_publicar_avisos_automaticos()
 BEGIN
-    INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono)
-    SELECT t.asunto, t.mensaje, NOW(), 'ENVIADA', t.idDestinatario, t.idEvento, t.enlace, t.icono
+    INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
+    SELECT t.asunto, t.mensaje, NOW(), 'ENVIADA', t.idDestinatario, t.idEvento, t.enlace, t.icono, t.rol
       FROM tmp_avisos t
      WHERE NOT EXISTS (SELECT 1 FROM AUTO_AVISO x
                         WHERE x.tipo = t.tipo AND x.referencia = t.referencia AND x.idDestinatario = t.idDestinatario);
@@ -6772,7 +6811,8 @@ BEGIN
         mensaje        TEXT         NOT NULL,
         idEvento       VARCHAR(20)  NULL,
         enlace         VARCHAR(200) NULL,
-        icono          VARCHAR(40)  NULL
+        icono          VARCHAR(40)  NULL,
+        rol            VARCHAR(20)  NOT NULL DEFAULT 'ASISTENTE'
     );
     DELETE FROM tmp_avisos;
 
@@ -6785,7 +6825,7 @@ BEGIN
            'Recordatorio: tu evento empieza pronto',
            CONCAT('«', e.nombre, '» es el ', DATE_FORMAT(e.fecha, '%d/%m/%Y'), ' a las ',
                   TIME_FORMAT(e.horaInicio, '%H:%i'), ' en ', es.nombre, '.'),
-           e.idEvento, CONCAT('eventos/ver/', e.idEvento), 'bi-alarm'
+           e.idEvento, CONCAT('eventos/ver/', e.idEvento), 'bi-alarm', 'ASISTENTE'
       FROM EVENTO e
       JOIN ESPACIO es    ON es.idEspacio = e.idEspacio
       JOIN INSCRIPCION i ON i.idEvento = e.idEvento AND i.estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA')
@@ -6799,7 +6839,7 @@ BEGIN
                   TIME_FORMAT(e.horaInicio, '%H:%i'), ' en ', es.nombre, '. Hay ',
                   (SELECT COUNT(*) FROM INSCRIPCION i2 WHERE i2.idEvento = e.idEvento
                       AND i2.estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA')), ' inscritos.'),
-           e.idEvento, CONCAT('solicitudes/seguimiento/', e.idEvento), 'bi-alarm'
+           e.idEvento, CONCAT('solicitudes/seguimiento/', e.idEvento), 'bi-alarm', 'ORGANIZADOR'
       FROM EVENTO e
       JOIN ESPACIO es ON es.idEspacio = e.idEspacio
      WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
@@ -6813,7 +6853,7 @@ BEGIN
            CONCAT('«', e.nombre, '» es el ', DATE_FORMAT(e.fecha, '%d/%m/%Y'), ' a las ',
                   TIME_FORMAT(e.horaInicio, '%H:%i'), ' en ', es.nombre,
                   '. Revisa el borrador del acta de entrada y fírmala.'),
-           e.idEvento, CONCAT('actas/recepcion/registrar/', e.idEvento), 'bi-box-arrow-in-right'
+           e.idEvento, CONCAT('actas/recepcion/registrar/', e.idEvento), 'bi-box-arrow-in-right', 'ADMINISTRADOR'
       FROM EVENTO e
       JOIN ESPACIO es ON es.idEspacio = e.idEspacio
       JOIN vw_administrador_de_oficina va ON va.idOficina = es.idOficina
@@ -6828,7 +6868,7 @@ BEGIN
     SELECT 'FIRMA48', ac.idActa, e.idOrganizador,
            'Tienes un acta sin firmar',
            CONCAT('El acta ', ac.idActa, ' de «', e.nombre, '» espera tu firma desde hace más de 48 horas.'),
-           e.idEvento, CONCAT('actas/ver/', ac.idActa), 'bi-pen'
+           e.idEvento, CONCAT('actas/ver/', ac.idActa), 'bi-pen', 'ORGANIZADOR'
       FROM ACTA ac
       JOIN EVENTO e ON e.idEvento = ac.idEvento
       JOIN FIRMA_ACTA fa ON fa.idActa = ac.idActa AND fa.rolFirmante = 'ADMINISTRADOR'
@@ -6842,7 +6882,7 @@ BEGIN
            'Acta de salida por registrar',
            CONCAT('«', e.nombre, '» ya terminó. Cuenta el inventario de ', es.nombre,
                   ' y completa el acta de salida (el borrador está listo).'),
-           e.idEvento, CONCAT('actas/salida/registrar/', e.idEvento), 'bi-box-arrow-right'
+           e.idEvento, CONCAT('actas/salida/registrar/', e.idEvento), 'bi-box-arrow-right', 'ADMINISTRADOR'
       FROM EVENTO e
       JOIN ESPACIO es ON es.idEspacio = e.idEspacio
       JOIN vw_administrador_de_oficina va ON va.idOficina = es.idOficina
@@ -6859,17 +6899,282 @@ BEGIN
     SELECT 'ENCUESTA', e.idEvento, i.idAsistente,
            'Cuéntanos cómo estuvo el evento',
            CONCAT('«', e.nombre, '» ya terminó. Responde la encuesta de satisfacción: tienes 7 días.'),
-           e.idEvento, CONCAT('encuestas/registrar/', i.idInscripcion), 'bi-star'
+           e.idEvento, CONCAT('encuestas/registrar/', i.idInscripcion), 'bi-star', 'ASISTENTE'
       FROM EVENTO e
       JOIN INSCRIPCION i ON i.idEvento = e.idEvento
      WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
        AND TIMESTAMP(e.fecha, e.horaFin) <= NOW()
        AND e.fecha >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
-       AND (i.asistioAlEvento = TRUE OR i.estadoInscripcion = 'CONFIRMADA')
-       AND i.estadoInscripcion <> 'CANCELADA'
+       AND i.estadoInscripcion = 'CONFIRMADA'
        AND NOT EXISTS (SELECT 1 FROM ENCUESTA enc WHERE enc.idInscripcion = i.idInscripcion);
 
     CALL sp_publicar_avisos_automaticos();
 END$$
 
 DELIMITER ;
+
+
+-- #####################################################################
+-- ## Estructura institucional: direcciones, oficinas, espacios, autoridades y administradores
+-- ## (SOLO datos; va al final porque usa la clave (idAsistente, idOficina) de ADMINISTRADOR,
+-- ##  que cambia mas arriba, y los procedimientos de usuarios).
+-- ## Se puede volver a ejecutar sin duplicar filas.
+-- #####################################################################
+USE eventia;
+SET NAMES utf8mb4;
+SET SQL_SAFE_UPDATES = 0;   -- Workbench bloquea UPDATE/DELETE sin clave en el WHERE
+
+-- ---------------------------------------------------------------------
+-- 1. Direcciones (1 y 2 ya existen) y oficinas (1 y 2 ya existen)
+-- ---------------------------------------------------------------------
+INSERT IGNORE INTO DIRECCION (nombre) VALUES
+    ('Direccion de Infraestructura y Servicios Generales'),
+    ('Direccion de Biblioteca y Recursos de Informacion'),
+    ('Direccion Academica'),
+    ('Direccion de Comunicaciones e Imagen Institucional');
+
+INSERT IGNORE INTO OFICINA (nombre) VALUES
+    ('Oficina de Eventos y Protocolo'),
+    ('Oficina de Deportes'),
+    ('Oficina de Biblioteca'),
+    ('Oficina de Mantenimiento y Areas Verdes'),
+    ('Oficina de Laboratorios de Ciencias');
+
+-- Cada oficina pertenece a una sola direccion.
+--   Dir 1 Asuntos Estudiantiles ........ Of Deportes
+--   Dir 2 Tecnologias de Informacion ... Of Servicios Informaticos
+--   Dir 3 Infraestructura y Serv. Gen. . Of Infraestructura, Of Mantenimiento y Areas Verdes
+--   Dir 4 Biblioteca y Rec. de Inform. . Of Biblioteca
+--   Dir 5 Academica .................... Of Laboratorios de Ciencias
+--   Dir 6 Comunicaciones e Imagen ...... Of Eventos y Protocolo
+DELETE dof FROM DIRECCION_OFICINA dof
+  JOIN OFICINA o ON o.idOficina = dof.idOficina
+ WHERE o.nombre IN ('Oficina de Infraestructura', 'Oficina de Servicios Informaticos', 'Oficina de Eventos y Protocolo',
+                    'Oficina de Deportes', 'Oficina de Biblioteca', 'Oficina de Mantenimiento y Areas Verdes',
+                    'Oficina de Laboratorios de Ciencias');
+
+INSERT INTO DIRECCION_OFICINA (idDireccion, idOficina)
+SELECT d.idDireccion, o.idOficina
+  FROM (SELECT 'Oficina de Deportes' AS ofi, 'Direccion de Asuntos Estudiantiles' AS dir
+        UNION ALL SELECT 'Oficina de Servicios Informaticos',        'Direccion de Tecnologias de Informacion'
+        UNION ALL SELECT 'Oficina de Infraestructura',               'Direccion de Infraestructura y Servicios Generales'
+        UNION ALL SELECT 'Oficina de Mantenimiento y Areas Verdes',  'Direccion de Infraestructura y Servicios Generales'
+        UNION ALL SELECT 'Oficina de Biblioteca',                    'Direccion de Biblioteca y Recursos de Informacion'
+        UNION ALL SELECT 'Oficina de Laboratorios de Ciencias',      'Direccion Academica'
+        UNION ALL SELECT 'Oficina de Eventos y Protocolo',           'Direccion de Comunicaciones e Imagen Institucional') m
+  JOIN OFICINA o   ON o.nombre = m.ofi
+  JOIN DIRECCION d ON d.nombre = m.dir;
+
+-- ---------------------------------------------------------------------
+-- 2. Espacios: los 7 existentes pasan a su oficina; se agregan 23 mas (30 en total)
+-- ---------------------------------------------------------------------
+UPDATE ESPACIO SET ubicacion = 'Facultad de Ciencias e Ingenieria'
+ WHERE nombre = 'Auditorio de Ingenieria' AND ubicacion = 'Pabellon V - 1er piso';
+
+INSERT IGNORE INTO ESPACIO (nombre, tipoEspacio, ubicacion, capacidadMaxima, idOficina)
+SELECT m.nombre, m.tipo, m.ubicacion, m.capacidad, o.idOficina
+  FROM (
+        SELECT 'Auditorio de Ingenieria' AS nombre, 'AUDITORIO' AS tipo, 'Facultad de Ciencias e Ingenieria' AS ubicacion, 120 AS capacidad, 'Oficina de Eventos y Protocolo' AS ofi
+  UNION ALL SELECT 'Laboratorio V-201',             'LABORATORIO',         'Pabellon V - 2do piso',               30,  'Oficina de Laboratorios de Ciencias'
+  UNION ALL SELECT 'Sala de usos multiples A',      'SALA_USOS_MULTIPLES', 'Complejo Mac Gregor',                 60,  'Oficina de Eventos y Protocolo'
+  UNION ALL SELECT 'Aula H-203',                    'SALON',               'Pabellon H - 2do piso',               45,  'Oficina de Infraestructura'
+  UNION ALL SELECT 'Cancha de futbol',              'CANCHA_DEPORTIVA',    'Complejo Polideportivo',              200, 'Oficina de Deportes'
+  UNION ALL SELECT 'Sala de estudio BC-301',        'SALA_ESTUDIO',        'Biblioteca Central',                  35,  'Oficina de Biblioteca'
+  UNION ALL SELECT 'Explanada de Letras',           'AREA_VERDE',          'Frente a Letras',                     500, 'Oficina de Mantenimiento y Areas Verdes'
+  UNION ALL SELECT 'Auditorio Principal',           'AUDITORIO',           'Campus Central - Edificio Principal', 400, 'Oficina de Eventos y Protocolo'
+  UNION ALL SELECT 'Auditorio de Letras',           'AUDITORIO',           'Facultad de Letras - 1er piso',       250, 'Oficina de Eventos y Protocolo'
+  UNION ALL SELECT 'Auditorio de Ciencias Sociales','AUDITORIO',           'Facultad de Ciencias Sociales',       180, 'Oficina de Eventos y Protocolo'
+  UNION ALL SELECT 'Aula H-101',                    'SALON',               'Pabellon H - 1er piso',               40,  'Oficina de Infraestructura'
+  UNION ALL SELECT 'Aula H-305',                    'SALON',               'Pabellon H - 3er piso',               50,  'Oficina de Infraestructura'
+  UNION ALL SELECT 'Aula V-102',                    'SALON',               'Pabellon V - 1er piso',               60,  'Oficina de Infraestructura'
+  UNION ALL SELECT 'Aula magna de Derecho',         'SALON',               'Facultad de Derecho - 2do piso',      90,  'Oficina de Infraestructura'
+  UNION ALL SELECT 'Laboratorio V-202',             'LABORATORIO',         'Pabellon V - 2do piso',               30,  'Oficina de Laboratorios de Ciencias'
+  UNION ALL SELECT 'Laboratorio de Computo L-01',   'LABORATORIO',         'Pabellon L - 1er piso',               40,  'Oficina de Servicios Informaticos'
+  UNION ALL SELECT 'Laboratorio de Computo L-02',   'LABORATORIO',         'Pabellon L - 1er piso',               40,  'Oficina de Servicios Informaticos'
+  UNION ALL SELECT 'Laboratorio de Fisica',         'LABORATORIO',         'Pabellon de Ciencias - 2do piso',     25,  'Oficina de Laboratorios de Ciencias'
+  UNION ALL SELECT 'Laboratorio de Quimica',        'LABORATORIO',         'Pabellon de Ciencias - 1er piso',     25,  'Oficina de Laboratorios de Ciencias'
+  UNION ALL SELECT 'Sala de usos multiples B',      'SALA_USOS_MULTIPLES', 'Complejo Mac Gregor',                 80,  'Oficina de Eventos y Protocolo'
+  UNION ALL SELECT 'Sala de reuniones Rectorado',   'SALA_USOS_MULTIPLES', 'Edificio Principal - 3er piso',       20,  'Oficina de Eventos y Protocolo'
+  UNION ALL SELECT 'Sala de conferencias CISE',     'SALA_USOS_MULTIPLES', 'Pabellon de Ingenieria - 3er piso',   70,  'Oficina de Servicios Informaticos'
+  UNION ALL SELECT 'Sala de estudio BC-302',        'SALA_ESTUDIO',        'Biblioteca Central',                  35,  'Oficina de Biblioteca'
+  UNION ALL SELECT 'Sala de estudio grupal BC-101', 'SALA_ESTUDIO',        'Biblioteca Central - 1er piso',       12,  'Oficina de Biblioteca'
+  UNION ALL SELECT 'Cancha de basquet',             'CANCHA_DEPORTIVA',    'Complejo Polideportivo',              150, 'Oficina de Deportes'
+  UNION ALL SELECT 'Cancha de voley',               'CANCHA_DEPORTIVA',    'Complejo Polideportivo',              120, 'Oficina de Deportes'
+  UNION ALL SELECT 'Losa multiuso',                 'CANCHA_DEPORTIVA',    'Complejo Polideportivo',              100, 'Oficina de Deportes'
+  UNION ALL SELECT 'Jardin de Ciencias',            'AREA_VERDE',          'Frente a Pabellon de Ciencias',       300, 'Oficina de Mantenimiento y Areas Verdes'
+  UNION ALL SELECT 'Plaza Central',                 'AREA_VERDE',          'Campus Central',                      800, 'Oficina de Mantenimiento y Areas Verdes'
+  UNION ALL SELECT 'Patio de Derecho',              'AREA_VERDE',          'Facultad de Derecho',                 200, 'Oficina de Mantenimiento y Areas Verdes'
+       ) m
+  JOIN OFICINA o ON o.nombre = m.ofi;
+
+-- Los espacios que ya existian cambian de oficina (los nuevos ya entran en la suya).
+UPDATE ESPACIO e
+  JOIN (SELECT 'Auditorio de Ingenieria' AS nombre, 'Oficina de Eventos y Protocolo' AS ofi
+  UNION ALL SELECT 'Laboratorio V-201',        'Oficina de Laboratorios de Ciencias'
+  UNION ALL SELECT 'Sala de usos multiples A', 'Oficina de Eventos y Protocolo'
+  UNION ALL SELECT 'Cancha de futbol',         'Oficina de Deportes'
+  UNION ALL SELECT 'Sala de estudio BC-301',   'Oficina de Biblioteca'
+  UNION ALL SELECT 'Explanada de Letras',      'Oficina de Mantenimiento y Areas Verdes') m ON m.nombre = e.nombre
+  JOIN OFICINA o ON o.nombre = m.ofi
+   SET e.idOficina = o.idOficina;
+
+-- Inventario de ejemplo de los espacios nuevos (usa articulos del catalogo existente).
+INSERT IGNORE INTO ITEM_INVENTARIO (idEspacio, idArticulo, cantidad)
+SELECT e.idEspacio, a.idArticulo, v.cantidad
+  FROM (
+        SELECT 'Auditorio Principal' AS espacio, 'Butaca' AS articulo, 400 AS cantidad
+  UNION ALL SELECT 'Auditorio Principal',            'Proyector multimedia',       2
+  UNION ALL SELECT 'Auditorio Principal',            'Microfono inalambrico',      6
+  UNION ALL SELECT 'Auditorio Principal',            'Sistema de sonido',          1
+  UNION ALL SELECT 'Auditorio de Letras',            'Butaca',                     250
+  UNION ALL SELECT 'Auditorio de Letras',            'Proyector multimedia',       1
+  UNION ALL SELECT 'Auditorio de Letras',            'Microfono inalambrico',      4
+  UNION ALL SELECT 'Auditorio de Ciencias Sociales', 'Butaca',                     180
+  UNION ALL SELECT 'Auditorio de Ciencias Sociales', 'Proyector multimedia',       1
+  UNION ALL SELECT 'Auditorio de Ciencias Sociales', 'Podio',                      1
+  UNION ALL SELECT 'Aula H-101',                     'Carpeta',                    40
+  UNION ALL SELECT 'Aula H-101',                     'Pizarra acrilica',           1
+  UNION ALL SELECT 'Aula H-305',                     'Carpeta',                    50
+  UNION ALL SELECT 'Aula H-305',                     'Proyector multimedia',       1
+  UNION ALL SELECT 'Aula V-102',                     'Carpeta',                    60
+  UNION ALL SELECT 'Aula V-102',                     'Pizarra acrilica',           2
+  UNION ALL SELECT 'Aula magna de Derecho',          'Butaca',                     90
+  UNION ALL SELECT 'Aula magna de Derecho',          'Proyector multimedia',       1
+  UNION ALL SELECT 'Laboratorio V-202',              'Computadora de escritorio',  30
+  UNION ALL SELECT 'Laboratorio V-202',              'Pizarra acrilica',           2
+  UNION ALL SELECT 'Laboratorio de Computo L-01',    'Computadora de escritorio',  40
+  UNION ALL SELECT 'Laboratorio de Computo L-01',    'Punto de red cableado',      40
+  UNION ALL SELECT 'Laboratorio de Computo L-02',    'Computadora de escritorio',  40
+  UNION ALL SELECT 'Laboratorio de Computo L-02',    'Punto de red cableado',      40
+  UNION ALL SELECT 'Laboratorio de Fisica',          'Pizarra acrilica',           1
+  UNION ALL SELECT 'Laboratorio de Fisica',          'Extintor',                   2
+  UNION ALL SELECT 'Laboratorio de Quimica',         'Pizarra acrilica',           1
+  UNION ALL SELECT 'Laboratorio de Quimica',         'Extintor',                   2
+  UNION ALL SELECT 'Sala de usos multiples B',       'Silla apilable',             80
+  UNION ALL SELECT 'Sala de usos multiples B',       'Mesa plegable',              20
+  UNION ALL SELECT 'Sala de reuniones Rectorado',    'Silla apilable',             20
+  UNION ALL SELECT 'Sala de reuniones Rectorado',    'Pantalla LED',               1
+  UNION ALL SELECT 'Sala de conferencias CISE',      'Silla apilable',             70
+  UNION ALL SELECT 'Sala de conferencias CISE',      'Proyector multimedia',       1
+  UNION ALL SELECT 'Sala de estudio BC-302',         'Mesa plegable',              8
+  UNION ALL SELECT 'Sala de estudio BC-302',         'Punto de red cableado',      10
+  UNION ALL SELECT 'Sala de estudio grupal BC-101',  'Mesa plegable',              2
+  UNION ALL SELECT 'Sala de estudio grupal BC-101',  'Pizarra acrilica',           1
+  UNION ALL SELECT 'Cancha de basquet',              'Tablero de basquet',         2
+  UNION ALL SELECT 'Cancha de voley',                'Extintor',                   1
+  UNION ALL SELECT 'Losa multiuso',                  'Extintor',                   1
+  UNION ALL SELECT 'Jardin de Ciencias',             'Silla apilable',             100
+  UNION ALL SELECT 'Plaza Central',                  'Sistema de sonido',          1
+  UNION ALL SELECT 'Plaza Central',                  'Silla apilable',             200
+  UNION ALL SELECT 'Patio de Derecho',               'Silla apilable',             80
+       ) v
+  JOIN ESPACIO e  ON e.nombre = v.espacio
+  JOIN ARTICULO a ON a.nombre = v.articulo;
+
+-- ---------------------------------------------------------------------
+-- 3. Cuentas reales de la PUCP (3 autoridades y 3 administradores)
+--    No se guardan contrasenas: las valida siempre la API de login de la PUCP.
+--    El documento de identidad es provisional (el codigo); se corrige luego en Usuarios.
+-- ---------------------------------------------------------------------
+INSERT IGNORE INTO ASISTENTE (documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno,
+                              correoElectronico, idCategoriaUsuario, tipoCuenta, rolExterno)
+SELECT '20205831', '20205831', 'Carlos Eduardo', 'Vargas', 'Reyes', 'a20205831@pucp.edu.pe',
+       idCategoriaUsuario, 'PERSONA', 'AUTORIDAD' FROM CATEGORIA_USUARIO WHERE nombre = 'AUTORIDADES_UNIDAD_ACADEMICA'
+UNION ALL
+SELECT '20214725', '20214725', 'Ana Lucía', 'Castillo', 'Diaz', 'a20214725@pucp.edu.pe',
+       idCategoriaUsuario, 'PERSONA', 'AUTORIDAD' FROM CATEGORIA_USUARIO WHERE nombre = 'AUTORIDADES_UNIDAD_ACADEMICA'
+UNION ALL
+SELECT '19800401', '19800401', 'Baptiste', 'Masseline', 'Magnan', 'a19800401@pucp.edu.pe',
+       idCategoriaUsuario, 'PERSONA', 'AUTORIDAD' FROM CATEGORIA_USUARIO WHERE nombre = 'ALTAS_AUTORIDADES'
+UNION ALL
+SELECT '20209218', '20209218', 'Sebastián Mateo', 'Torres', 'Gutierrez', 'a20209218@pucp.edu.pe',
+       idCategoriaUsuario, 'PERSONA', 'ADMINISTRADOR' FROM CATEGORIA_USUARIO WHERE nombre = 'CARGOS_ADMINISTRATIVOS'
+UNION ALL
+SELECT '20216504', '20216504', 'Gabriel Alejandro', 'Herrera', 'Espinoza', 'a20216504@pucp.edu.pe',
+       idCategoriaUsuario, 'PERSONA', 'ADMINISTRADOR' FROM CATEGORIA_USUARIO WHERE nombre = 'CARGOS_ADMINISTRATIVOS'
+UNION ALL
+SELECT '20057238', '20057238', 'César Augusto', 'Ruiz', 'Vergara', 'a20057238@pucp.edu.pe',
+       idCategoriaUsuario, 'PERSONA', 'ADMINISTRADOR' FROM CATEGORIA_USUARIO WHERE nombre = 'CARGOS_ADMINISTRATIVOS';
+
+-- Filas de rol (AUTORIDAD / ORGANIZADOR) que pide la categoria de cada cuenta.
+SET @id := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20205831');
+CALL sp_sincronizar_roles_asistente(@id);
+SET @id := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20214725');
+CALL sp_sincronizar_roles_asistente(@id);
+SET @id := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '19800401');
+CALL sp_sincronizar_roles_asistente(@id);
+
+-- ---------------------------------------------------------------------
+-- 4. Autoridades: una por direccion; una autoridad puede tener varias
+--    Carlos Vargas ...... Dir Academica, Dir de Tecnologias de Informacion
+--    Ana Castillo ....... Dir de Asuntos Estudiantiles, Dir de Infraestructura y Servicios Generales
+--    Baptiste Masseline . Dir de Comunicaciones e Imagen Institucional, Dir de Biblioteca y Recursos de Informacion
+-- ---------------------------------------------------------------------
+SET @dir := (SELECT idDireccion FROM DIRECCION WHERE nombre = 'Direccion Academica');
+SET @aut := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20205831');
+CALL sp_asignar_autoridad_direccion(@dir, @aut);
+SET @dir := (SELECT idDireccion FROM DIRECCION WHERE nombre = 'Direccion de Tecnologias de Informacion');
+SET @aut := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20205831');
+CALL sp_asignar_autoridad_direccion(@dir, @aut);
+SET @dir := (SELECT idDireccion FROM DIRECCION WHERE nombre = 'Direccion de Asuntos Estudiantiles');
+SET @aut := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20214725');
+CALL sp_asignar_autoridad_direccion(@dir, @aut);
+SET @dir := (SELECT idDireccion FROM DIRECCION WHERE nombre = 'Direccion de Infraestructura y Servicios Generales');
+SET @aut := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20214725');
+CALL sp_asignar_autoridad_direccion(@dir, @aut);
+SET @dir := (SELECT idDireccion FROM DIRECCION WHERE nombre = 'Direccion de Comunicaciones e Imagen Institucional');
+SET @aut := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '19800401');
+CALL sp_asignar_autoridad_direccion(@dir, @aut);
+SET @dir := (SELECT idDireccion FROM DIRECCION WHERE nombre = 'Direccion de Biblioteca y Recursos de Informacion');
+SET @aut := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '19800401');
+CALL sp_asignar_autoridad_direccion(@dir, @aut);
+
+-- ---------------------------------------------------------------------
+-- 5. Administradores: una oficina tiene UN administrador; una persona puede tener varias oficinas
+--    Sebastian Torres ... Of Infraestructura, Of Mantenimiento y Areas Verdes, Of Biblioteca
+--    Gabriel Herrera .... Of Servicios Informaticos, Of Laboratorios de Ciencias
+--    Cesar Ruiz ......... Of Eventos y Protocolo, Of Deportes
+-- ---------------------------------------------------------------------
+-- Rosa Quispe y Jorge Paredes (datos de prueba) dejan las oficinas 1 y 2 a los administradores reales.
+-- Siguen existiendo como usuarios; solo pierden su fila de administrador.
+DELETE ad FROM ADMINISTRADOR ad
+  JOIN ASISTENTE a ON a.idAsistente = ad.idAsistente
+ WHERE a.codigoPUCP IN ('19950001', '19950002');
+
+INSERT IGNORE INTO ADMINISTRADOR (idAsistente, cargo, idOficina)
+SELECT a.idAsistente, m.cargo, o.idOficina
+  FROM (SELECT '20209218' AS codigo, 'Administrador del Sistema' AS cargo, 'Oficina de Infraestructura' AS ofi
+  UNION ALL SELECT '20209218', 'Administrador del Sistema', 'Oficina de Mantenimiento y Areas Verdes'
+  UNION ALL SELECT '20209218', 'Administrador del Sistema', 'Oficina de Biblioteca'
+  UNION ALL SELECT '20216504', 'Soporte TI FCI',            'Oficina de Servicios Informaticos'
+  UNION ALL SELECT '20216504', 'Soporte TI FCI',            'Oficina de Laboratorios de Ciencias'
+  UNION ALL SELECT '20057238', 'Organizador',               'Oficina de Eventos y Protocolo'
+  UNION ALL SELECT '20057238', 'Organizador',               'Oficina de Deportes') m
+  JOIN ASISTENTE a ON a.codigoPUCP = m.codigo
+  JOIN OFICINA o   ON o.nombre = m.ofi;
+
+SET @id := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20209218');
+CALL sp_sincronizar_roles_asistente(@id);
+SET @id := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20216504');
+CALL sp_sincronizar_roles_asistente(@id);
+SET @id := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20057238');
+CALL sp_sincronizar_roles_asistente(@id);
+
+-- ---------------------------------------------------------------------
+-- 6. Aprobaciones pendientes de los eventos de prueba: pasan a quienes ahora corresponden
+--    (administrador de la oficina del espacio y autoridad de su direccion).
+-- ---------------------------------------------------------------------
+UPDATE REGISTRO_APROBACION ra
+  JOIN EVENTO ev        ON ev.idEvento = ra.idEvento
+  JOIN ESPACIO es       ON es.idEspacio = ev.idEspacio
+  JOIN ADMINISTRADOR ad ON ad.idOficina = es.idOficina
+   SET ra.idResponsable = ad.idAsistente
+ WHERE ra.tipoAprobacion = 'ADMINISTRADOR_ESPACIO' AND ra.estadoAprobacion = 'PENDIENTE';
+
+UPDATE REGISTRO_APROBACION ra
+  JOIN EVENTO ev             ON ev.idEvento = ra.idEvento
+  JOIN ESPACIO es            ON es.idEspacio = ev.idEspacio
+  JOIN DIRECCION_OFICINA dof ON dof.idOficina = es.idOficina
+  JOIN DIRECCION d           ON d.idDireccion = dof.idDireccion AND d.idAutoridad IS NOT NULL
+   SET ra.idResponsable = d.idAutoridad
+ WHERE ra.tipoAprobacion = 'AUTORIDAD' AND ra.estadoAprobacion = 'PENDIENTE';

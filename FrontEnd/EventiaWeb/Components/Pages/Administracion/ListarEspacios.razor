@@ -1,13 +1,16 @@
 @page "/espacios/listar"
 @using EventiaWeb.Services.Rest
 @inject IEspacioService EspacioService
+@inject IOficinaService OficinaService
 
 <PageTitle>Espacios - Eventia</PageTitle>
 
-<PageHeader Eyebrow="Administración" Title="Gestionar Espacios" Subtitle="Aulas, laboratorios, auditorios y áreas verdes del campus.">
+<PageHeader Eyebrow="@(SoloLectura ? "Gestión institucional" : "Administración")" Title="@(SoloLectura ? "Espacios" : "Gestionar Espacios")" Subtitle="@(SoloLectura ? "Consulta de aulas, laboratorios, auditorios y áreas verdes del campus (solo lectura)." : "Aulas, laboratorios, auditorios y áreas verdes del campus.")">
     <Actions>
-                <a href="@Rutas.ArticulosListar" class="btn btn-outline-primary"><i class="bi bi-box-seam me-1"></i>Catálogo de artículos</a>
-        <a href="@Rutas.EspacioRegistrar" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Registrar espacio</a>
+        @if (Sesion.Es("Administrador"))
+        {
+            <a href="@Rutas.ArticulosListar" class="btn btn-outline-primary"><i class="bi bi-box-seam me-1"></i>Catálogo de artículos</a>
+        }
     </Actions>
 </PageHeader>
 
@@ -75,7 +78,10 @@ else
                     <th scope="col">Capacidad</th>
                     <th scope="col">Oficina responsable</th>
                     <th scope="col">Estado</th>
-                    <th scope="col">Acciones</th>
+                    @if (!SoloLectura)
+                    {
+                        <th scope="col">Acciones</th>
+                    }
                 </tr>
             </thead>
             <tbody>
@@ -90,9 +96,19 @@ else
                         <td>@e.CapacidadMaxima</td>
                         <td>@e.NombreOficina</td>
                         <td><EstadoBadge Estado="@e.Estado" /></td>
-                        <td class="text-nowrap">
-                            <AccionesFila UrlEditar="@Rutas.EspacioEditar(e.IdEspacio)" OnEliminar="() => AbrirEliminar(espacio)" TextoEliminar="Dar de baja" />
-                        </td>
+                        @if (!SoloLectura)
+                        {
+                            <td class="text-nowrap">
+                                @if (EsMio(e))
+                                {
+                                    <AccionesFila UrlEditar="@Rutas.EspacioEditar(e.IdEspacio)" OnEliminar="() => AbrirEliminar(espacio)" TextoEliminar="Dar de baja" />
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Otra oficina</span>
+                                }
+                            </td>
+                        }
                     </tr>
                 }
             </tbody>
@@ -121,7 +137,29 @@ else
     private string aviso = "";
     private bool avisoEsError;
 
-    protected override Task OnInitializedAsync() => Buscar();
+    // La Autoridad solo consulta los espacios: no los registra, edita ni da de baja.
+    private bool SoloLectura => Sesion.Es("Autoridad");
+
+    // El Administrador gestiona solo los espacios de SUS oficinas (el servidor lo vuelve a comprobar).
+    private HashSet<int> misOficinas = new();
+    private bool EsMio(EspacioDTO e) => misOficinas.Contains(e.IdOficina);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!SoloLectura)
+        {
+            try
+            {
+                misOficinas = (await OficinaService.Listar())
+                    .Where(o => o.IdAdministrador == Sesion.IdAsistente).Select(o => o.IdOficina).ToHashSet();
+            }
+            catch (ServicioException)
+            {
+                // Sin la lista no se ofrecen acciones; la consulta de espacios sigue funcionando.
+            }
+        }
+        await Buscar();
+    }
 
     // Los filtros se resuelven en el backend (GET /espacios). Se incluyen los
     // dados de baja para que sigan visibles con su estado.

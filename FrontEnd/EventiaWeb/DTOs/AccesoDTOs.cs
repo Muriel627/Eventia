@@ -22,7 +22,6 @@ public class CuentaDTO
     public string Cargo { get; set; } = "";
     public string Categoria { get; set; } = "";
     public string Organizacion { get; set; } = "";
-    public bool Femenino { get; set; }
     public bool AdministraOficina { get; set; }
     public string Oficina { get; set; } = "";
     public string RolMasAlto { get; set; } = "";
@@ -45,12 +44,6 @@ public class UsuarioDTO
     public string? Oficina { get; set; }
     public string? UltimoAcceso { get; set; }
     public string? TipoCuenta { get; set; }   // PERSONA / ORGANIZACION_ESTUDIANTIL
-    public bool? Femenino { get; set; }       // null al guardar = el servidor conserva el valor actual
-}
-
-public class EstadoDTO
-{
-    public bool Activo { get; set; }
 }
 
 public class DireccionDTO
@@ -59,6 +52,7 @@ public class DireccionDTO
     public string Nombre { get; set; } = "";
     public string Estado { get; set; } = "ACTIVO";
     public int CantidadOficinas { get; set; }
+    public bool Gestionable { get; set; }          // la cuenta puede modificarla o darla de baja
 }
 
 public class OficinaDTO

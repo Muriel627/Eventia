@@ -27,6 +27,13 @@ public partial class BuscarEspacios
 
     protected override async Task OnInitializedAsync() => await Limpiar();
 
+    private void AlElegirFecha(DateOnly f) => fecha = f;
+    private void AlElegirInicio(TimeOnly t) => horaInicio = t;
+
+    // Si la fecha es hoy, las horas que ya pasaron no se pueden elegir.
+    private bool InicioPasado(TimeOnly t) =>
+        fecha == DateOnly.FromDateTime(DateTime.Today) && t <= TimeOnly.FromDateTime(DateTime.Now);
+
     private async Task Limpiar()
     {
         fecha = DateOnly.FromDateTime(DateTime.Today.AddDays(1));

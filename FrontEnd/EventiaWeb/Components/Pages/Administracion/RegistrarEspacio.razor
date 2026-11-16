@@ -6,7 +6,19 @@
 @inject IOficinaService OficinaService
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
-@if (cargando)
+@if (Sesion.Es("Autoridad"))
+{
+    @* La Autoridad solo consulta los espacios (solo lectura). *@
+    <AccesoRestringido Roles="@(new[] { "Administrador" })" />
+}
+else if (!Id.HasValue)
+{
+    <div class="alert alert-info" role="status">
+        <i class="bi bi-info-circle me-1"></i>No se pueden registrar espacios nuevos. Solo puedes modificar o dar de baja los de tus oficinas.
+        <a href="@Rutas.EspaciosListar" class="alert-link ms-1">Ir a espacios</a>
+    </div>
+}
+else if (cargando)
 {
     <div class="alert alert-info" role="status">Cargando...</div>
 }
@@ -306,7 +318,9 @@ else
         try
         {
             if (oficinas.Count == 0)
-                oficinas = (await OficinaService.Listar()).Where(o => o.Estado == "ACTIVO").ToList();
+                // El Administrador solo puede poner espacios en SUS oficinas.
+                oficinas = (await OficinaService.Listar())
+                    .Where(o => o.Estado == "ACTIVO" && o.IdAdministrador == Sesion.IdAsistente).ToList();
 
             if (Id.HasValue)
             {

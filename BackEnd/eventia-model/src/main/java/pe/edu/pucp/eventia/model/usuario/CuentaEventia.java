@@ -24,7 +24,6 @@ public record CuentaEventia(
         int nivelPrioridad,
         String estado,              // ACTIVO o INACTIVO
         String organizacion,        // unidad u oficina a la que representa
-        boolean femenino,
         Integer idOficina,          // no nulo si administra una oficina
         String oficina,
         boolean esAutoridad,

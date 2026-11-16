@@ -57,12 +57,12 @@ public class ActasResource {
     }
 
     @GET
-    public Response listar(@QueryParam("evento") String evento) throws BLException {
+    public Response listar(@QueryParam("evento") String evento, @QueryParam("rol") String rol) throws BLException {
         CuentaEventia cuenta = Identidad.cuenta(peticion);
         List<ActaResumen> actas = (evento != null && !evento.isBlank())
                 ? actaBL.listarPorEvento(evento)
                 : actaBL.listar();
-        return Response.ok(ActaMapper.toDTOs(soloVisibles(cuenta, actas))).build();
+        return Response.ok(ActaMapper.toDTOs(soloVisibles(cuenta, rol, actas))).build();
     }
 
     @GET
@@ -77,8 +77,8 @@ public class ActasResource {
     public Response obtener(@PathParam("idActa") String idActa) throws BLException {
         CuentaEventia cuenta = Identidad.cuenta(peticion);
         ActaResumen acta = actaBL.obtener(idActa);
-        // Un borrador (sin la firma del administrador) lo crea el sistema y solo lo ve el administrador.
-        if (esBorrador(acta) && !Identidad.esAdministrador(cuenta)) {
+        // Un borrador (sin la firma del administrador) lo crea el sistema y solo lo ve el administrador de esa oficina.
+        if (esBorrador(acta) && !AlcanceBL.administraOficina(cuenta, acta.idOficina())) {
             throw new pe.edu.pucp.eventia.bl.error.NoEncontradoException("No existe el acta " + idActa + ".");
         }
         if (!puedeVer(cuenta, acta.idOrganizador(), acta.idOficina())) {
@@ -89,10 +89,10 @@ public class ActasResource {
 
     @GET
     @Path("/eventos")
-    public Response eventos() throws BLException {
+    public Response eventos(@QueryParam("rol") String rol) throws BLException {
         CuentaEventia cuenta = Identidad.cuenta(peticion);
         List<EventoParaActa> eventos = actaBL.listarEventosParaActa().stream()
-                .filter(e -> puedeVer(cuenta, e.idOrganizador(), e.idOficina()))
+                .filter(e -> visibleParaRol(cuenta, rol, e.idOrganizador(), e.idOficina()))
                 .toList();
         return Response.ok(ActaMapper.toEventoDTOs(eventos)).build();
     }
@@ -171,11 +171,26 @@ public class ActasResource {
         return evento;
     }
 
-    private static List<ActaResumen> soloVisibles(CuentaEventia cuenta, List<ActaResumen> actas) {
+    private static List<ActaResumen> soloVisibles(CuentaEventia cuenta, String rol, List<ActaResumen> actas) {
         return actas.stream()
-                .filter(a -> !esBorrador(a) || Identidad.esAdministrador(cuenta))
-                .filter(a -> puedeVer(cuenta, a.idOrganizador(), a.idOficina()))
+                .filter(a -> !esBorrador(a) || AlcanceBL.administraOficina(cuenta, a.idOficina()))
+                .filter(a -> visibleParaRol(cuenta, rol, a.idOrganizador(), a.idOficina()))
                 .toList();
+    }
+
+    /**
+     * Los listados dependen del rol con el que se navega: como Administrador solo salen las actas de SUS oficinas;
+     * como Autoridad, las de las oficinas de SUS direcciones (solo lectura); como Organizador, las de sus eventos.
+     * Sin rol se aplica la regla general (puedeVer).
+     */
+    private static boolean visibleParaRol(CuentaEventia cuenta, String rol, int idOrganizador, int idOficina) {
+        String r = rol == null ? "" : rol.trim().toUpperCase(java.util.Locale.ROOT);
+        return switch (r) {
+            case "ADMINISTRADOR" -> AlcanceBL.administraOficina(cuenta, idOficina);
+            case "AUTORIDAD" -> AlcanceBL.autoridadSupervisaOficina(cuenta, idOficina);
+            case "ORGANIZADOR" -> idOrganizador == cuenta.idAsistente();
+            default -> puedeVer(cuenta, idOrganizador, idOficina);
+        };
     }
 
     private static boolean esBorrador(ActaResumen acta) {
@@ -183,11 +198,11 @@ public class ActasResource {
     }
 
     /**
-     * El administrador ve todo; la Autoridad supervisa (solo lectura) las actas de las oficinas de sus
-     * direcciones; el resto, solo lo que organiza.
+     * El administrador ve solo las actas de SUS oficinas (no las de otro administrador); la Autoridad supervisa
+     * (solo lectura) las actas de las oficinas de sus direcciones; ademas, cualquiera ve lo que organiza.
      */
     private static boolean puedeVer(CuentaEventia cuenta, int idOrganizador, int idOficina) {
-        return Identidad.esAdministrador(cuenta)
+        return AlcanceBL.administraOficina(cuenta, idOficina)
                 || idOrganizador == cuenta.idAsistente()
                 || AlcanceBL.autoridadSupervisaOficina(cuenta, idOficina);
     }

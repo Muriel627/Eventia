@@ -41,7 +41,7 @@ public class AsistenteDAOImpl implements AsistenteDAO {
 
     @Override
     public Asistente save(Asistente entidad) {
-        String sql = "{CALL sp_insertar_asistente(?,?,?,?,?,?,?,?,?,?)}";
+        String sql = "{CALL sp_insertar_asistente(?,?,?,?,?,?,?,?,?)}";
         try (Connection conexion = DBManager.getInstance().getConnection();
              CallableStatement stmt = conexion.prepareCall(sql)) {
 
@@ -54,8 +54,6 @@ public class AsistenteDAOImpl implements AsistenteDAO {
             stmt.setString(7, entidad.getEsActivo().name());
             stmt.setString(8, entidad.getCategoriaUsuario().name());
             stmt.setString(9, entidad.getTipoCuenta() == null ? null : entidad.getTipoCuenta().name());
-            if (entidad.getFemenino() == null) stmt.setNull(10, java.sql.Types.TINYINT);
-            else stmt.setBoolean(10, entidad.getFemenino());
 
             boolean exitoso = stmt.execute();
             if (exitoso) {
@@ -73,7 +71,7 @@ public class AsistenteDAOImpl implements AsistenteDAO {
 
     @Override
     public Asistente update(Asistente entidad) {
-        String sql = "{CALL sp_modificar_asistente(?,?,?,?,?,?,?,?,?,?,?)}";
+        String sql = "{CALL sp_modificar_asistente(?,?,?,?,?,?,?,?,?,?)}";
         try (Connection conexion = DBManager.getInstance().getConnection();
              CallableStatement stmt = conexion.prepareCall(sql)) {
 
@@ -87,8 +85,6 @@ public class AsistenteDAOImpl implements AsistenteDAO {
             stmt.setString(8, entidad.getEsActivo().name());
             stmt.setString(9, entidad.getCategoriaUsuario().name());
             stmt.setString(10, entidad.getTipoCuenta() == null ? null : entidad.getTipoCuenta().name());
-            if (entidad.getFemenino() == null) stmt.setNull(11, java.sql.Types.TINYINT);
-            else stmt.setBoolean(11, entidad.getFemenino());
 
             stmt.executeUpdate();
         } catch (SQLException e) {
@@ -165,8 +161,6 @@ public class AsistenteDAOImpl implements AsistenteDAO {
         );
         String tipo = columnaOpcional(rs, "tipoCuenta");
         if (tipo != null) a.setTipoCuenta(TipoCuenta.valueOf(tipo));
-        String fem = columnaOpcional(rs, "femenino");
-        if (fem != null) a.setFemenino("1".equals(fem) || "true".equalsIgnoreCase(fem));
         return a;
     }
 

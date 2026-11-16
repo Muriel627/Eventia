@@ -12,6 +12,7 @@ public class DireccionVM
     public string Nombre { get; set; } = "";
     public string Estado { get; set; } = "ACTIVO";     // TipoEstado
     public int CantidadOficinas { get; set; }          // oficinas activas (lo calcula el backend)
+    public bool Gestionable { get; set; }              // la cuenta puede modificarla o darla de baja (si no, solo lectura)
 }
 
 public class OficinaVM

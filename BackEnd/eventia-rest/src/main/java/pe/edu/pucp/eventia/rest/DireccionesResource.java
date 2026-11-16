@@ -48,22 +48,28 @@ public class DireccionesResource {
     }
 
     @GET
-    public Response listar() {
+    public Response listar() throws BLException {
+        var cuenta = pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion);
         List<DireccionDTO> dtos = new ArrayList<>();
         for (Direccion d : direccionBL.listAll()) {
-            dtos.add(DireccionMapper.toDTO(d, contarOficinasActivas(d.getIdDireccion())));
+            DireccionDTO dto = DireccionMapper.toDTO(d, contarOficinasActivas(d.getIdDireccion()));
+            dto.setGestionable(pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.puedeGestionarDireccion(cuenta, d.getIdDireccion()));
+            dtos.add(dto);
         }
         return Response.ok(dtos).build();
     }
 
     @GET
     @Path("/{id}")
-    public Response obtener(@PathParam("id") int id) throws NoEncontradoException {
+    public Response obtener(@PathParam("id") int id) throws BLException {
         Direccion d = direccionBL.load(id);
         if (d == null) {
             throw new NoEncontradoException("No existe la direccion con ID " + id + ".");
         }
-        return Response.ok(DireccionMapper.toDTO(d, contarOficinasActivas(id))).build();
+        DireccionDTO dto = DireccionMapper.toDTO(d, contarOficinasActivas(id));
+        dto.setGestionable(pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.puedeGestionarDireccion(
+                pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion), id));
+        return Response.ok(dto).build();
     }
 
     @POST

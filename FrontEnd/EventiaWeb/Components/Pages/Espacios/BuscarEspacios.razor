@@ -10,16 +10,16 @@
         <div class="row g-3">
             <div class="col-md-4 col-lg-2">
                 <label for="fecha" class="form-label">Fecha</label>
-                <input id="fecha" type="date" class="form-control" @bind="fecha" />
+                <SelectorFecha Id="fecha" Value="fecha" ValueChanged="AlElegirFecha" />
             </div>
             <div class="col-md-4 col-lg-2">
                 <label for="inicio" class="form-label">Hora de inicio</label>
-                <input id="inicio" type="time" class="form-control" @bind="horaInicio" />
+                <SelectorHora Id="inicio" Value="horaInicio" ValueChanged="AlElegirInicio" EsNoDisponible="InicioPasado" />
             </div>
             <div class="col-md-4 col-lg-2">
                 <label for="horas" class="form-label">Horas</label>
                 <select id="horas" class="form-select" @bind="horas">
-                    @for (int h = 1; h <= 8; h++)
+                    @for (int h = 1; h <= 4; h++)
                     {
                         <option value="@h">@h h</option>
                     }

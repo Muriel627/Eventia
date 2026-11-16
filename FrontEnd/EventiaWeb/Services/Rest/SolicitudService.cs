@@ -150,7 +150,8 @@ public class SolicitudService : ISolicitudService
     private static ConflictoHorarioVM ToViewModel(ConflictoHorarioDTO d) => new()
     {
         IdEvento = d.IdEvento, Nombre = d.Nombre, Organizador = d.Organizador ?? "",
-        HoraInicio = Hora(d.HoraInicio) ?? default, HoraFin = Hora(d.HoraFin) ?? default, Estado = d.Estado
+        HoraInicio = Hora(d.HoraInicio) ?? default, HoraFin = Hora(d.HoraFin) ?? default, Estado = d.Estado,
+        NivelPrioridad = d.NivelPrioridad
     };
 
     internal static SolicitudResumenVM ToViewModel(SolicitudResumenDTO d) => new()

@@ -19,7 +19,7 @@ public class NotificacionDAOImpl implements NotificacionDAO {
 
     @Override
     public Notificacion save(Notificacion notificacion) {
-        String sql = "{call sp_insertar_notificacion(?, ?, ?, ?, ?, ?)}";
+        String sql = "{call sp_insertar_notificacion(?, ?, ?, ?, ?, ?, ?)}";
         try (Connection con = DBManager.getInstance().getConnection();
              CallableStatement cs = con.prepareCall(sql)) {
 
@@ -37,6 +37,7 @@ public class NotificacionDAOImpl implements NotificacionDAO {
             } else {
                 cs.setNull(6, java.sql.Types.VARCHAR);
             }
+            cs.setString(7, notificacion.getRol());   // null = ASISTENTE
 
             try (ResultSet rs = cs.executeQuery()) {
                 if (rs.next()) {
