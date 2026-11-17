@@ -10,9 +10,13 @@ public partial class SeleccionRol
     [Inject] private SesionUsuario Sesion { get; set; } = default!;
 
     // Sin login previo no hay roles que elegir.
-    protected override void OnInitialized()
+    // Tras recargar (F5) se recupera primero la sesión guardada en el navegador.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!Sesion.EstaAutenticada) Nav.NavigateTo(Rutas.IniciarSesion);
+        if (!firstRender || Sesion.EstaAutenticada) return;
+        await Sesion.RestaurarAsync();
+        if (Sesion.EstaAutenticada) StateHasChanged();
+        else Nav.NavigateTo(Rutas.IniciarSesion);
     }
 
     // Entra con el rol elegido (solo acepta roles de la cuenta).

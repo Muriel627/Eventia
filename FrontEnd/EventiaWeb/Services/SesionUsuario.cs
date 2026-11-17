@@ -1,5 +1,6 @@
 using EventiaWeb.Data;
 using EventiaWeb.Models;
+using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage;
 
 namespace EventiaWeb.Services;
 
@@ -17,6 +18,19 @@ namespace EventiaWeb.Services;
 // =====================================================================
 public class SesionUsuario
 {
+    // La sesión vive en memoria del circuito de Blazor, que se pierde al recargar (F5). Para no volver al login
+    // se copia al sessionStorage del navegador (cifrado por ProtectedSessionStorage): sobrevive a F5 pero se
+    // borra al cerrar la pestaña. Si el token ya venció, ClienteSeguro lo detecta (401) y cierra la sesión.
+    private const string ClaveAlmacen = "eventia.sesion";
+    private readonly ProtectedSessionStorage _almacen;
+
+    private sealed record SesionGuardada(CuentaPucp Cuenta, string Rol);
+
+    public SesionUsuario(ProtectedSessionStorage almacen) => _almacen = almacen;
+
+    // Ya se intentó leer el almacén del navegador (solo posible después del primer render, no al prerenderizar).
+    public bool RestauracionIntentada { get; private set; }
+
     // Marcador de "nadie conectado": no es una cuenta real, solo evita propiedades nulas.
     private static readonly CuentaPucp SinSesion =
         new("", "", "Sin sesión", "Sin sesión", "PERSONA", "", "ESTUDIANTE");
@@ -57,6 +71,7 @@ public class SesionUsuario
         EstaAutenticada = true;
         RolesDisponibles = ReglasRoles.RolesDe(cuenta);
         Rol = RolesDisponibles[0];
+        _ = GuardarAsync();
         OnCambio?.Invoke();
     }
 
@@ -67,6 +82,7 @@ public class SesionUsuario
         RolesDisponibles = ReglasRoles.RolesDe(Cuenta);
         Rol = RolesDisponibles[0];
         EstaAutenticada = false;
+        _ = BorrarAsync();
         OnCambio?.Invoke();
     }
 
@@ -75,8 +91,43 @@ public class SesionUsuario
     {
         if (!RolesDisponibles.Contains(rol)) return false;
         Rol = rol;
+        _ = GuardarAsync();
         OnCambio?.Invoke();
         return true;
+    }
+
+    // Recupera la sesión guardada en el navegador tras recargar la página. Llamar después del primer render.
+    public async Task RestaurarAsync()
+    {
+        if (RestauracionIntentada) return;
+        RestauracionIntentada = true;
+        if (EstaAutenticada) return;
+        try
+        {
+            var r = await _almacen.GetAsync<SesionGuardada>(ClaveAlmacen);
+            if (!r.Success || r.Value is null || string.IsNullOrEmpty(r.Value.Cuenta.Token)) return;
+
+            Cuenta = r.Value.Cuenta;
+            RolesDisponibles = ReglasRoles.RolesDe(Cuenta);
+            Rol = RolesDisponibles.Contains(r.Value.Rol) ? r.Value.Rol : RolesDisponibles[0];
+            EstaAutenticada = true;
+        }
+        catch (Exception)
+        {
+            // Dato ilegible (p. ej. se reinició el servidor y cambiaron las llaves de cifrado): se pide login.
+        }
+    }
+
+    private async Task GuardarAsync()
+    {
+        try { await _almacen.SetAsync(ClaveAlmacen, new SesionGuardada(Cuenta, Rol)); }
+        catch (Exception) { /* sin JS disponible (prerender): la sesión sigue en memoria */ }
+    }
+
+    private async Task BorrarAsync()
+    {
+        try { await _almacen.DeleteAsync(ClaveAlmacen); }
+        catch (Exception) { }
     }
 
     public bool Tiene(string rol) => RolesDisponibles.Contains(rol);

@@ -285,7 +285,13 @@ else
             Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, nuevo ? "PONENTE_REGISTRADO" : "PONENTE_MODIFICADO",
                                Id, "", "", guardado.Nombre);
             mensaje = nuevo ? $"Se registró a {guardado.Nombre} como ponente." : $"Se guardaron los cambios de {guardado.Nombre}.";
-            ponentes = await Eventos.ListarPonentes(Id);
+
+            // El servidor devuelve el ponente completo (con foto): se actualiza la tabla al instante, sin volver a
+            // descargar toda la lista (con todas las fotos en Base64), que era lo que hacía tardar el cambio.
+            var posicion = ponentes.FindIndex(p => p.IdPonente == guardado.IdPonente);
+            if (posicion >= 0) ponentes[posicion] = guardado;
+            else ponentes.Add(guardado);
+            StateHasChanged();
         }
         catch (ServicioException ex)
         {
@@ -310,7 +316,8 @@ else
             await Eventos.EliminarPonente(Id, aEliminar.IdPonente);
             Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "PONENTE_ELIMINADO", Id, "", "", aEliminar.Nombre);
             mensaje = $"Se eliminó a {aEliminar.Nombre} de los ponentes.";
-            ponentes = await Eventos.ListarPonentes(Id);
+            ponentes.RemoveAll(p => p.IdPonente == aEliminar.IdPonente);
+            StateHasChanged();
         }
         catch (ServicioException ex)
         {

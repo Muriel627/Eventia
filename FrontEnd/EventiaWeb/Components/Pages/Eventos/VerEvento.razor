@@ -4,7 +4,15 @@
 @inject ICatalogoService CatalogoService
 @inject IInscripcionService InscripcionService
 
-@if (evento is null)
+@if (cargando)
+{
+    <PageTitle>Cargando evento - Eventia</PageTitle>
+    <div class="text-center text-muted py-5" role="status">
+        <div class="spinner-border mb-2"></div>
+        <div>Cargando evento...</div>
+    </div>
+}
+else if (evento is null)
 {
     <NoEncontrado Titulo="No encontramos este evento" Mensaje="@($"No existe un evento con el código {Id}.")" Volver="@RutaVolver" TextoVolver="@TextoVolver" />
 }
@@ -140,6 +148,7 @@ else
 @code {
     [Parameter] public string Id { get; set; } = "";
     private EventoVM? evento;
+    private bool cargando = true;   // mientras carga se muestra el spinner, no "evento no encontrado"
     private List<EventoVM> relacionados = new();
     private bool yaInscrito;
     private bool enEspera;
@@ -181,42 +190,22 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        cargando = true;
         try
         {
             var dto = await CatalogoService.ObtenerEventoAsync(Id);
             if (dto is not null)
             {
-                evento = dto.ToVM();
+                var actual = dto.ToVM();
+                evento = actual;
+                yaInscrito = false;
+                enEspera = false;
+                relacionados = new();
 
-                // Inscripciones y recomendaciones solo tienen sentido para el Asistente.
+                // Inscripciones y recomendaciones solo tienen sentido para el Asistente; se piden a la vez.
                 if (Sesion.Es("Asistente"))
-                try
                 {
-                    var misInscripciones = await InscripcionService.ListarMisInscripcionesAsync(Sesion.Identificador);
-                    yaInscrito = misInscripciones.Any(i => i.IdEvento == evento.IdEvento && i.Estado is not ("CANCELADA" or "EN_ESPERA"));
-                    enEspera = misInscripciones.Any(i => i.IdEvento == evento.IdEvento && i.Estado == "EN_ESPERA");
-                }
-                catch
-                {
-                    yaInscrito = false;
-                    enEspera = false;
-                }
-
-                if (Sesion.Es("Asistente"))
-                try
-                {
-                    var todos = await CatalogoService.ListarEventosAsync();
-                    relacionados = todos
-                        .Where(e => e.IdEvento != evento.IdEvento)
-                        .Where(e => e.Facultad == evento.Facultad || e.Organizador == evento.Organizador || e.TipoEvento == evento.TipoEvento)
-                        .Select(e => e.ToVM())
-                        .Where(e => !e.YaComenzo)
-                        .Take(3)
-                        .ToList();
-                }
-                catch
-                {
-                    relacionados = new();
+                    await Task.WhenAll(CargarInscripcionAsync(actual), CargarRelacionadosAsync(actual));
                 }
             }
             else
@@ -227,6 +216,44 @@ else
         catch
         {
             evento = null;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task CargarInscripcionAsync(EventoVM actual)
+    {
+        try
+        {
+            var misInscripciones = await InscripcionService.ListarMisInscripcionesAsync(Sesion.Identificador);
+            yaInscrito = misInscripciones.Any(i => i.IdEvento == actual.IdEvento && i.Estado is not ("CANCELADA" or "EN_ESPERA"));
+            enEspera = misInscripciones.Any(i => i.IdEvento == actual.IdEvento && i.Estado == "EN_ESPERA");
+        }
+        catch
+        {
+            yaInscrito = false;
+            enEspera = false;
+        }
+    }
+
+    private async Task CargarRelacionadosAsync(EventoVM actual)
+    {
+        try
+        {
+            var todos = await CatalogoService.ListarEventosAsync();
+            relacionados = todos
+                .Where(e => e.IdEvento != actual.IdEvento)
+                .Where(e => e.Facultad == actual.Facultad || e.Organizador == actual.Organizador || e.TipoEvento == actual.TipoEvento)
+                .Select(e => e.ToVM())
+                .Where(e => !e.YaComenzo)
+                .Take(3)
+                .ToList();
+        }
+        catch
+        {
+            relacionados = new();
         }
     }
 }

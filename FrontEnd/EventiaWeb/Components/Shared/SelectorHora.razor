@@ -4,6 +4,8 @@
     <select class="form-select" aria-label="Hora" value="@Value.Hour" @onchange="AlCambiarHora">
         @for (var h = 0; h < 24; h++)
         {
+            // Con OcultarNoDisponibles la hora sin opciones libres ni se lista; la elegida siempre se muestra.
+            if (OcultarNoDisponibles && h != Value.Hour && !HoraTieneOpciones(h)) continue;
             <option value="@h" disabled="@(!HoraTieneOpciones(h))">@h.ToString("00")</option>
         }
     </select>
@@ -11,7 +13,9 @@
     <select class="form-select" aria-label="Minutos" value="@Value.Minute" @onchange="AlCambiarMinuto">
         @foreach (var m in Minutos)
         {
-            <option value="@m" disabled="@NoDisponible(new TimeOnly(Value.Hour, m))">@m.ToString("00")</option>
+            var noDisp = NoDisponible(new TimeOnly(Value.Hour, m));
+            if (OcultarNoDisponibles && noDisp && m != Value.Minute) continue;
+            <option value="@m" disabled="@noDisp">@m.ToString("00")</option>
         }
     </select>
 </div>
@@ -23,6 +27,9 @@
 
     /// <summary>Horas que no se pueden elegir (pasadas, en mantenimiento, fuera del máximo...).</summary>
     [Parameter] public Func<TimeOnly, bool>? EsNoDisponible { get; set; }
+
+    /// <summary>true = las horas/minutos no disponibles no aparecen en la lista (false = salen en gris).</summary>
+    [Parameter] public bool OcultarNoDisponibles { get; set; }
 
     /// <summary>Cada cuántos minutos hay una opción.</summary>
     [Parameter] public int PasoMinutos { get; set; } = 5;
