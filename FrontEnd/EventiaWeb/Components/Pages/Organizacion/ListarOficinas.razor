@@ -182,6 +182,9 @@ else
         {
             direcciones = await DireccionService.Listar();
             todas = await OficinaService.Listar();
+            // "Mi oficina": el administrador ve solo las oficinas a su cargo; la autoridad las ve todas.
+            if (Sesion.Es("Administrador"))
+                todas = todas.Where(o => o.IdAdministrador == Sesion.IdAsistente).ToList();
             Filtrar();
         }
         catch (ServicioException ex)

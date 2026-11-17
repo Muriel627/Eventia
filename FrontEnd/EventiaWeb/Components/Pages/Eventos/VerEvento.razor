@@ -194,6 +194,12 @@ else
         try
         {
             var dto = await CatalogoService.ObtenerEventoAsync(Id);
+            // El detalle público no incluye eventos pendientes ni rechazados: el administrador los ve desde su panel.
+            if (dto is null && Sesion.Es("Administrador"))
+            {
+                var panel = await CatalogoService.ListarPanelAsync();
+                dto = panel.FirstOrDefault(e => e.IdEvento == Id);
+            }
             if (dto is not null)
             {
                 var actual = dto.ToVM();
