@@ -24,7 +24,7 @@ else
             @foreach (var e in Catalogos.EstadosEvento)
             {
                 var estadoPastilla = e;
-                var cantidad = eventos.Count(x => x.Estado == estadoPastilla);
+                var cantidad = conteoPorEstado.GetValueOrDefault(estadoPastilla);
                 <li class="nav-item">
                     <button type="button" class="nav-link py-1 px-3 @(filtro == estadoPastilla ? "active" : "")"
                             aria-pressed="@(filtro == estadoPastilla)" @onclick="() => CambiarFiltro(estadoPastilla)">
@@ -34,7 +34,7 @@ else
                 </li>
             }
         </ul>
-        <span class="small text-muted"><i class="bi bi-ticket-perforated me-1"></i><strong>@eventos.Sum(x => x.CantidadInscritos)</strong> inscripciones en total</span>
+        <span class="small text-muted"><i class="bi bi-ticket-perforated me-1"></i><strong>@totalInscritos</strong> inscripciones en total</span>
     </div>
 
     @if (Lista.Count == 0)
@@ -123,7 +123,17 @@ else
         ["inscritos"] = e => e.CantidadInscritos
     }, "inscritos");
 
-    private List<CatalogoEventoDTO> Lista => eventos.Where(x => x.Estado == filtro).ToList();
+    // Se calculan una sola vez al cargar o al cambiar de estado, no en cada render.
+    private List<CatalogoEventoDTO> Lista = new();
+    private Dictionary<string, int> conteoPorEstado = new();
+    private int totalInscritos;
+
+    private void Recalcular()
+    {
+        Lista = eventos.Where(x => x.Estado == filtro).ToList();
+        conteoPorEstado = eventos.GroupBy(x => x.Estado).ToDictionary(g => g.Key, g => g.Count());
+        totalInscritos = eventos.Sum(x => x.CantidadInscritos);
+    }
 
     private int Paginas => Math.Max(1, (int)Math.Ceiling(Lista.Count / (double)TamanoPagina));
 
@@ -136,15 +146,20 @@ else
     {
         filtro = estado;
         pagina = 1;
+        Recalcular();
     }
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            eventos = await Catalogo.ListarPanelAsync();
-            // Qué acción de acta corresponde a cada evento: sale de las actas reales.
-            var (recepciones, salidas) = await Actas.Listar();
+            // Las dos consultas no dependen entre sí: se lanzan juntas en vez de esperar una tras otra.
+            var tareaEventos = Catalogo.ListarPanelAsync();
+            var tareaActas = Actas.Listar();   // qué acción de acta corresponde a cada evento
+            await Task.WhenAll(tareaEventos, tareaActas);
+            eventos = tareaEventos.Result;
+            Recalcular();
+            var (recepciones, salidas) = tareaActas.Result;
             conRecepcion = recepciones.Select(a => a.IdEvento).ToHashSet();
             conSalida = salidas.Select(a => a.IdEvento).ToHashSet();
         }

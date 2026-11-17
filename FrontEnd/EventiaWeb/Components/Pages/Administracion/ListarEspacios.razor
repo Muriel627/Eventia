@@ -169,6 +169,9 @@ else
         try
         {
             lista = await EspacioService.Listar(texto, tipo, estado, null, incluirBaja: true);
+            // El administrador ve solo los espacios de SUS oficinas; la autoridad los ve todos.
+            if (!SoloLectura)
+                lista = lista.Where(EsMio).ToList();
         }
         catch (ServicioException ex)
         {
