@@ -25,6 +25,7 @@ public final class AprobacionMapper {
                            dto.getHoraFin().substring(0, Math.min(5, dto.getHoraFin().length())));
         }
         dto.setEspacio(ap.getEspacio() != null ? ap.getEspacio() : "");
+        dto.setIdEspacio(ap.getIdEspacio());
         dto.setOficina(ap.getOficina() != null ? ap.getOficina() : "");
         dto.setIdOrganizador(ap.getIdOrganizador());
         dto.setOrganizador(ap.getOrganizador() != null ? ap.getOrganizador() : "");

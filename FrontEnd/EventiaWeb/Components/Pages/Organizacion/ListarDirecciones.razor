@@ -87,14 +87,8 @@ else
                             <td class="text-nowrap">
                                 @if (!d.Gestionable)
                                 {
-                                    // Solo la Autoridad a cargo la modifica o la da de baja: las demás son de solo lectura.
+                                    // Solo la Autoridad a cargo la modifica (no se da de baja): las demás son de solo lectura.
                                     <a href="@Rutas.OficinasDeDireccion(d.IdDireccion)" class="btn-accion accion-otra" title="Ver oficinas"><i class="bi bi-building"></i></a>
-                                }
-                                else if (d.Estado == "ACTIVO")
-                                {
-                                    <AccionesFila UrlEditar="@Rutas.DireccionEditar(d.IdDireccion)" OnEliminar="() => AbrirBaja(direccion)" TextoEliminar="Dar de baja">
-                                        <a href="@Rutas.OficinasDeDireccion(d.IdDireccion)" class="btn-accion accion-otra" title="Ver oficinas"><i class="bi bi-building"></i></a>
-                                    </AccionesFila>
                                 }
                                 else
                                 {
@@ -112,19 +106,12 @@ else
     }
 }
 
-<ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Dar de baja" Icono="bi-exclamation-triangle text-danger"
-                   TextoCancelar="No" TextoConfirmar="Sí, dar de baja" ClaseConfirmar="btn-danger" OnConfirmar="ConfirmarBaja">
-    ¿Desea dar de baja <strong>@seleccionada?.Nombre</strong>? La dirección pasará al estado <EstadoBadge Estado="INACTIVO" />.
-</ModalConfirmacion>
-
 @code {
     private string texto = "";
     private string estado = "";
     private string mensaje = "";
     private bool mensajeEsError;
     private bool cargando = true;
-    private bool mostrarModal;
-    private DireccionVM? seleccionada;
     private List<DireccionVM> todas = new();
     private List<DireccionVM> lista = new();
 
@@ -165,31 +152,6 @@ else
     {
         texto = estado = mensaje = "";
         Filtrar();
-    }
-
-    private void AbrirBaja(DireccionVM d)
-    {
-        seleccionada = d;
-        mostrarModal = true;
-    }
-
-    private async Task ConfirmarBaja()
-    {
-        if (seleccionada is null) return;
-        var nombre = seleccionada.Nombre;
-        try
-        {
-            await DireccionService.DarDeBaja(seleccionada.IdDireccion);
-            Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "DIRECCION_DADA_DE_BAJA", seleccionada.IdDireccion.ToString(),
-                               "ACTIVO", "INACTIVO", nombre);
-            seleccionada = null;
-            await Cargar();
-            Avisar($"La dirección \"{nombre}\" se dio de baja correctamente.", false);
-        }
-        catch (ServicioException ex)
-        {
-            Avisar(ex.Message, true);   // ej. "No se puede dar de baja ... tiene 2 oficina(s) activa(s)"
-        }
     }
 
     private void Avisar(string texto, bool esError)

@@ -15,9 +15,13 @@ public partial class EvaluarSolicitud
     [Inject] private SesionUsuario Sesion { get; set; } = default!;
     [Inject] private IAprobacionService AprobacionService { get; set; } = default!;
     [Inject] private IOrganizadorService OrganizadorService { get; set; } = default!;
+    [Inject] private ISolicitudService SolicitudService { get; set; } = default!;
 
     private SolicitudVM? solicitud;
     private EventoVM evento = default!;
+
+    // Otras reservas del mismo espacio, fecha y horario que se cruzan con esta solicitud.
+    private List<ConflictoHorarioVM> conflictos = new();
 
     // RF-08: reputación del organizador que pide el espacio.
     private OrganizadorVM? organizador;
@@ -51,6 +55,7 @@ public partial class EvaluarSolicitud
     {
         solicitud = null;
         organizador = null;
+        conflictos = new();
         errorCarga = "";
         cargando = true;
         try
@@ -72,6 +77,14 @@ public partial class EvaluarSolicitud
                 Capacidad = solicitud.AforoEsperado,
                 Descripcion = solicitud.Descripcion
             };
+
+            // Conflictos reales: las demás reservas (aprobadas o en espera) que se cruzan con este horario.
+            if (solicitud.TieneConflicto && solicitud.IdEspacio > 0)
+            {
+                var rev = await SolicitudService.RevisarConflictos(solicitud.IdEspacio, solicitud.Fecha,
+                    solicitud.HoraInicio, solicitud.HoraFin, solicitud.IdEvento);
+                conflictos = rev.Conflictos;
+            }
 
             // Ficha de reputación: si el historial no responde se usa el puntaje que ya trae la solicitud.
             organizador = solicitud.FichaOrganizador;

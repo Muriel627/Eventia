@@ -54,14 +54,27 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
         return auditoria;
     }
 
+    /**
+     * Fila de USUARIO de esta persona. La bitacora guarda USUARIO (no ASISTENTE) y esa fila solo existia para quien habia
+     * iniciado sesion en esta base: si faltaba, la accion quedaba sin autor y la pantalla mostraba "Sistema". Ahora se
+     * crea en el momento (INSERT IGNORE: no pisa a nadie ni falla si ya existe).
+     */
     @Override
     public int idUsuarioDeAsistente(int idAsistente) {
-        String sql = "SELECT idUsuario FROM USUARIO WHERE idAsistente = ?";
-        try (Connection conn = conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, idAsistente);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : 0;
+        if (idAsistente <= 0) {
+            return 0;
+        }
+        try (Connection conn = conectar()) {
+            try (PreparedStatement ins = conn.prepareStatement("INSERT IGNORE INTO USUARIO (idAsistente) "
+                    + "SELECT idAsistente FROM ASISTENTE WHERE idAsistente = ?")) {
+                ins.setInt(1, idAsistente);
+                ins.executeUpdate();
+            }
+            try (PreparedStatement ps = conn.prepareStatement("SELECT idUsuario FROM USUARIO WHERE idAsistente = ?")) {
+                ps.setInt(1, idAsistente);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? rs.getInt(1) : 0;
+                }
             }
         } catch (SQLException e) {
             System.err.println("Error al buscar el usuario del asistente " + idAsistente + ": " + e.getMessage());
@@ -74,14 +87,13 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
         if (identificador == null || identificador.isBlank()) {
             return 0;
         }
-        String sql = "SELECT u.idUsuario FROM USUARIO u JOIN vw_cuenta c ON c.idAsistente = u.idAsistente "
-                + "WHERE c.codigoPUCP = ? OR LOWER(c.correoElectronico) = LOWER(?) LIMIT 1";
         try (Connection conn = conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement("SELECT idAsistente FROM vw_cuenta "
+                     + "WHERE codigoPUCP = ? OR LOWER(correoElectronico) = LOWER(?) LIMIT 1")) {
             ps.setString(1, identificador.trim());
             ps.setString(2, identificador.trim());
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : 0;
+                return rs.next() ? idUsuarioDeAsistente(rs.getInt(1)) : 0;
             }
         } catch (SQLException e) {
             System.err.println("Error al buscar el usuario '" + identificador + "': " + e.getMessage());

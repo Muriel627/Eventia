@@ -51,7 +51,12 @@ public class DireccionesResource {
     public Response listar() throws BLException {
         var cuenta = pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion);
         List<DireccionDTO> dtos = new ArrayList<>();
+        // La Autoridad solo ve las direcciones que tiene a cargo; el Administrador las consulta todas.
+        boolean soloLasSuyas = cuenta.tieneRolAutoridad() && !cuenta.tieneRolAdministrador();
         for (Direccion d : direccionBL.listAll()) {
+            if (soloLasSuyas && !pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.puedeGestionarDireccion(cuenta, d.getIdDireccion())) {
+                continue;
+            }
             DireccionDTO dto = DireccionMapper.toDTO(d, contarOficinasActivas(d.getIdDireccion()));
             dto.setGestionable(pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.puedeGestionarDireccion(cuenta, d.getIdDireccion()));
             dtos.add(dto);
@@ -94,22 +99,13 @@ public class DireccionesResource {
         if (actual == null) {
             throw new NoEncontradoException("No existe la direccion con ID " + id + ".");
         }
-        // Inactivar desde el formulario sigue la misma regla que dar de baja.
-        if ("INACTIVO".equals(dto.getEstado()) && contarOficinasActivas(id) > 0) {
-            throw new ValidacionException("No se puede inactivar: la direccion todavia tiene oficinas activas.");
+        // La Autoridad solo edita: no puede dar de baja una direccion (ni por el formulario ni con DELETE).
+        if ("INACTIVO".equals(dto.getEstado()) && actual.getTipoEstado() != TipoEstado.INACTIVO) {
+            throw new ValidacionException("No se puede dar de baja una direccion: solo se puede editar.");
         }
         // Sin 'estado' en el cuerpo se conserva el actual (antes se reactivaba la direccion).
         Direccion actualizada = direccionBL.update(DireccionMapper.toModelo(dto, actual.getTipoEstado()));
         return Response.ok(DireccionMapper.toDTO(actualizada, contarOficinasActivas(id))).build();
-    }
-
-    @DELETE
-    @Path("/{id}")
-    public Response darDeBaja(@PathParam("id") int id) throws BLException {
-        pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL.exigirDireccion(
-                pe.edu.pucp.eventia.rest.seguridad.Identidad.cuenta(peticion), id);
-        direccionBL.remove(id);
-        return Response.noContent().build();
     }
 
     private int contarOficinasActivas(int idDireccion) {

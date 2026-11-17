@@ -69,7 +69,7 @@ public partial class BuscarEspacios
             {
                 if (libres.Contains(e.IdEspacio))
                     lista.Add(new Resultado(e, "Disponible", "estado-ok", null));
-                else if (e.Estado != "DISPONIBLE")
+                else if (e.Estado is "DANIADO" or "DE_BAJA")
                     lista.Add(new Resultado(e, "En mantenimiento", "estado-neutro", null));
                 else
                 {

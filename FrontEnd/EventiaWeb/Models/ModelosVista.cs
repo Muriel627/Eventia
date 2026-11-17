@@ -99,6 +99,7 @@ public class SolicitudVM
     public string TipoEvento { get; set; } = "";
     public string Descripcion { get; set; } = "";
     public string Espacio { get; set; } = "";
+    public int IdEspacio { get; set; }
     public string Oficina { get; set; } = "";
     public int IdOrganizador { get; set; }
     public DateOnly Fecha { get; set; }
