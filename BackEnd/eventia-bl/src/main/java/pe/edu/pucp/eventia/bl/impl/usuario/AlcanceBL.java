@@ -41,6 +41,16 @@ public final class AlcanceBL {
         return cuenta.tieneRolAdministrador() && DAO.administraOficina(cuenta.idAsistente(), idOficina);
     }
 
+    /** Administrador de la oficina duena del espacio del evento (bandeja "Aprobacion de espacios"). */
+    public static boolean administraEspacioDelEvento(CuentaEventia cuenta, String idEvento) {
+        return cuenta.tieneRolAdministrador() && DAO.administraOficinaDelEvento(cuenta.idAsistente(), idEvento);
+    }
+
+    /** Autoridad de la direccion del espacio del evento (bandeja "Visto bueno"). */
+    public static boolean autoridadDelEvento(CuentaEventia cuenta, String idEvento) {
+        return cuenta.tieneRolAutoridad() && DAO.autoridadDelEvento(cuenta.idAsistente(), idEvento);
+    }
+
     /** Oficina y sus espacios: solo el Administrador de esa oficina (la Autoridad solo consulta). */
     public static void exigirAdministradorDeOficina(CuentaEventia cuenta, int idOficina) {
         if (administraOficina(cuenta, idOficina)) {

@@ -16,6 +16,7 @@ import pe.edu.pucp.eventia.bl.error.AccesoDenegadoException;
 import pe.edu.pucp.eventia.bl.error.BLException;
 import pe.edu.pucp.eventia.bl.error.ValidacionException;
 import pe.edu.pucp.eventia.bl.impl.aprobacion.RegistroAprobacionBLImpl;
+import pe.edu.pucp.eventia.bl.impl.usuario.AlcanceBL;
 import pe.edu.pucp.eventia.model.aprobacion.RegistroAprobacion;
 import pe.edu.pucp.eventia.model.enums.EstadoAprobacion;
 import pe.edu.pucp.eventia.model.enums.TipoAprobacion;
@@ -48,9 +49,23 @@ public class AprobacionesResource {
     @GET
     public Response listar(@QueryParam("tipo") String tipo,
                            @QueryParam("estado") String estado) throws BLException {
-        List<RegistroAprobacion> lista = aprobacionBL.listarAprobaciones(tipo, estado);
+        // Cada quien ve solo lo de su alcance: el administrador, las solicitudes de los espacios de SUS oficinas;
+        // la autoridad, las de los espacios de SUS direcciones.
+        CuentaEventia cuenta = Identidad.cuenta(peticion);
+        List<RegistroAprobacion> lista = aprobacionBL.listarAprobaciones(tipo, estado).stream()
+                .filter(ap -> esDeSuAlcance(cuenta, ap))
+                .toList();
         List<AprobacionDTO> dtos = AprobacionMapper.toDTOs(lista);
         return Response.ok(dtos).build();
+    }
+
+    private static boolean esDeSuAlcance(CuentaEventia cuenta, RegistroAprobacion ap) {
+        if (ap.getEventoRelacionado() == null || ap.getTipoAprobacion() == null) return false;
+        String idEvento = ap.getEventoRelacionado().getIdEvento();
+        return switch (ap.getTipoAprobacion()) {
+            case AUTORIDAD -> AlcanceBL.autoridadDelEvento(cuenta, idEvento);
+            case ADMINISTRADOR_ESPACIO -> AlcanceBL.administraEspacioDelEvento(cuenta, idEvento);
+        };
     }
 
     @GET
