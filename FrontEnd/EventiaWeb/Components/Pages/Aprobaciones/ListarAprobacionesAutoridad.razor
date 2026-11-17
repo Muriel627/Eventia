@@ -34,10 +34,17 @@
     <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle me-1"></i>@error</div>
 }
 
-<p role="status" class="mb-1"><strong>Resultados: @lista.Count</strong></p>
-<ResumenOrden Ordenador="orden" Etiquetas="etiquetasOrden" OnCambio="() => { }" />
+@if (!cargando)
+{
+    <p role="status" class="mb-1"><strong>Resultados: @lista.Count</strong></p>
+    <ResumenOrden Ordenador="orden" Etiquetas="etiquetasOrden" OnCambio="() => { }" />
+}
 
-@if (lista.Count == 0)
+@if (cargando)
+{
+    <div class="text-center text-muted py-5" role="status"><span class="spinner-border spinner-border-sm me-2"></span>Cargando solicitudes...</div>
+}
+else if (lista.Count == 0)
 {
     <div class="alert alert-info" role="status">No se encontraron solicitudes con esos filtros.</div>
 }
@@ -94,6 +101,7 @@ else
     private string texto = "";
     private string estado = "";
     private string error = "";
+    private bool cargando = true;
 
     // Orden multicriterio: se aplica después de los filtros (ver Services/Ordenador.cs).
     private readonly Ordenador<SolicitudVM> orden = new(new()
@@ -128,6 +136,7 @@ else
     private async Task CargarAprobaciones()
     {
         error = "";
+        cargando = true;
         try
         {
             var dtos = await AprobacionService.Listar("AUTORIDAD", estado);
@@ -138,6 +147,10 @@ else
             // Sin datos de relleno: si el servidor falla, la bandeja queda vacía y se explica por qué.
             error = ex.Message;
             todas = new();
+        }
+        finally
+        {
+            cargando = false;
         }
         lista = todas.ToList();
     }

@@ -27,6 +27,7 @@ import pe.edu.pucp.eventia.rest.mapper.AprobacionMapper;
 import pe.edu.pucp.eventia.rest.seguridad.Identidad;
 
 import java.util.List;
+import java.util.Set;
 
 @Path("/aprobaciones")
 @Produces(MediaType.APPLICATION_JSON)
@@ -52,19 +53,25 @@ public class AprobacionesResource {
         // Cada quien ve solo lo de su alcance: el administrador, las solicitudes de los espacios de SUS oficinas;
         // la autoridad, las de los espacios de SUS direcciones.
         CuentaEventia cuenta = Identidad.cuenta(peticion);
-        List<RegistroAprobacion> lista = aprobacionBL.listarAprobaciones(tipo, estado).stream()
-                .filter(ap -> esDeSuAlcance(cuenta, ap))
+        List<RegistroAprobacion> todas = aprobacionBL.listarAprobaciones(tipo, estado);
+        // Un solo viaje a la BD por tipo (no una consulta por fila: cada conexion a la RDS tarda).
+        Set<String> comoAutoridad = todas.stream().anyMatch(ap -> ap.getTipoAprobacion() == TipoAprobacion.AUTORIDAD)
+                ? AlcanceBL.eventosQueSupervisa(cuenta) : Set.of();
+        Set<String> comoAdministrador = todas.stream().anyMatch(ap -> ap.getTipoAprobacion() == TipoAprobacion.ADMINISTRADOR_ESPACIO)
+                ? AlcanceBL.eventosQueAdministra(cuenta) : Set.of();
+        List<RegistroAprobacion> lista = todas.stream()
+                .filter(ap -> esDeSuAlcance(ap, comoAutoridad, comoAdministrador))
                 .toList();
         List<AprobacionDTO> dtos = AprobacionMapper.toDTOs(lista);
         return Response.ok(dtos).build();
     }
 
-    private static boolean esDeSuAlcance(CuentaEventia cuenta, RegistroAprobacion ap) {
+    private static boolean esDeSuAlcance(RegistroAprobacion ap, Set<String> comoAutoridad, Set<String> comoAdministrador) {
         if (ap.getEventoRelacionado() == null || ap.getTipoAprobacion() == null) return false;
         String idEvento = ap.getEventoRelacionado().getIdEvento();
         return switch (ap.getTipoAprobacion()) {
-            case AUTORIDAD -> AlcanceBL.autoridadDelEvento(cuenta, idEvento);
-            case ADMINISTRADOR_ESPACIO -> AlcanceBL.administraEspacioDelEvento(cuenta, idEvento);
+            case AUTORIDAD -> comoAutoridad.contains(idEvento);
+            case ADMINISTRADOR_ESPACIO -> comoAdministrador.contains(idEvento);
         };
     }
 

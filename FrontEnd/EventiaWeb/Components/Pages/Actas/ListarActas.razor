@@ -16,37 +16,6 @@ else
 <PageHeader Eyebrow="Gestión de Espacios"
             Title="@(Sesion.Es("Organizador") ? "Actas de Mis Eventos" : Sesion.Es("Autoridad") ? "Supervisión de Actas" : "Actas de Entrega y Devolución")"
             Subtitle="@(Sesion.Es("Autoridad") ? "Consulta de solo lectura de las actas de los espacios de tus direcciones." : "Estado del espacio antes del evento (entrada) y al devolverlo (salida).")">
-    <Actions>
-        @* El acta de entrada la genera y firma el Administrador del espacio.
-           El Organizador no crea actas: las recibe, las revisa y las firma. *@
-        @if (Sesion.Es("Administrador"))
-        {
-            <div class="dropdown d-inline-block">
-                <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-plus-lg me-1"></i> Nueva Acta de Entrada
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li><h6 class="dropdown-header">Eventos aprobados sin acta de entrada</h6></li>
-                    @foreach (var ev in EventosAprobadosSinRecepcion)
-                    {
-                        <li>
-                            <a class="dropdown-item py-2" href="@Rutas.ActaRecepcionRegistrar(ev.IdEvento)">
-                                <i class="bi bi-box-arrow-in-right text-primary me-2"></i>
-                                <div>
-                                    <div class="fw-semibold">@ev.Nombre</div>
-                                    <small class="text-muted">@ev.Fecha.ToString("dd/MM/yyyy") · @ev.Espacio (@ev.IdEvento)</small>
-                                </div>
-                            </a>
-                        </li>
-                    }
-                    @if (EventosAprobadosSinRecepcion.Count == 0)
-                    {
-                        <li><span class="dropdown-item text-muted small">No hay eventos aprobados pendientes de acta de entrada en tu oficina</span></li>
-                    }
-                </ul>
-            </div>
-        }
-    </Actions>
 </PageHeader>
 
 @if (!string.IsNullOrWhiteSpace(error))
@@ -392,8 +361,12 @@ else
     {
         try
         {
-            (recepciones, salidas) = await ActaService.Listar();
-            if (Sesion.Es("Administrador")) eventos = await ActaService.EventosParaActa();
+            // Las dos consultas son independientes: en paralelo la pantalla tarda la mitad.
+            var tareaActas = ActaService.Listar();
+            var tareaEventos = Sesion.Es("Administrador") ? ActaService.EventosParaActa() : Task.FromResult(new List<EventoParaActaVM>());
+            await Task.WhenAll(tareaActas, tareaEventos);
+            (recepciones, salidas) = await tareaActas;
+            eventos = await tareaEventos;
         }
         catch (ServicioException ex)
         {
@@ -535,16 +508,6 @@ else
 
     private bool AdministraEvento(string idEvento) =>
         AdministraOficina(eventos.FirstOrDefault(e => e.Evento.IdEvento == idEvento)?.Oficina);
-
-    // Eventos ya aprobados (por la autoridad y por el administrador del espacio) que todavía
-    // no tienen acta de entrada. Salen directo de la base de datos: aunque no se haya llegado
-    // por el botón "Evaluar", el evento aprobado siempre aparece aquí. Primero los más próximos.
-    private List<EventoVM> EventosAprobadosSinRecepcion => eventos
-        .Where(e => !e.TieneRecepcion)
-        .Where(e => AdministraOficina(e.Oficina))
-        .OrderBy(e => e.Evento.Fecha).ThenBy(e => e.Evento.HoraInicio)
-        .Select(e => e.Evento)
-        .ToList();
 
     // Borradores que creó el sistema (entrada al aprobarse la reserva, salida al terminar el evento).
     private List<FilaActa> Borradores => Base

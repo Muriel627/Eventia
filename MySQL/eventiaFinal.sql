@@ -6850,22 +6850,8 @@ BEGIN
        AND TIMESTAMP(e.fecha, e.horaInicio) > NOW()
        AND TIMESTAMP(e.fecha, e.horaInicio) <= NOW() + INTERVAL 24 HOUR;
 
-    -- 3. Al administrador del espacio: hay un acta de entrada por firmar (el evento empieza en menos de 24 h).
-    INSERT INTO tmp_avisos
-    SELECT 'ADM_ENTRADA', e.idEvento, va.idAdministrador,
-           'Acta de entrada por firmar',
-           CONCAT('«', e.nombre, '» es el ', DATE_FORMAT(e.fecha, '%d/%m/%Y'), ' a las ',
-                  TIME_FORMAT(e.horaInicio, '%H:%i'), ' en ', es.nombre,
-                  '. Revisa el borrador del acta de entrada y fírmala.'),
-           e.idEvento, CONCAT('actas/recepcion/registrar/', e.idEvento), 'bi-box-arrow-in-right', 'ADMINISTRADOR'
-      FROM EVENTO e
-      JOIN ESPACIO es ON es.idEspacio = e.idEspacio
-      JOIN vw_administrador_de_oficina va ON va.idOficina = es.idOficina
-     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-       AND TIMESTAMP(e.fecha, e.horaInicio) > NOW()
-       AND TIMESTAMP(e.fecha, e.horaInicio) <= NOW() + INTERVAL 24 HOUR
-       AND NOT EXISTS (SELECT 1 FROM ACTA r JOIN FIRMA_ACTA fa ON fa.idActa = r.idActa AND fa.rolFirmante = 'ADMINISTRADOR'
-                        WHERE r.idEvento = e.idEvento AND r.tipoActa = 'RECEPCION');
+    -- 3. (Retirado) Aviso "Acta de entrada por firmar" al administrador 24 h antes del evento: repetia el de
+    --    "Acta de entrada lista para firmar", que ya recibe cuando se aprueba la reserva (RegistroAprobacionBLImpl).
 
     -- 4. Al organizador: acta firmada por el administrador que lleva mas de 48 horas esperandolo.
     INSERT INTO tmp_avisos
