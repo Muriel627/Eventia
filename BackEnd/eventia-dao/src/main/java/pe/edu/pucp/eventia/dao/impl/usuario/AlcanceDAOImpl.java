@@ -41,6 +41,36 @@ public class AlcanceDAOImpl {
         return existe("SELECT 1 FROM ADMINISTRADOR WHERE idAsistente = ? AND idOficina = ?", idAdministrador, idOficina);
     }
 
+    /** Administrador de la oficina duena del espacio del evento (mismo criterio que sp_administrador_puede_aprobar). */
+    public boolean administraOficinaDelEvento(int idAdministrador, String idEvento) {
+        return existe("SELECT 1 FROM EVENTO ev JOIN ESPACIO e ON e.idEspacio = ev.idEspacio"
+                + " JOIN ADMINISTRADOR ad ON ad.idOficina = e.idOficina AND ad.idAsistente = ?"
+                + " WHERE ev.idEvento = ?", idAdministrador, idEvento);
+    }
+
+    /**
+     * Autoridad de la direccion del espacio del evento; si esa direccion no tiene autoridad asignada, cualquiera
+     * (mismo criterio que sp_autoridad_puede_aprobar).
+     */
+    public boolean autoridadDelEvento(int idAutoridad, String idEvento) {
+        String dir = " FROM EVENTO ev JOIN ESPACIO e ON e.idEspacio = ev.idEspacio"
+                + " JOIN DIRECCION_OFICINA dof ON dof.idOficina = e.idOficina"
+                + " JOIN DIRECCION d ON d.idDireccion = dof.idDireccion WHERE ev.idEvento = ?";
+        try (Connection con = conectar();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT (NOT EXISTS (SELECT 1" + dir + " AND d.idAutoridad IS NOT NULL)"
+                             + " OR EXISTS (SELECT 1" + dir + " AND d.idAutoridad = ?))")) {
+            ps.setString(1, idEvento);
+            ps.setString(2, idEvento);
+            ps.setInt(3, idAutoridad);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getBoolean(1);
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("No se pudo verificar el alcance del usuario por un problema con la base de datos.", ex);
+        }
+    }
+
     /** Oficina duena del espacio, o -1 si el espacio no existe. */
     public int oficinaDelEspacio(int idEspacio) {
         try (Connection con = conectar();
@@ -72,6 +102,19 @@ public class AlcanceDAOImpl {
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, a);
             ps.setInt(2, b);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("No se pudo verificar el alcance del usuario por un problema con la base de datos.", ex);
+        }
+    }
+
+    private boolean existe(String sql, int a, String b) {
+        try (Connection con = conectar();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, a);
+            ps.setString(2, b);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }
