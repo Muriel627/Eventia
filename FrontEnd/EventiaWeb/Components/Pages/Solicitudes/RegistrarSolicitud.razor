@@ -51,7 +51,7 @@ else
                                 <option value="0">Selecciona un espacio</option>
                                 @foreach (var e in espacios)
                                 {
-                                    <option value="@e.IdEspacio" disabled="@(e.Estado != "DISPONIBLE")">@e.Nombre — @TextosSolicitud.Etiqueta(e.TipoEspacio)@(e.Estado != "DISPONIBLE" ? $" ({TextosSolicitud.Etiqueta(e.Estado)})" : e.EnMantenimiento ? " (en mantenimiento ese día)" : "")</option>
+                                    <option value="@e.IdEspacio" disabled="@(e.Estado is "DANIADO" or "DE_BAJA")">@e.Nombre — @TextosSolicitud.Etiqueta(e.TipoEspacio)@(e.Estado is "DANIADO" or "DE_BAJA" ? $" ({TextosSolicitud.Etiqueta(e.Estado)})" : e.EnMantenimiento ? " (en mantenimiento ese día)" : "")</option>
                                 }
                             </InputSelect>
                             <a href="@Rutas.EspaciosBuscar" class="small"><i class="bi bi-search me-1"></i>Buscar otro espacio disponible</a>

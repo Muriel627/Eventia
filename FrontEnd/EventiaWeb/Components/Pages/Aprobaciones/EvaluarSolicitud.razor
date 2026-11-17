@@ -65,7 +65,7 @@ else
             <div class="card mb-4">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span><i class="bi bi-person-badge me-1"></i>@solicitud.Organizador</span>
-                    <a href="@Rutas.OrganizadorPerfil(solicitud.Organizador)" target="_blank" rel="noopener"
+                    <a href="@Rutas.OrganizadorPerfil(solicitud.Organizador)"
                        class="small text-decoration-none">
                         Historial completo <i class="bi bi-box-arrow-up-right"></i>
                     </a>
@@ -98,10 +98,13 @@ else
                     <div class="card-header text-danger"><i class="bi bi-exclamation-octagon me-2"></i>Conflicto de horario</div>
                     <div class="table-responsive border-0">
                         <table class="table table-striped align-middle">
-                            <thead><tr><th scope="col">Posición</th><th scope="col">Organizador</th><th scope="col">Prioridad</th><th scope="col">Enviada</th></tr></thead>
+                            <thead><tr><th scope="col">Evento</th><th scope="col">Organizador</th><th scope="col">Horario</th><th scope="col">Prioridad</th><th scope="col">Estado</th></tr></thead>
                             <tbody>
-                                <tr><td>1</td><td>Facultad de Ciencias e Ingeniería</td><td>Nivel 2</td><td>22/10 10:00</td></tr>
-                                <tr class="table-warning"><td>2</td><td>@solicitud.Organizador (esta solicitud)</td><td>Nivel @solicitud.NivelPrioridad</td><td>@solicitud.FechaEmision.ToString("dd/MM HH:mm")</td></tr>
+                                @foreach (var c in conflictos.OrderBy(x => x.NivelPrioridad).ThenBy(x => x.HoraInicio))
+                                {
+                                    <tr><td>@c.Nombre</td><td>@c.Organizador</td><td>@c.Horario</td><td>Nivel @c.NivelPrioridad</td><td>@(c.Estado == "PENDIENTE" ? "En espera" : TextosSolicitud.Etiqueta(c.Estado))</td></tr>
+                                }
+                                <tr class="table-warning"><td>@solicitud.NombreEvento (esta solicitud)</td><td>@solicitud.Organizador</td><td>@solicitud.Horario</td><td>Nivel @solicitud.NivelPrioridad</td><td>Enviada @solicitud.FechaEmision.ToString("dd/MM HH:mm")</td></tr>
                             </tbody>
                         </table>
                     </div>

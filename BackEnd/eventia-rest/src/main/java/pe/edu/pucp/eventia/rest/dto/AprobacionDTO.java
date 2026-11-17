@@ -64,6 +64,9 @@ public class AprobacionDTO implements Serializable {
 
     public String getEspacio() { return espacio; }
     public void setEspacio(String espacio) { this.espacio = espacio; }
+    private int idEspacio;
+    public int getIdEspacio() { return idEspacio; }
+    public void setIdEspacio(int idEspacio) { this.idEspacio = idEspacio; }
 
     public String getOficina() { return oficina; }
     public void setOficina(String oficina) { this.oficina = oficina; }

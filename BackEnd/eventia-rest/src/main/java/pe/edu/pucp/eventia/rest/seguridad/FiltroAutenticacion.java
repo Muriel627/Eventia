@@ -30,7 +30,7 @@ import java.util.Set;
  *   /articulos ....................... lectura: Organizador+ | escribir (POST/PUT/DELETE): Administrador
  *   /oficinas ........................ lectura: Autoridad y Administrador | modificar (PUT) y dar de baja (DELETE): el
  *                                      Administrador de ESA oficina | registrar: nadie
- *   /direcciones ..................... lectura: Autoridad y Administrador | modificar (PUT) y dar de baja (DELETE): la
+ *   /direcciones ..................... lectura: Autoridad y Administrador | modificar (PUT): la
  *                                      Autoridad de ESA direccion | registrar: nadie
  *   /reportes, GET /auditoria ........ Administrador
  *   /aprobaciones .................... Autoridad+ (ademas, la decision valida el tipo de aprobacion)
@@ -150,11 +150,10 @@ public class FiltroAutenticacion implements ContainerRequestFilter {
                 return administrador && segmentos.length == 2
                         && ("PUT".equalsIgnoreCase(metodo) || "DELETE".equalsIgnoreCase(metodo));
             case "direcciones":
-                // Nadie registra direcciones nuevas. La Autoridad modifica (PUT) y da de baja (DELETE) las SUYAS (el
+                // Nadie registra direcciones nuevas ni las da de baja. La Autoridad solo modifica (PUT) las SUYAS (el
                 // recurso comprueba ademas que sea la autoridad de esa direccion); el Administrador solo consulta.
                 if (lectura) return autoridad || administrador;
-                return autoridad && segmentos.length == 2
-                        && ("PUT".equalsIgnoreCase(metodo) || "DELETE".equalsIgnoreCase(metodo));
+                return autoridad && segmentos.length == 2 && "PUT".equalsIgnoreCase(metodo);
             case "reportes":
                 return administrador;
             case "auditoria":

@@ -12,7 +12,7 @@
 @if (!EsEdicion)
 {
     <div class="alert alert-info" role="status">
-        <i class="bi bi-info-circle me-1"></i>No se pueden registrar direcciones nuevas. Solo puedes modificar o dar de baja las que tienes a cargo.
+        <i class="bi bi-info-circle me-1"></i>No se pueden registrar direcciones nuevas. Solo puedes modificar las que tienes a cargo.
         <a href="@Rutas.DireccionesListar" class="alert-link ms-1">Ir a direcciones</a>
     </div>
 }
@@ -39,7 +39,7 @@ else
                 </div>
                 <div class="col-md-4">
                     <label for="estado" class="form-label">Estado</label>
-                    <select id="estado" class="form-select" @bind="form.Estado">
+                    <select id="estado" class="form-select" @bind="form.Estado" disabled title="La Autoridad no puede dar de baja una dirección">
                         @foreach (var s in Catalogos.Estados)
                         {
                             <option value="@s">@Catalogos.Etiqueta(s)</option>

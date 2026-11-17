@@ -28,7 +28,9 @@ public class CatalogoRestService : ICatalogoService
         var queryString = parametros.Count > 0 ? "?" + string.Join("&", parametros) : "";
         var url = $"{_baseUrl}/eventos-publicados{queryString}";
 
-        return await HttpUtils.DoGet<List<CatalogoEventoDTO>>(url);
+        // Un evento aparece una sola vez aunque la consulta devolviera filas repetidas.
+        var lista = await HttpUtils.DoGet<List<CatalogoEventoDTO>>(url);
+        return lista?.DistinctBy(e => e.IdEvento).ToList() ?? new();
     }
 
     public async Task<CatalogoEventoDTO?> ObtenerEventoAsync(string idEvento)

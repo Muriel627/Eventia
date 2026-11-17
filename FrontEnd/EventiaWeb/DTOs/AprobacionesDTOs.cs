@@ -39,6 +39,9 @@ public class AprobacionDTO
     [JsonPropertyName("espacio")]
     public string Espacio { get; set; } = "";
 
+    [JsonPropertyName("idEspacio")]
+    public int IdEspacio { get; set; }
+
     [JsonPropertyName("oficina")]
     public string Oficina { get; set; } = "";
 

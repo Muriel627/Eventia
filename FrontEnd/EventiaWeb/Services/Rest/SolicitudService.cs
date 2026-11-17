@@ -194,5 +194,5 @@ public class SolicitudService : ISolicitudService
     }
 
     internal static DateTime? FechaHora(string? texto) =>
-        DateTime.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f.AddHours(-5) : null; // RDS guarda en UTC; Lima = UTC-5
+        DateTime.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : null; // el backend ya entrega la hora de Lima (DBManager fija time_zone -05:00)
 }

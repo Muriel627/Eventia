@@ -124,7 +124,7 @@ else
                             <select id="espacio" class="form-select" @bind="idNuevoEspacio" @bind:after="AlCambiarEspacio">
                                 @foreach (var e in espacios)
                                 {
-                                    <option value="@e.IdEspacio" disabled="@(e.Estado != "DISPONIBLE")">
+                                    <option value="@e.IdEspacio" disabled="@(e.Estado is "DANIADO" or "DE_BAJA")">
                                         @e.Nombre — @TextosSolicitud.Etiqueta(e.TipoEspacio) (capacidad @e.CapacidadMaxima)@(e.EnMantenimiento ? " · en mantenimiento" : "")
                                     </option>
                                 }
@@ -422,7 +422,7 @@ else
 
             // Otros espacios el día elegido (hasta 8 candidatos con aforo suficiente).
             var candidatos = espacios
-                .Where(e => e.IdEspacio != evento.IdEspacio && e.Estado == "DISPONIBLE" && !e.EnMantenimiento
+                .Where(e => e.IdEspacio != evento.IdEspacio && e.Estado is not ("DANIADO" or "DE_BAJA") && !e.EnMantenimiento
                             && e.CapacidadMaxima >= Math.Max(evento.Inscritos, 1))
                 .Take(8).ToList();
             var libresOtros = await Task.WhenAll(candidatos.Select(async e => (Espacio: e, Libre: await EstaLibre(e.IdEspacio, desde))));

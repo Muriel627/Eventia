@@ -2957,7 +2957,8 @@ BEGIN
 SELECT e.*, o.nombre AS nombreOficina
 FROM ESPACIO e
          INNER JOIN OFICINA o ON o.idOficina = e.idOficina
-WHERE e.estado = 'DISPONIBLE'
+-- EN_MANTENIMIENTO no excluye el espacio: el mantenimiento se evalua por fecha con los bloqueos (abajo).
+WHERE e.estado IN ('DISPONIBLE', 'EN_MANTENIMIENTO')
   AND (p_idOficina IS NULL OR e.idOficina = p_idOficina)
   AND (p_aforo IS NULL OR e.capacidadMaxima >= p_aforo)
   AND NOT EXISTS (
@@ -3191,6 +3192,86 @@ END$$
 -- (no cambia ESPACIO.estado: la disponibilidad ya consulta los bloqueos por fecha)
 -- sp_listar_bloqueos_por_espacio de eventiaFinal.sql se conserva (solo ACTIVOS).
 -- ---------------------------------------------------------------------
+DROP PROCEDURE IF EXISTS sp_cancelar_eventos_por_mantenimiento$$
+-- Un mantenimiento programado cancela las reservas que se cruzan con el, siempre que falten 48 h o mas
+-- para que empiecen (con menos tiempo no se permite: hay que resolverlo a mano). Cada organizador recibe
+-- una notificacion con el enlace para reprogramar su evento; los inscritos tambien reciben un aviso.
+CREATE PROCEDURE sp_cancelar_eventos_por_mantenimiento(
+    IN p_idEspacio INT,
+    IN p_inicio    DATETIME,
+    IN p_fin       DATETIME,
+    IN p_motivo    VARCHAR(200)
+)
+BEGIN
+    DECLARE v_fin            INT DEFAULT 0;
+    DECLARE v_idEvento       VARCHAR(20);
+    DECLARE v_nombre         VARCHAR(150);
+    DECLARE v_idOrganizador  INT UNSIGNED;
+    DECLARE v_fechaTxt       VARCHAR(40);
+    DECLARE v_espacio        VARCHAR(100);
+    DECLARE v_cerca          INT DEFAULT 0;
+    DECLARE v_primerEvento   VARCHAR(200) DEFAULT NULL;
+    DECLARE v_msg            VARCHAR(500) DEFAULT NULL;
+    DECLARE cur CURSOR FOR
+        SELECT ev.idEvento, ev.nombre, ev.idOrganizador,
+               CONCAT(DATE_FORMAT(ev.fecha, '%d/%m/%Y'), ' ', DATE_FORMAT(ev.horaInicio, '%H:%i'))
+          FROM EVENTO ev
+         WHERE ev.idEspacio = p_idEspacio
+           AND ev.tipoEstadoEvento IN ('PENDIENTE','APROBADO','REPROGRAMADO')
+           AND TIMESTAMP(ev.fecha, ev.horaInicio) < p_fin
+           AND p_inicio < TIMESTAMP(ev.fecha, ev.horaFin);
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_fin = 1;
+
+    -- Con menos de 48 h de anticipacion no se cancela: se rechaza el mantenimiento.
+    SELECT COUNT(*), MIN(CONCAT(ev.nombre, ' (', DATE_FORMAT(ev.fecha, '%d/%m/%Y'), ')'))
+      INTO v_cerca, v_primerEvento
+      FROM EVENTO ev
+     WHERE ev.idEspacio = p_idEspacio
+       AND ev.tipoEstadoEvento IN ('PENDIENTE','APROBADO','REPROGRAMADO')
+       AND TIMESTAMP(ev.fecha, ev.horaInicio) < p_fin
+       AND p_inicio < TIMESTAMP(ev.fecha, ev.horaFin)
+       AND TIMESTAMP(ev.fecha, ev.horaInicio) < NOW() + INTERVAL 48 HOUR;
+    IF v_cerca > 0 THEN
+        SET v_msg = CONCAT('No se puede programar el mantenimiento: hay ', v_cerca,
+                ' evento(s) que empiezan en menos de 48 horas, por ejemplo ', v_primerEvento,
+                '. El mantenimiento solo puede cancelar reservas con 48 horas o mas de anticipacion');
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+    END IF;
+
+    SELECT nombre INTO v_espacio FROM ESPACIO WHERE idEspacio = p_idEspacio;
+
+    OPEN cur;
+    leer: LOOP
+        FETCH cur INTO v_idEvento, v_nombre, v_idOrganizador, v_fechaTxt;
+        IF v_fin = 1 THEN LEAVE leer; END IF;
+
+        -- Aviso a los inscritos antes de cancelar sus inscripciones.
+        INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
+        SELECT 'Evento cancelado por mantenimiento',
+               CONCAT('«', v_nombre, '» (', v_fechaTxt, ') se canceló porque el espacio ', v_espacio, ' entra en mantenimiento.'),
+               NOW(), 'ENVIADA', i.idAsistente, v_idEvento, CONCAT('eventos/ver/', v_idEvento), 'bi-tools', 'ASISTENTE'
+          FROM INSCRIPCION i
+         WHERE i.idEvento = v_idEvento
+           AND i.idAsistente <> v_idOrganizador
+           AND i.estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA', 'REPROGRAMADA', 'EN_ESPERA');
+
+        UPDATE EVENTO
+           SET tipoEstadoEvento  = 'CANCELADO',
+               motivoCancelacion = CONCAT('Espacio en mantenimiento: ', TRIM(p_motivo))
+         WHERE idEvento = v_idEvento;
+        UPDATE INSCRIPCION SET estadoInscripcion = 'CANCELADA'
+         WHERE idEvento = v_idEvento AND estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA', 'REPROGRAMADA', 'EN_ESPERA');
+        DELETE FROM REGISTRO_APROBACION WHERE idEvento = v_idEvento AND estadoAprobacion = 'PENDIENTE';
+
+        -- Aviso al organizador, con el enlace para reprogramar.
+        CALL sp_notificar(v_idOrganizador, 'Tu evento fue cancelado por mantenimiento',
+            CONCAT('«', v_nombre, '» (', v_fechaTxt, ') se canceló porque el espacio ', v_espacio,
+                   ' entra en mantenimiento. Puedes reprogramarlo en otra fecha u otro espacio.'),
+            v_idEvento, CONCAT('eventos/reprogramar/', v_idEvento), 'bi-tools', 'ORGANIZADOR');
+    END LOOP;
+    CLOSE cur;
+END$$
+
 CREATE PROCEDURE sp_insertar_bloqueo_mantenimiento(
     OUT p_idBloqueo       INT,
     IN  p_idEspacio       INT,
@@ -3213,20 +3294,10 @@ END IF;
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha fin debe ser posterior a la fecha inicio';
 END IF;
 
-    -- Un mantenimiento no puede pisar eventos ya pedidos o aprobados en ese espacio:
-    -- primero hay que cancelarlos o reprogramarlos.
-    SELECT COUNT(*), MIN(CONCAT(ev.nombre, ' (', DATE_FORMAT(ev.fecha, '%d/%m/%Y'), ')'))
-      INTO v_conflictos, v_primerEvento
-      FROM EVENTO ev
-     WHERE ev.idEspacio = p_idEspacio
-       AND ev.tipoEstadoEvento IN ('PENDIENTE','APROBADO','REPROGRAMADO')
-       AND TIMESTAMP(ev.fecha, ev.horaInicio) < p_fechaHoraFin
-       AND p_fechaHoraInicio < TIMESTAMP(ev.fecha, ev.horaFin);
-    IF COALESCE(p_estado,'ACTIVO') = 'ACTIVO' AND v_conflictos > 0 THEN
-        SET v_msg = CONCAT('No se puede programar el mantenimiento: hay ', v_conflictos,
-                ' evento(s) en ese horario, por ejemplo ', v_primerEvento,
-                '. Cancelalos o reprogramalos primero');
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
+    -- Las reservas que se cruzan se cancelan (si faltan 48 h o mas) y sus organizadores reciben aviso
+    -- para reprogramar; con menos de 48 h se rechaza el mantenimiento.
+    IF COALESCE(p_estado,'ACTIVO') = 'ACTIVO' THEN
+        CALL sp_cancelar_eventos_por_mantenimiento(p_idEspacio, p_fechaHoraInicio, p_fechaHoraFin, p_motivo);
     END IF;
     IF COALESCE(p_estado,'ACTIVO') NOT IN ('ACTIVO','INACTIVO') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Estado del bloqueo no valido';
@@ -3264,21 +3335,8 @@ END IF;
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha fin debe ser posterior a la fecha inicio';
 END IF;
 
-    -- Un mantenimiento no puede pisar eventos ya pedidos o aprobados en ese espacio:
-    -- primero hay que cancelarlos o reprogramarlos.
-    SELECT COUNT(*), MIN(CONCAT(ev.nombre, ' (', DATE_FORMAT(ev.fecha, '%d/%m/%Y'), ')'))
-      INTO v_conflictos, v_primerEvento
-      FROM EVENTO ev
-     WHERE ev.idEspacio = v_idEspacio
-       AND ev.tipoEstadoEvento IN ('PENDIENTE','APROBADO','REPROGRAMADO')
-       AND TIMESTAMP(ev.fecha, ev.horaInicio) < p_fechaHoraFin
-       AND p_fechaHoraInicio < TIMESTAMP(ev.fecha, ev.horaFin);
-    IF v_conflictos > 0 THEN
-        SET v_msg = CONCAT('No se puede programar el mantenimiento: hay ', v_conflictos,
-                ' evento(s) en ese horario, por ejemplo ', v_primerEvento,
-                '. Cancelalos o reprogramalos primero');
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_msg;
-    END IF;
+    -- Igual que al programar: se cancelan las reservas que se cruzan (48 h o mas) y se avisa a sus organizadores.
+    CALL sp_cancelar_eventos_por_mantenimiento(v_idEspacio, p_fechaHoraInicio, p_fechaHoraFin, p_motivo);
 
 UPDATE BLOQUEO_MANTENIMIENTO
 SET motivo = TRIM(p_motivo), fechaHoraInicio = p_fechaHoraInicio, fechaHoraFin = p_fechaHoraFin
@@ -3667,8 +3725,8 @@ BEGIN
     IF v_estadoEsp IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No existe el espacio indicado.';
     END IF;
-    IF v_estadoEsp <> 'DISPONIBLE' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El espacio elegido no está disponible (en mantenimiento, dañado o dado de baja).';
+    IF v_estadoEsp IN ('DANIADO', 'DE_BAJA') THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El espacio elegido no está disponible (dañado o dado de baja).';
     END IF;
     IF EXISTS (SELECT 1 FROM BLOQUEO_MANTENIMIENTO b
                 WHERE b.idEspacio = p_idEspacio AND b.estado = 'ACTIVO'
@@ -4072,6 +4130,17 @@ BEGIN
     END IF;
     IF NOT v_puedeReservar THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tu categoría de usuario no permite reservar espacios.';
+    END IF;
+
+    -- El espacio debe estar operativo; el mantenimiento solo bloquea las fechas y horas programadas.
+    IF EXISTS (SELECT 1 FROM ESPACIO WHERE idEspacio = p_idEspacio AND estado IN ('DANIADO', 'DE_BAJA')) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El espacio elegido no está disponible (dañado o dado de baja).';
+    END IF;
+    IF EXISTS (SELECT 1 FROM BLOQUEO_MANTENIMIENTO b
+                WHERE b.idEspacio = p_idEspacio AND b.estado = 'ACTIVO'
+                  AND b.fechaHoraInicio < TIMESTAMP(p_fecha, p_horaFin)
+                  AND TIMESTAMP(p_fecha, p_horaInicio) < b.fechaHoraFin) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El espacio está en mantenimiento en esa fecha y horario. Elige otro horario u otro espacio.';
     END IF;
     IF NOT v_oportunidad THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No puedes reservar: tu última acta de salida quedó sin visto bueno.';
@@ -4740,8 +4809,8 @@ BEGIN
     JOIN ESPACIO esp ON esp.idEspacio = e.idEspacio
     JOIN ORGANIZADOR org ON org.idAsistente = e.idOrganizador
     JOIN ASISTENTE a ON a.idAsistente = org.idAsistente
-    LEFT JOIN ADMINISTRADOR ad ON ad.idAsistente = a.idAsistente
-    LEFT JOIN OFICINA o ON o.idOficina = ad.idOficina
+    -- Un administrador puede tener varias oficinas: se toma una sola para no duplicar el evento.
+    LEFT JOIN OFICINA o ON o.idOficina = (SELECT MIN(ad.idOficina) FROM ADMINISTRADOR ad WHERE ad.idAsistente = a.idAsistente)
     WHERE (p_estado IS NULL OR p_estado = '' OR e.tipoEstadoEvento = p_estado)
     ORDER BY e.fecha DESC, e.idEvento;
 END$$
@@ -4791,8 +4860,8 @@ BEGIN
     JOIN ESPACIO esp ON esp.idEspacio = e.idEspacio
     JOIN ORGANIZADOR org ON org.idAsistente = e.idOrganizador
     JOIN ASISTENTE a ON a.idAsistente = org.idAsistente
-    LEFT JOIN ADMINISTRADOR ad ON ad.idAsistente = a.idAsistente
-    LEFT JOIN OFICINA o ON o.idOficina = ad.idOficina
+    -- Un administrador puede tener varias oficinas: se toma una sola para no duplicar el evento.
+    LEFT JOIN OFICINA o ON o.idOficina = (SELECT MIN(ad.idOficina) FROM ADMINISTRADOR ad WHERE ad.idAsistente = a.idAsistente)
     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
       -- Solo eventos que aun no comienzan (mismo criterio que sp_inscribir_evento).
       AND TIMESTAMP(e.fecha, e.horaInicio) > NOW()
@@ -4855,8 +4924,8 @@ BEGIN
     JOIN ESPACIO esp ON esp.idEspacio = e.idEspacio
     JOIN ORGANIZADOR org ON org.idAsistente = e.idOrganizador
     JOIN ASISTENTE a ON a.idAsistente = org.idAsistente
-    LEFT JOIN ADMINISTRADOR ad ON ad.idAsistente = a.idAsistente
-    LEFT JOIN OFICINA o ON o.idOficina = ad.idOficina
+    -- Un administrador puede tener varias oficinas: se toma una sola para no duplicar el evento.
+    LEFT JOIN OFICINA o ON o.idOficina = (SELECT MIN(ad.idOficina) FROM ADMINISTRADOR ad WHERE ad.idAsistente = a.idAsistente)
     WHERE e.idEvento = p_idEvento
       AND e.tipoEstadoEvento NOT IN ('PENDIENTE', 'RECHAZADO');
 END$$
@@ -5070,6 +5139,12 @@ BEGIN
     UPDATE INSCRIPCION
     SET estadoInscripcion = 'CANCELADA'
     WHERE idInscripcion = p_idInscripcion;
+
+    -- Aviso a quien anuló: confirma que su inscripción quedó cancelada.
+    SELECT nombre INTO v_nombreEvento FROM EVENTO WHERE idEvento = v_idEvento;
+    CALL sp_notificar(v_idAsistente, 'Inscripción cancelada',
+        CONCAT('Cancelaste tu inscripción a «', v_nombreEvento, '».'),
+        v_idEvento, CONCAT('eventos/ver/', v_idEvento), 'bi-x-circle', 'ASISTENTE');
 
     -- Se liberó un cupo real: pasa el primero de la lista de espera (si el evento aún no empieza).
     IF v_estadoPrevio IN ('PENDIENTE', 'CONFIRMADA')

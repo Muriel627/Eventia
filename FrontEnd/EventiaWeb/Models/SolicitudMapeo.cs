@@ -25,6 +25,7 @@ public static class SolicitudMapeo
         TipoEvento = d.TipoEvento,
         Descripcion = d.DescripcionEvento ?? "",
         Espacio = d.Espacio,
+        IdEspacio = d.IdEspacio,
         Oficina = d.Oficina ?? "",
         IdOrganizador = d.IdOrganizador,
         Fecha = DateOnly.TryParse(d.Fecha, out var f) ? f : DateOnly.MinValue,
