@@ -8,7 +8,7 @@
 @* Sin sesión iniciada no se muestra nada de la aplicación: se envía al login. *@
 @if (!Sesion.EstaAutenticada)
 {
-    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Redirigiendo al inicio de sesión...</div>
+    <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando tu sesión...</div>
 }
 else
 {
@@ -159,9 +159,18 @@ else
 
     protected override void OnInitialized()
     {
-        if (!Sesion.EstaAutenticada) Nav.NavigateTo(Rutas.IniciarSesion);
+        // No se redirige aquí: tras recargar (F5) la sesión aún no se leyó del navegador. Ver OnAfterRenderAsync.
         Sesion.OnCambio += Refrescar;
         Nav.LocationChanged += AlNavegar;
+    }
+
+    // Tras recargar la página, recupera la sesión guardada en el navegador; si no hay ninguna, va al login.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || Sesion.EstaAutenticada) return;
+        await Sesion.RestaurarAsync();
+        if (Sesion.EstaAutenticada) StateHasChanged();
+        else Nav.NavigateTo(Rutas.IniciarSesion);
     }
 
     // Si la sesión se cerró (cierre manual o un 401 del servidor), se vuelve al login en cualquier pantalla.

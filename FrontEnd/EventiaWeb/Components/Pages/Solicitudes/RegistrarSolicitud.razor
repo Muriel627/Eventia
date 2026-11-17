@@ -104,11 +104,11 @@ else
                         </div>
                         <div class="col-md-4">
                             <label for="inicio" class="form-label">Hora de inicio</label>
-                            <SelectorHora Id="inicio" Value="formulario.HoraInicio" ValueChanged="AlElegirInicio" EsNoDisponible="InicioNoDisponible" />
+                            <SelectorHora Id="inicio" Value="formulario.HoraInicio" ValueChanged="AlElegirInicio" EsNoDisponible="InicioNoDisponible" OcultarNoDisponibles="true" />
                         </div>
                         <div class="col-md-4">
                             <label for="fin" class="form-label">Hora de fin</label>
-                            <SelectorHora Id="fin" Value="formulario.HoraFin" ValueChanged="AlElegirFin" EsNoDisponible="FinNoDisponible" />
+                            <SelectorHora Id="fin" Value="formulario.HoraFin" ValueChanged="AlElegirFin" EsNoDisponible="FinNoDisponible" OcultarNoDisponibles="true" />
                             @if (DuracionExcedida)
                             {
                                 <div class="form-text text-danger fw-semibold">La reserva puede durar como máximo @DuracionMaximaHoras horas.</div>
@@ -274,12 +274,12 @@ else
                     <div class="titulo-paso">Paso 2: Datos del evento</div>
                     <div class="row g-3">
                         <div class="col-12">
-                            <label for="titulo" class="form-label">Título</label>
+                            <label for="titulo" class="form-label">Título <span class="text-danger" aria-hidden="true">*</span></label>
                             <InputText id="titulo" class="form-control" placeholder="Ej. Hackatón Smart Campus" @bind-Value="formulario.Titulo" @oninput="() => avisoPaso = string.Empty" />
                             <ValidationMessage For="@(() => formulario.Titulo)" />
                         </div>
                         <div class="col-md-6">
-                            <label for="tipoEvento" class="form-label">Tipo de evento</label>
+                            <label for="tipoEvento" class="form-label">Tipo de evento <span class="text-danger" aria-hidden="true">*</span></label>
                             <InputSelect id="tipoEvento" class="form-select" @bind-Value="formulario.TipoEvento">
                                 @foreach (var t in TextosSolicitud.TiposEvento)
                                 {
@@ -288,7 +288,7 @@ else
                             </InputSelect>
                         </div>
                         <div class="col-md-6">
-                            <label for="modalidad" class="form-label">Modalidad</label>
+                            <label for="modalidad" class="form-label">Modalidad <span class="text-danger" aria-hidden="true">*</span></label>
                             <InputSelect id="modalidad" class="form-select" @bind-Value="formulario.Modalidad">
                                 @foreach (var m in TextosSolicitud.Modalidades)
                                 {
@@ -299,7 +299,7 @@ else
 
                         @* RF-05: editor WYSIWYG para la descripción del evento. *@
                         <div class="col-12">
-                            <label class="form-label">Descripción</label>
+                            <label class="form-label">Descripción <span class="text-danger" aria-hidden="true">*</span></label>
                             <EditorTexto @bind-Valor="formulario.Descripcion" IdEditor="editorDescripcionEvento"
                                          Ayuda="Puedes usar negrita, listas y enlaces: así se verá en el catálogo." />
                             <ValidationMessage For="@(() => formulario.Descripcion)" />
@@ -310,7 +310,7 @@ else
                             <InputTextArea id="requisitos" class="form-control" rows="3" placeholder="Ej. Traer laptop" @bind-Value="formulario.Requisitos" />
                         </div>
                         <div class="col-md-6">
-                            <label for="url" class="form-label">URL de transmisión @(formulario.Modalidad == "PRESENCIAL" ? "(opcional)" : "*")</label>
+                            <label for="url" class="form-label">URL de transmisión @if (formulario.Modalidad == "PRESENCIAL") { <span class="text-muted small">(opcional)</span> } else { <span class="text-danger" aria-hidden="true">*</span> }</label>
                             <InputText id="url" class="form-control" placeholder="https://" @bind-Value="formulario.Url" />
                             <ValidationMessage For="@(() => formulario.Url)" />
                         </div>
