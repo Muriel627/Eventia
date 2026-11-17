@@ -209,8 +209,9 @@ else
                     relacionados = todos
                         .Where(e => e.IdEvento != evento.IdEvento)
                         .Where(e => e.Facultad == evento.Facultad || e.Organizador == evento.Organizador || e.TipoEvento == evento.TipoEvento)
-                        .Take(3)
                         .Select(e => e.ToVM())
+                        .Where(e => !e.YaComenzo)
+                        .Take(3)
                         .ToList();
                 }
                 catch

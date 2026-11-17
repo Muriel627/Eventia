@@ -37,6 +37,9 @@ public class EventoVM
 
     public int PorcentajeOcupacion => Capacidad == 0 ? 0 : CantidadInscritos * 100 / Capacidad;
     public string Horario => $"{HoraInicio:HH\\:mm} - {HoraFin:HH\\:mm}";
+
+    // Mismo criterio que sp_inscribir_evento: desde la hora de inicio ya no se puede inscribir.
+    public bool YaComenzo => Fecha.ToDateTime(HoraInicio) <= DateTime.Now;
 }
 
 public class EspacioVM

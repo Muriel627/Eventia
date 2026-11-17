@@ -4794,7 +4794,9 @@ BEGIN
     LEFT JOIN ADMINISTRADOR ad ON ad.idAsistente = a.idAsistente
     LEFT JOIN OFICINA o ON o.idOficina = ad.idOficina
     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-      AND (p_organizador IS NULL OR p_organizador = '' OR 
+      -- Solo eventos que aun no comienzan (mismo criterio que sp_inscribir_evento).
+      AND TIMESTAMP(e.fecha, e.horaInicio) > NOW()
+      AND (p_organizador IS NULL OR p_organizador = '' OR
            LOWER(COALESCE(org.unidad, '')) LIKE LOWER(CONCAT('%', p_organizador, '%')) OR
            LOWER(CONCAT(a.nombres, ' ', a.apellidoPaterno)) LIKE LOWER(CONCAT('%', p_organizador, '%')))
       AND (p_facultad IS NULL OR p_facultad = '' OR 
