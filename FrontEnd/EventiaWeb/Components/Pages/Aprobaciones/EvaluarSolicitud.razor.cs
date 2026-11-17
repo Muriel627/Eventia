@@ -15,7 +15,6 @@ public partial class EvaluarSolicitud
     [Inject] private SesionUsuario Sesion { get; set; } = default!;
     [Inject] private IAprobacionService AprobacionService { get; set; } = default!;
     [Inject] private IOrganizadorService OrganizadorService { get; set; } = default!;
-    [Inject] private IActaService Actas { get; set; } = default!;
 
     private SolicitudVM? solicitud;
     private EventoVM evento = default!;
@@ -28,8 +27,9 @@ public partial class EvaluarSolicitud
     private bool mostrarError;
     private string errorServidor = "";
     private string errorCarga = "";
-    private bool tieneActaEntrada;
     private bool mostrarModal;
+    private bool cargando = true;
+    private bool guardando;
 
     private bool EsPasoAutoridad => solicitud?.TipoAprobacion == "AUTORIDAD";
 
@@ -52,7 +52,7 @@ public partial class EvaluarSolicitud
         solicitud = null;
         organizador = null;
         errorCarga = "";
-        tieneActaEntrada = false;
+        cargando = true;
         try
         {
             var dto = await AprobacionService.Obtener(Id);
@@ -100,18 +100,6 @@ public partial class EvaluarSolicitud
                 // se queda con la ficha mínima
             }
 
-            if (solicitud.Estado == "APROBADO" && !EsPasoAutoridad && Sesion.Es("Administrador"))
-            {
-                try
-                {
-                    var paraActa = await Actas.EventoParaActa(solicitud.IdEvento);
-                    tieneActaEntrada = paraActa?.TieneRecepcion ?? false;
-                }
-                catch (ServicioException)
-                {
-                    tieneActaEntrada = true;   // si no se puede saber, no se ofrece crear un acta que quizá ya existe
-                }
-            }
         }
         catch (ServicioException ex) when (!ex.EsNoEncontrado)
         {
@@ -121,6 +109,10 @@ public partial class EvaluarSolicitud
         catch (ServicioException)
         {
             solicitud = null;   // no existe: la pantalla muestra "no encontramos esta solicitud"
+        }
+        finally
+        {
+            cargando = false;
         }
     }
 
@@ -139,12 +131,15 @@ public partial class EvaluarSolicitud
     // Si el administrador aprueba, se va directamente a crear el Acta de Entrega del espacio (C3).
     private async Task RegistrarDecision()
     {
-        if (solicitud is null || solicitud.Estado != "PENDIENTE") return;
+        if (solicitud is null || solicitud.Estado != "PENDIENTE" || guardando) return;
 
         var aprobar = !rechazar;
         var decisionStr = aprobar ? "APROBADO" : "RECHAZADO";
 
-        // 1. Invocar REST backend
+        // 1. Invocar REST backend (puede tardar unos segundos: se muestra "Registrando decision...")
+        guardando = true;
+        errorServidor = "";
+        StateHasChanged();
         try
         {
             await AprobacionService.RegistrarDecision(solicitud.IdAprobacion, new DecisionDTO
@@ -162,18 +157,13 @@ public partial class EvaluarSolicitud
             // ni se audita: antes se guardaba igual y la pantalla mostraba una decisión que no existía.
             errorServidor = ex.Message;
             mostrarModal = false;
+            guardando = false;
             return;
         }
 
         // 2. La auditoría y los avisos los registra el servidor al guardar la decisión (una sola vez, con la cuenta de la sesión).
 
-        // 3. Contrato C3: Si el administrador aprueba, ir directamente a crear el Acta de Entrega
-        if (aprobar && !EsPasoAutoridad)
-        {
-            Nav.NavigateTo(Rutas.ActaRecepcionRegistrar(solicitud.IdEvento));
-            return;
-        }
-
+        // El acta de entrada ya la dejó lista el sistema como borrador: el administrador la completa desde Actas.
         Nav.NavigateTo(Bandeja);
     }
 }

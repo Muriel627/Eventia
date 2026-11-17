@@ -1,6 +1,10 @@
 @page "/aprobaciones/evaluar/{Id:int}"
 
-@if (solicitud is null)
+@if (cargando)
+{
+    <div class="text-center text-muted py-5" role="status"><span class="spinner-border spinner-border-sm me-2"></span>Cargando solicitud...</div>
+}
+else if (solicitud is null)
 {
     <NoEncontrado Titulo="No encontramos esta solicitud" Mensaje="@(string.IsNullOrEmpty(errorCarga) ? $"No existe una solicitud con el número {Id}." : errorCarga)" Volver="@Bandeja" TextoVolver="Ir a la bandeja" />
 }
@@ -23,6 +27,13 @@ else
 
     <PageHeader Eyebrow="@(EsPasoAutoridad ? "Paso 1 · Visto bueno" : "Paso 2 · Aprobación de espacio")" Title="@evento.Nombre"
                 Subtitle="@($"Solicitud N.º {solicitud.IdAprobacion} · enviada el {solicitud.FechaEmision:dd/MM/yyyy HH:mm} por {solicitud.Organizador}")" />
+
+    @if (guardando)
+    {
+        <div class="alert alert-info d-flex align-items-center" role="status">
+            <span class="spinner-border spinner-border-sm me-2"></span>Registrando la decisión y avisando a los involucrados...
+        </div>
+    }
 
     <div class="card shadow-sm mb-4">
         <div class="card-body py-3"><Pasos Actual="PasoActual" Rechazado="@(solicitud.Estado == "RECHAZADO")" /></div>
@@ -160,15 +171,6 @@ else
                         @if (solicitud.Estado == "APROBADO" && !string.IsNullOrEmpty(solicitud.Observacion))
                         {
                             <div class="alert alert-light border small"><strong>Observaciones:</strong> @solicitud.Observacion</div>
-                        }
-                        @if (solicitud.Estado == "APROBADO" && !EsPasoAutoridad && Sesion.Es("Administrador"))
-                        {
-                            @if (!tieneActaEntrada)
-                            {
-                                <a href="@Rutas.ActaRecepcionRegistrar(solicitud.IdEvento)" class="btn btn-primary w-100 mb-2">
-                                    <i class="bi bi-file-earmark-plus me-1"></i>Crear Acta de Entrega
-                                </a>
-                            }
                         }
                         <p class="small text-muted">Esta solicitud ya fue evaluada y no admite cambios.</p>
                         <a href="@Bandeja" class="btn btn-outline-secondary">Regresar</a>

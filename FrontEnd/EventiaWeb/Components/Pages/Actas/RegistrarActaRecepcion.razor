@@ -21,30 +21,6 @@ else if (evento is null)
                   Mensaje="@(string.IsNullOrEmpty(errorCarga) ? $"El evento {IdEvento} no existe en la base de datos." : errorCarga)"
                   Volver="@Rutas.ActasListar"
                   TextoVolver="Ir a la lista de actas" />
-
-    @* Salida de emergencia: si se llegó con un código que no está en la base (por ejemplo, desde una
-       aprobación que no se guardó), aquí mismo se elige el evento aprobado al que se le hace el acta. *@
-    @if (alternativas.Count > 0)
-    {
-        <div class="card shadow-sm mx-auto mt-4" style="max-width: 680px;">
-            <div class="card-header bg-success-subtle fw-semibold">
-                <i class="bi bi-check2-circle me-1"></i>Eventos aprobados listos para registrar su acta de entrada
-            </div>
-            <div class="list-group list-group-flush">
-                @foreach (var alt in alternativas)
-                {
-                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-3"
-                       href="@Rutas.ActaRecepcionRegistrar(alt.IdEvento)">
-                        <span>
-                            <span class="fw-semibold">@alt.Nombre</span><br />
-                            <small class="text-muted">@alt.Fecha.ToString("dd/MM/yyyy") · @alt.Espacio (@alt.IdEvento)</small>
-                        </span>
-                        <span class="btn btn-sm btn-primary text-nowrap">Registrar entrada</span>
-                    </a>
-                }
-            </div>
-        </div>
-    }
 }
 else
 {
@@ -76,7 +52,7 @@ else
             <div>
                 <strong>Acta aún sin registrar.</strong> Los datos de abajo son una propuesta: revísalos y modifícalos.
                 El acta se crea solo cuando presionas <strong>Generar y Firmar Acta de Entrega</strong> y lo confirmas.
-                Si sales ahora, el evento seguirá disponible en <strong>Nueva Acta de Entrada</strong>.
+                Si sales ahora, el borrador queda guardado en la lista de actas.
             </div>
         </div>
     }
@@ -114,17 +90,6 @@ else
         </div>
     }
 
-    @if (!puedeRegistrar)
-    {
-        <div class="alert alert-info d-flex align-items-center mb-4" role="alert">
-            <i class="bi bi-info-circle fs-4 me-3"></i>
-            <div>
-                Estás viendo esta información en <strong>modo lectura</strong>. Solo el administrador de la oficina
-                a cargo de <strong>@evento.Espacio</strong>@(string.IsNullOrWhiteSpace(oficinaEvento) ? "" : $" ({oficinaEvento})")
-                puede registrar sus actas.
-            </div>
-        </div>
-    }
 
     <div class="row g-4">
         @* Formulario Principal *@
@@ -403,36 +368,6 @@ else
     private bool puedeRegistrar = true;
     private string oficinaEvento = "";
 
-    private bool AdministraEstaOficina(string oficinaDelEvento)
-    {
-        var miOficina = Sesion.Cuenta.Oficina;
-        // Si falta algún dato no se bloquea: el backend vuelve a validar al guardar.
-        if (string.IsNullOrWhiteSpace(miOficina) || string.IsNullOrWhiteSpace(oficinaDelEvento)) return true;
-        return string.Compare(miOficina.Trim(), oficinaDelEvento.Trim(),
-                              System.Globalization.CultureInfo.InvariantCulture,
-                              System.Globalization.CompareOptions.IgnoreCase
-                              | System.Globalization.CompareOptions.IgnoreNonSpace) == 0;
-    }
-
-    // Eventos aprobados de esta oficina que todavía no tienen acta de entrada (para la salida de emergencia).
-    private List<EventoVM> alternativas = new();
-
-    private async Task CargarAlternativas()
-    {
-        try
-        {
-            alternativas = (await ActaService.EventosParaActa())
-                .Where(e => !e.TieneRecepcion && AdministraEstaOficina(e.Oficina))
-                .OrderBy(e => e.Evento.Fecha).ThenBy(e => e.Evento.HoraInicio)
-                .Select(e => e.Evento)
-                .ToList();
-        }
-        catch (ServicioException)
-        {
-            alternativas = new();
-        }
-    }
-
     // Estado para el Asistente IA
     private string textoContextoIa = "";
     private bool procesandoIa = false;
@@ -445,19 +380,17 @@ else
     {
         cargando = true;
         errorCarga = errorGuardar = "";
-        alternativas = new();
         try
         {
             var datos = await ActaService.EventoParaActa(IdEvento);
             evento = datos?.Evento;
             if (datos is null || evento is null)
             {
-                await CargarAlternativas();
                 return;
             }
 
             oficinaEvento = datos.Oficina;
-            puedeRegistrar = AdministraEstaOficina(datos.Oficina);
+            puedeRegistrar = true;   // el backend valida que sea el administrador de la oficina al guardar
 
             if (datos.TieneRecepcion)
             {

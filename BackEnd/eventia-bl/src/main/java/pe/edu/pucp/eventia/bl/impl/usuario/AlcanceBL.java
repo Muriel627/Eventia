@@ -5,6 +5,8 @@ import pe.edu.pucp.eventia.bl.error.NoEncontradoException;
 import pe.edu.pucp.eventia.dao.impl.usuario.AlcanceDAOImpl;
 import pe.edu.pucp.eventia.model.usuario.CuentaEventia;
 
+import java.util.Set;
+
 /**
  * Hasta donde llega cada rol (403 si se sale de su alcance):
  *   Autoridad ........ modifica y da de baja las direcciones a su cargo; sus oficinas y los espacios de ellas solo los
@@ -41,14 +43,14 @@ public final class AlcanceBL {
         return cuenta.tieneRolAdministrador() && DAO.administraOficina(cuenta.idAsistente(), idOficina);
     }
 
-    /** Administrador de la oficina duena del espacio del evento (bandeja "Aprobacion de espacios"). */
-    public static boolean administraEspacioDelEvento(CuentaEventia cuenta, String idEvento) {
-        return cuenta.tieneRolAdministrador() && DAO.administraOficinaDelEvento(cuenta.idAsistente(), idEvento);
+    /** Eventos de los espacios que administra la cuenta (bandeja "Aprobacion de espacios"); vacio si no es administrador. */
+    public static Set<String> eventosQueAdministra(CuentaEventia cuenta) {
+        return cuenta.tieneRolAdministrador() ? DAO.eventosDeAdministrador(cuenta.idAsistente()) : Set.of();
     }
 
-    /** Autoridad de la direccion del espacio del evento (bandeja "Visto bueno"). */
-    public static boolean autoridadDelEvento(CuentaEventia cuenta, String idEvento) {
-        return cuenta.tieneRolAutoridad() && DAO.autoridadDelEvento(cuenta.idAsistente(), idEvento);
+    /** Eventos de los espacios de las direcciones de la cuenta (bandeja "Visto bueno"); vacio si no es autoridad. */
+    public static Set<String> eventosQueSupervisa(CuentaEventia cuenta) {
+        return cuenta.tieneRolAutoridad() ? DAO.eventosDeAutoridad(cuenta.idAsistente()) : Set.of();
     }
 
     /** Oficina y sus espacios: solo el Administrador de esa oficina (la Autoridad solo consulta). */

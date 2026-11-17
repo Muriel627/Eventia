@@ -231,7 +231,15 @@ public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
         ap.setIdAprobacion(rs.getInt("idAprobacion"));
         ap.setEventoRelacionado(new Evento(rs.getString("idEvento")));
         ap.setTipoAprobacion(TipoAprobacion.valueOf(rs.getString("tipoAprobacion")));
-        ap.setEstadoAprobacion(EstadoAprobacion.valueOf(rs.getString("estadoAprobacion")));
+        // sp_listar_aprobaciones y sp_obtener_aprobacion devuelven el estado como "estado"; los demas, como
+        // "estadoAprobacion". Antes solo se leia el segundo: la bandeja de aprobaciones salia siempre vacia.
+        String estado;
+        try {
+            estado = rs.getString("estadoAprobacion");
+        } catch (SQLException ex) {
+            estado = rs.getString("estado");
+        }
+        ap.setEstadoAprobacion(EstadoAprobacion.valueOf(estado));
         ap.setEsObligatoria(rs.getBoolean("esObligatoria"));
         Timestamp emision = rs.getTimestamp("fechaEmision");
         if (emision != null) ap.setFechaEmision(emision.toLocalDateTime());
