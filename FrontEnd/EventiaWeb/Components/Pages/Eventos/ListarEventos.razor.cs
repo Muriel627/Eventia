@@ -149,11 +149,13 @@ public partial class ListarEventos
     private void GenerarRecomendacionesPerfil()
     {
         eventosRecomendadosPerfil.Clear();
-        if (todosLosEventos.Count == 0) return;
+        // Solo se recomiendan eventos que aún no comienzan.
+        var vigentes = todosLosEventos.Where(e => !e.YaComenzo).ToList();
+        if (vigentes.Count == 0) return;
 
-        var evCloud = todosLosEventos.FirstOrDefault(e => e.Nombre.Contains("AWS", StringComparison.OrdinalIgnoreCase) || e.Nombre.Contains("Cloud", StringComparison.OrdinalIgnoreCase));
-        var evIa = todosLosEventos.FirstOrDefault(e => e.Nombre.Contains("Inteligencia Artificial", StringComparison.OrdinalIgnoreCase) || e.Nombre.Contains("IA", StringComparison.OrdinalIgnoreCase));
-        var evOtro = todosLosEventos.FirstOrDefault(e => e != evCloud && e != evIa);
+        var evCloud = vigentes.FirstOrDefault(e => e.Nombre.Contains("AWS", StringComparison.OrdinalIgnoreCase) || e.Nombre.Contains("Cloud", StringComparison.OrdinalIgnoreCase));
+        var evIa = vigentes.FirstOrDefault(e => e.Nombre.Contains("Inteligencia Artificial", StringComparison.OrdinalIgnoreCase) || e.Nombre.Contains("IA", StringComparison.OrdinalIgnoreCase));
+        var evOtro = vigentes.FirstOrDefault(e => e != evCloud && e != evIa);
 
         if (evCloud != null)
         {
@@ -168,9 +170,9 @@ public partial class ListarEventos
             eventosRecomendadosPerfil.Add(ClonarConScore(evOtro, 91, $"Seleccionado para tu perfil como actividad formativa destacada en el campus."));
         }
 
-        while (eventosRecomendadosPerfil.Count < 3 && eventosRecomendadosPerfil.Count < todosLosEventos.Count)
+        while (eventosRecomendadosPerfil.Count < 3 && eventosRecomendadosPerfil.Count < vigentes.Count)
         {
-            var faltante = todosLosEventos.FirstOrDefault(e => !eventosRecomendadosPerfil.Any(r => r.IdEvento == e.IdEvento));
+            var faltante = vigentes.FirstOrDefault(e => !eventosRecomendadosPerfil.Any(r => r.IdEvento == e.IdEvento));
             if (faltante == null) break;
             eventosRecomendadosPerfil.Add(ClonarConScore(faltante, 88, "Sugerido para tu perfil como actividad recomendada de la comunidad PUCP."));
         }
@@ -289,7 +291,7 @@ public partial class ListarEventos
             foreach (var item in respuesta.OtrosEventos)
             {
                 var ev = todosLosEventos.FirstOrDefault(e => e.IdEvento.Equals(item.IdEvento, StringComparison.OrdinalIgnoreCase));
-                if (ev != null)
+                if (ev != null && !ev.YaComenzo)
                 {
                     otrosEventosSugeridos.Add(ClonarConScore(ev, item.Afinidad, item.Motivo));
                 }
@@ -297,7 +299,7 @@ public partial class ListarEventos
 
             if (otrosEventosSugeridos.Count == 0 && todosLosEventos.Count > resultadosPrincipales.Count)
             {
-                foreach (var ev in todosLosEventos.Where(e => !resultadosPrincipales.Any(p => p.IdEvento == e.IdEvento)).Take(3))
+                foreach (var ev in todosLosEventos.Where(e => !e.YaComenzo && !resultadosPrincipales.Any(p => p.IdEvento == e.IdEvento)).Take(3))
                 {
                     otrosEventosSugeridos.Add(ClonarConScore(ev, null, null));
                 }
