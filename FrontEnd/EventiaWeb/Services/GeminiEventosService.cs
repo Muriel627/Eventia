@@ -66,6 +66,12 @@ public class GeminiEventosService
 
         try
         {
+            var hoy = DateTime.Today;
+            var hoyStr = hoy.ToString("yyyy-MM-dd (dddd)", new System.Globalization.CultureInfo("es-PE"));
+            var mananaStr = hoy.AddDays(1).ToString("yyyy-MM-dd");
+            var finSemanaStr = hoy.AddDays(7).ToString("yyyy-MM-dd");
+            var finMesStr = new DateTime(hoy.Year, hoy.Month, DateTime.DaysInMonth(hoy.Year, hoy.Month)).ToString("yyyy-MM-dd");
+
             // Construimos la lista simplificada de eventos para que el modelo la analice
             var listaSimplificada = eventosDisponibles.Select(e => new
             {
@@ -77,31 +83,47 @@ public class GeminiEventosService
                 e.TipoModalidad,
                 e.Facultad,
                 e.Ubicacion,
-                e.Fecha
+                Fecha = e.Fecha.ToString("yyyy-MM-dd"),
+                Hora = $"{e.HoraInicio:hh\\:mm} - {e.HoraFin:hh\\:mm}"
             });
 
             var jsonEventos = JsonSerializer.Serialize(listaSimplificada);
 
-            var systemPrompt = """
+            var systemPrompt = $$"""
                 Eres el recomendador de eventos con Inteligencia Artificial de Eventia para la Pontificia Universidad Católica del Perú (PUCP).
+                DATOS TEMPORALES DE REFERENCIA ACTUAL:
+                - Fecha actual de hoy: {{hoyStr}}
+                - Mañana: {{mananaStr}}
+                - Próximos 7 días (esta semana / próximamente): hasta {{finSemanaStr}}
+                - Fin de este mes: hasta {{finMesStr}}
+
                 Tu objetivo es analizar la solicitud del estudiante y seleccionar los eventos más afines de la lista oficial provista.
                 REGLAS ESTRICTAS:
                 1. Solo puedes sugerir eventos que existan en la lista provista. NO inventes eventos ni códigos nuevos.
-                2. SI LA CONSULTA ES UN SALUDO (ej. "hola", "buenos días", "que tal"), PALABRAS ALEATORIAS O NO TIENE NINGUNA RELACIÓN CON ACTIVIDADES O TEMAS DEL CAMPUS:
+                2. EVALUACIÓN TEMPORAL (CRÍTICA):
+                   - Si el estudiante pregunta por eventos 'hoy', 'en el día', 'para hoy' o 'hay eventos de [tema] hoy?':
+                     Debes comparar la 'Fecha' de cada evento con la fecha de hoy ({{hoy:yyyy-MM-dd}}).
+                     SOLO recomienda con score alto (>= 80) a los eventos cuya fecha sea exactamente hoy.
+                     Si un evento es de otra fecha posterior, asigna score < 40 o NO lo incluyas en recomendaciones.
+                   - Si pregunta por 'mañana': prioriza la fecha {{mananaStr}}.
+                   - Si pregunta por 'próximamente' o 'esta semana': prioriza eventos comprendidos entre {{hoy:yyyy-MM-dd}} y {{finSemanaStr}}.
+                   - Si pregunta por 'en lo que queda del mes' o 'este mes': prioriza eventos que ocurran hasta el {{finMesStr}}.
+                   - Si combina temática y fecha (ej. '¿hay eventos sobre AWS hoy?'): el evento debe cumplir AMBAS condiciones (tema y fecha).
+                3. SI LA CONSULTA ES UN SALUDO (ej. "hola", "buenos días", "que tal"), PALABRAS ALEATORIAS O NO TIENE NINGUNA RELACIÓN CON ACTIVIDADES O TEMAS DEL CAMPUS:
                    - DEBES responder con la lista de "recomendaciones" completamente VACÍA: []
                    - En "resumen", redacta un mensaje empático indicando que la búsqueda no coincide con talleres o conferencias del campus, e invita a buscar por temas como programación, cloud, blockchain, finanzas, empleo, arte o sostenibilidad.
-                3. Solo incluye eventos en "recomendaciones" si tienen una relación genuina con lo que busca el alumno, asignando un score de 50 a 99 (afinidad superior al 50%).
-                4. Si un evento tiene menos del 50% de afinidad, NO lo incluyas en la lista de recomendaciones.
-                5. Ordena las recomendaciones de mayor a menor afinidad.
-                6. Redacta el motivo de forma concisa y amigable, explicando qué aprenderá o experimentará el alumno.
-                7. Responde ÚNICAMENTE un objeto JSON válido con esta estructura:
+                4. Solo incluye eventos en "recomendaciones" si tienen una relación genuina con lo que busca el alumno, asignando un score de 50 a 99 (afinidad superior al 50%).
+                5. Si un evento tiene menos del 50% de afinidad, NO lo incluyas en la lista de recomendaciones.
+                6. Ordena las recomendaciones de mayor a menor afinidad.
+                7. Redacta el motivo de forma concisa y amigable, explicando qué aprenderá o experimentará el alumno y mencionando su fecha y horario.
+                8. Responde ÚNICAMENTE un objeto JSON válido con esta estructura:
                 {
-                   "resumen": "Resumen amigable de tu análisis.",
+                   "resumen": "Resumen amigable de tu análisis considerando la temática y temporalidad solicitada.",
                    "recomendaciones": [
                       {
                          "idEvento": "EV-014",
                          "score": 96,
-                         "motivo": "Explicación breve de por qué este evento es el mejor para la consulta."
+                         "motivo": "Se realiza hoy a las 15:00 hrs. Explicación breve de por qué este evento es el mejor para la consulta."
                       }
                    ]
                 }
