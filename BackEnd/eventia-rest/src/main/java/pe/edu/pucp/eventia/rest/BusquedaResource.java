@@ -120,20 +120,29 @@ public class BusquedaResource {
             LocalDate finMes = hoy.withDayOfMonth(hoy.lengthOfMonth());
 
             DateTimeFormatter formatoFechaEsp = DateTimeFormatter.ofPattern("EEEE dd 'de' MMMM 'de' yyyy", new Locale("es", "PE"));
+            DateTimeFormatter fmtLegible = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", new Locale("es", "PE"));
             String fechaHoyLegible = hoy.format(formatoFechaEsp);
             String horaActualLegible = ahora.format(DateTimeFormatter.ofPattern("HH:mm"));
 
             StringBuilder catalogoContexto = new StringBuilder();
             for (CatalogoEvento ev : eventos) {
-                String fechaEv = ev.getFecha() != null ? ev.getFecha().toString() : "Por definir";
+                String fechaEv = "Por definir";
+                String fechaLegible = "";
+                if (ev.getFecha() != null) {
+                    fechaEv = ev.getFecha().toString();
+                    try {
+                        fechaLegible = " (" + ev.getFecha().format(fmtLegible) + ")";
+                    } catch (Exception ignored) {}
+                }
                 String horarioEv = (ev.getHoraInicio() != null ? ev.getHoraInicio().toString() : "") +
                         (ev.getHoraFin() != null ? " - " + ev.getHoraFin().toString() : "");
                 if (horarioEv.isEmpty()) horarioEv = "Por definir";
 
-                catalogoContexto.append(String.format("- ID: %s | Titulo: %s | Fecha: %s | Horario: %s | Tipo: %s | Modalidad: %s | Lugar: %s | Organizador: %s | Descripcion: %s\n",
+                catalogoContexto.append(String.format("- ID: %s | Titulo: %s | Fecha: %s%s | Horario: %s | Tipo: %s | Modalidad: %s | Lugar: %s | Organizador: %s | Descripcion: %s\n",
                         ev.getIdEvento(),
                         ev.getNombre(),
                         fechaEv,
+                        fechaLegible,
                         horarioEv,
                         ev.getTipoEvento() != null ? ev.getTipoEvento() : "EVENTO",
                         ev.getTipoModalidad() != null ? ev.getTipoModalidad() : "PRESENCIAL",
@@ -153,14 +162,18 @@ public class BusquedaResource {
                     "Catalogo oficial de eventos disponibles:\n" + catalogoContexto + "\n\n" +
                     "INSTRUCCIONES DE EVALUACIÓN:\n" +
                     "1. EVALUACIÓN TEMPORAL (CRÍTICA):\n" +
+                    "   - Si el usuario busca eventos para una fecha específica o día concreto (ej. '19 de noviembre', '20 de noviembre', '19/11', 'el 25', 'jueves'):\n" +
+                    "     Compara la fecha de cada evento con la fecha solicitada.\n" +
+                    "     ASIGNA MÁXIMA AFINIDAD (>= 90) a los eventos que coincidan exactamente con la fecha solicitada.\n" +
+                    "     A los eventos de otras fechas distintas, asigna afinidad baja (< 30) o 0, indicando en el motivo que no coinciden en fecha.\n" +
                     "   - Si el usuario busca eventos 'hoy', 'en el día', 'para hoy' o pregunta '¿hay eventos sobre [X] hoy?':\n" +
                     "     Debes comparar la 'Fecha' de cada evento con la fecha de hoy (" + hoy + ").\n" +
-                    "     SOLO asigna alta afinidad (>= 80) a los eventos cuya fecha sea exactamente hoy (" + hoy + ").\n" +
-                    "     Si un evento es de otra fecha posterior, asigna baja afinidad (< 40) o 0, indicando en el motivo que no es hoy sino en otra fecha.\n" +
-                    "   - Si busca 'mañana': prioriza estrictamente la fecha " + manana + ".\n" +
+                    "     SOLO asigna alta afinidad (>= 85) a los eventos cuya fecha sea exactamente hoy (" + hoy + ").\n" +
+                    "     Si un evento es de otra fecha posterior, asigna baja afinidad (< 30) o 0, indicando en el motivo que no es hoy sino en otra fecha.\n" +
+                    "   - Si busca 'mañana': prioriza estrictamente la fecha de mañana (" + manana + ").\n" +
                     "   - Si busca 'próximamente', 'esta semana' o 'próximos días': prioriza eventos entre hoy (" + hoy + ") y los próximos 7 días (" + finSemana + ").\n" +
                     "   - Si busca 'en lo que queda del mes' o 'este mes': prioriza eventos que ocurran hasta el " + finMes + ".\n" +
-                    "   - Si combina temática y fecha (ej. '¿hay eventos sobre AWS hoy?'): el evento debe coincidir con el tema Y realizarse en la fecha indicada.\n" +
+                    "   - Si combina temática y fecha (ej. '¿hay eventos sobre hackaton mañana?'): el evento debe coincidir con el tema Y realizarse en la fecha indicada.\n" +
                     "2. CONSULTAS TEMÁTICAS GENERALES:\n" +
                     "   - Si la consulta busca por área o tema sin filtro de fecha (ej. 'taller de Python', 'diseño'), evalúa afinidad según título, descripción y organizador.\n" +
                     "3. SALUDOS O CONSULTAS SIN SENTIDO:\n" +
@@ -168,19 +181,19 @@ public class BusquedaResource {
                     "4. FORMATO OBLIGATORIO DE RESPUESTA:\n" +
                     "   Responde UNICAMENTE en formato JSON plano sin bloques markdown ni texto adicional:\n" +
                     "{\"interpretacion\": \"...\", \"eventos\": [{\"id\": \"EV-xxx\", \"afinidad\": 90, \"motivo\": \"...\"}]}\n" +
-                    "   - En 'interpretacion': redacta una frase resumen clara (ej. 'Eventos programados para hoy " + fechaHoyLegible + "', 'Eventos de inteligencia artificial para lo que queda del mes').\n" +
+                    "   - En 'interpretacion': redacta una frase resumen clara (ej. 'Eventos programados para el 19 de noviembre de 2026', 'Eventos programados para hoy " + fechaHoyLegible + "').\n" +
                     "   - En 'motivo': explica brevemente la razón de la recomendación mencionando la fecha/horario y el contenido.";
 
             String jsonBody = "{\"contents\":[{\"parts\":[{\"text\":\"" + prompt.replace("\"", "\\\"").replace("\n", "\\n") + "\"}]}]}";
 
-            String[] modelosGemini = new String[] { "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest" };
+            String[] modelosGemini = new String[] { "gemini-flash-latest", "gemini-flash-lite-latest" };
 
             for (String mod : modelosGemini) {
                 try {
                     HttpRequest req = HttpRequest.newBuilder()
                             .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + mod + ":generateContent?key=" + apiKey))
                             .header("Content-Type", "application/json")
-                            .timeout(Duration.ofSeconds(9))
+                            .timeout(Duration.ofSeconds(15))
                             .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                             .build();
 
@@ -291,7 +304,37 @@ public class BusquedaResource {
         boolean pideSemana = qNorm.contains("semana") || qNorm.contains("proxim") || qNorm.contains("cercan");
         boolean pideMes = qNorm.contains("mes");
 
-        if (pideHoy) {
+        // Detección de fecha específica en el texto (ej. "19 de noviembre", "el 19", "20/11", etc.)
+        Integer diaBuscado = null;
+        Integer mesBuscado = null;
+        Pattern patFecha = Pattern.compile("(\\b\\d{1,2}\\b)(?:\\s+de\\s+([a-zA-Z]+))?");
+        Matcher mFecha = patFecha.matcher(qNorm);
+        if (mFecha.find()) {
+            try {
+                diaBuscado = Integer.parseInt(mFecha.group(1));
+                String mesStr = mFecha.group(2);
+                if (mesStr != null) {
+                    mesStr = mesStr.toLowerCase();
+                    String[] mesesNombres = {"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"};
+                    for (int i = 0; i < mesesNombres.length; i++) {
+                        if (mesesNombres[i].startsWith(mesStr) || mesStr.startsWith(mesesNombres[i])) {
+                            mesBuscado = i + 1;
+                            break;
+                        }
+                    }
+                } else if (qNorm.contains("noviembre") || qNorm.contains("nov")) {
+                    mesBuscado = 11;
+                } else if (qNorm.contains("diciembre") || qNorm.contains("dic")) {
+                    mesBuscado = 12;
+                }
+            } catch (Exception ignored) {}
+        }
+        boolean pideFechaEspecifica = (diaBuscado != null && diaBuscado >= 1 && diaBuscado <= 31);
+
+        if (pideFechaEspecifica) {
+            String nombreMes = mesBuscado != null && mesBuscado == 11 ? " de noviembre" : (mesBuscado != null ? " del mes " + mesBuscado : "");
+            response.setInterpretacion("Eventos para el " + diaBuscado + nombreMes);
+        } else if (pideHoy) {
             response.setInterpretacion("Eventos para hoy");
         } else if (pideManana) {
             response.setInterpretacion("Eventos para mañana");
@@ -304,7 +347,7 @@ public class BusquedaResource {
         }
 
         String queryTematica = qNorm
-                .replaceAll("\\b(que|hay|eventos|evento|sobre|de|en|el|la|los|las|hoy|mañana|manana|esta|semana|este|mes|lo|queda|proximamente|proximos|dias|un|una|unos|unas)\\b", " ")
+                .replaceAll("\\b(que|hay|eventos|evento|sobre|de|del|en|el|la|los|las|hoy|mañana|manana|esta|semana|este|mes|lo|queda|proximamente|proximos|dias|un|una|unos|unas)\\b", " ")
                 .trim();
         String[] keywords = queryTematica.split("\\s+");
 
@@ -314,7 +357,14 @@ public class BusquedaResource {
             LocalDate fechaEv = ev.getFecha();
 
             boolean coincideFecha = false;
-            if (pideHoy) {
+            if (pideFechaEspecifica) {
+                coincideFecha = (fechaEv != null && fechaEv.getDayOfMonth() == diaBuscado
+                        && (mesBuscado == null || fechaEv.getMonthValue() == mesBuscado));
+                if (coincideFecha) {
+                    score += 80;
+                    motivo = "Coincide con la fecha solicitada (" + fechaEv + ")";
+                }
+            } else if (pideHoy) {
                 coincideFecha = (fechaEv != null && fechaEv.isEqual(hoy));
                 if (coincideFecha) {
                     score += 65;
@@ -342,11 +392,12 @@ public class BusquedaResource {
                 coincideFecha = true;
             }
 
+            String fechaTexto = fechaEv != null ? fechaEv.toString() : "";
             String textoCompleto = (ev.getNombre() + " " + (ev.getDescripcion() != null ? ev.getDescripcion() : "") + " " +
-                    ev.getTipoEvento() + " " + ev.getOrganizador() + " " + ev.getEspacio()).toLowerCase();
+                    ev.getTipoEvento() + " " + ev.getOrganizador() + " " + ev.getEspacio() + " " + fechaTexto).toLowerCase();
 
             for (String kw : keywords) {
-                if (kw.length() > 2 && textoCompleto.contains(kw)) {
+                if ((kw.length() > 2 || kw.matches("\\d+")) && textoCompleto.contains(kw)) {
                     score += 30;
                 }
             }
@@ -355,8 +406,8 @@ public class BusquedaResource {
                 score += 40;
             }
 
-            if ((pideHoy || pideManana) && !coincideFecha) {
-                score = Math.min(score, 30);
+            if ((pideFechaEspecifica || pideHoy || pideManana) && !coincideFecha) {
+                score = Math.min(score, 20);
                 motivo = "No coincide con la fecha solicitada (programado para " + (fechaEv != null ? fechaEv : "otra fecha") + ")";
             }
 
