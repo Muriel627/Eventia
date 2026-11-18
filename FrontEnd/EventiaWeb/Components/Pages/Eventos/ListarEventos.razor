@@ -100,11 +100,9 @@ else
                     </span>
                     <input type="text"
                            class="form-control border-start-0 border-end-0 ps-1 py-3"
-                           placeholder="Escribe 'evento de AWS', 'Blockchain', 'Finanzas Cuantitativas', 'Quantum'..."
-                           value="@promptIa"
-                           @oninput="OnInputPrompt"
-                           @onfocus="MostrarDropdown"
-                           @onkeydown="OnKeyDownInput" />
+                           placeholder="Escribe '¿qué eventos hay hoy?', '¿hay eventos para el 19 de noviembre?', 'evento de AWS'..."
+                           @bind="promptIa"
+                           @onfocus="MostrarDropdown" />
 
                     @if (!string.IsNullOrEmpty(promptIa))
                     {
