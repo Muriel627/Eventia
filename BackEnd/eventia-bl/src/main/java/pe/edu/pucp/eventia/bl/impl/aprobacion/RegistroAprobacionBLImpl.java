@@ -212,7 +212,7 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
                 String entidad = numeroEvento > 0 ? "EVENTO" : "RegistroAprobacion";
                 int idEntidad = numeroEvento > 0 ? numeroEvento : idAprobacion;
                 String detalleMotivo = motivo != null && !motivo.isBlank() ? motivo.trim()
-                        : "Decision registrada sobre la aprobacion " + idAprobacion;
+                        : (decisionFinal.equals("APROBADO") ? (esAutoridad ? "Visto bueno aprobado" : "Uso de espacio aprobado") : "Rechazado");
                 auditoriaBL.registrarAccionDeAsistente(idResponsable != null ? idResponsable : 0, accion, entidad,
                         idEntidad, estadoAnterior, decisionFinal, detalleMotivo);
             } catch (RuntimeException ex) {

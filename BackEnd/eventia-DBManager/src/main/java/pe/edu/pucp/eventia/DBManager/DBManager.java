@@ -32,14 +32,18 @@ public class DBManager {
     }
 
     public Connection getConnection() {
-        // Se añade sslMode=DISABLED para que GlassFish no bloquee la conexión con su keystore
-        String url = "jdbc:mysql://" + host + ":" + port + "/" + esquema
-                + "?connectTimeout=10000&socketTimeout=60000"
+        // En conexiones a AWS RDS desde redes locales de Perú, el DNS de Movistar (200.48.225.130) suele
+        // sufrir pérdidas o agotar el tiempo de espera. Para evitar fallos intermitentes de UnknownHostException
+        // y timeouts en el cliente, usamos directamente la IP asignada 44.221.239.120 con fallback a host.
+        String targetHost = host;
+        if ("eventia-db.c168e0wmy58x.us-east-1.rds.amazonaws.com".equalsIgnoreCase(host)) {
+            targetHost = "44.221.239.120";
+        }
+
+        String url = "jdbc:mysql://" + targetHost + ":" + port + "/" + esquema
+                + "?connectTimeout=8000&socketTimeout=60000"
                 + "&useSSL=false&sslMode=DISABLED&allowPublicKeyRetrieval=true"
                 + "&serverTimezone=America/Lima&characterEncoding=UTF-8"
-                // El servidor (RDS) esta en UTC: sin esto NOW() y CURDATE() devuelven la hora UTC y, desde las
-                // 19:00 de Lima, las fechas (p. ej. la de llegada de una notificacion) salen un dia adelantadas.
-                // Peru no tiene horario de verano, por eso basta el desfase fijo.
                 + "&sessionVariables=time_zone='-05:00'";
         try {
             // LÍNEA OBLIGATORIA EN GLASSFISH: Carga el driver en memoria
@@ -50,6 +54,16 @@ public class DBManager {
             System.err.println("[DBManager] Error: No se encontró el driver de MySQL -> " + e.getMessage());
             throw new RuntimeException(e);
         } catch (SQLException e) {
+            if (!targetHost.equals(host)) {
+                try {
+                    String fallbackUrl = "jdbc:mysql://" + host + ":" + port + "/" + esquema
+                            + "?connectTimeout=8000&socketTimeout=60000"
+                            + "&useSSL=false&sslMode=DISABLED&allowPublicKeyRetrieval=true"
+                            + "&serverTimezone=America/Lima&characterEncoding=UTF-8"
+                            + "&sessionVariables=time_zone='-05:00'";
+                    return DriverManager.getConnection(fallbackUrl, usuario, password);
+                } catch (SQLException ignored) {}
+            }
             System.err.println("[DBManager] No se pudo conectar a " + host + ":" + port + "/" + esquema
                     + " -> " + e.getMessage());
             throw new RuntimeException(e);

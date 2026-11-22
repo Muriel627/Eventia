@@ -92,10 +92,13 @@ public class AprobacionesResource {
         // antes cualquiera podia aprobar o rechazar "a nombre de" otra persona.
         CuentaEventia cuenta = Identidad.cuenta(peticion);
         exigirResponsable(cuenta, aprobacionBL.obtenerDetalle(id));
+        String motivoFinal = (decision.getMotivo() != null && !decision.getMotivo().isBlank())
+                ? decision.getMotivo().trim()
+                : (decision.getObservacion() != null && !decision.getObservacion().isBlank() ? decision.getObservacion().trim() : null);
         RegistroAprobacion resultado = aprobacionBL.registrarDecision(
                 id,
                 decision.getDecision(),
-                decision.getMotivo(),
+                motivoFinal,
                 cuenta.idAsistente()
         );
         return Response.ok(AprobacionMapper.toDTO(resultado)).build();
