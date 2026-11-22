@@ -8,6 +8,7 @@ public class PasoAprobacionDTO {
     public String fechaEmision;
     public String fechaRespuesta;
     public String motivoRechazo;
+    public String observacion;
     public String responsable;
 
     public PasoAprobacionDTO() {

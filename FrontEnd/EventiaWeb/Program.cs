@@ -1,5 +1,11 @@
+using System.Globalization;
 using EventiaWeb.Components;
 using EventiaWeb.Services.Registro;
+
+var defaultCulture = new CultureInfo("es-PE");
+CultureInfo.DefaultThreadCurrentCulture = defaultCulture;
+CultureInfo.DefaultThreadCurrentUICulture = defaultCulture;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.

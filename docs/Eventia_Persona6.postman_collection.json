@@ -1,0 +1,204 @@
+{
+  "info": {
+    "_postman_id": "eventia-persona-6-lab11",
+    "name": "Eventia - Persona 6 (Laboratorio 11)",
+    "description": "Pruebas de la API REST para el Catálogo de Eventos, Inscripciones, Encuestas de Satisfacción y Búsqueda con IA.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Catálogo de Eventos",
+      "item": [
+        {
+          "name": "Listar todos los eventos publicados",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/eventia-rest/api/v1/eventos-publicados",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["eventia-rest", "api", "v1", "eventos-publicados"]
+            }
+          }
+        },
+        {
+          "name": "Filtrar por tipo (TALLER)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/eventia-rest/api/v1/eventos-publicados?tipo=TALLER",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["eventia-rest", "api", "v1", "eventos-publicados"],
+              "query": [
+                { "key": "tipo", "value": "TALLER" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filtrar por facultad",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/eventia-rest/api/v1/eventos-publicados?facultad=Ciencias%20e%20Ingenier%C3%ADa",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["eventia-rest", "api", "v1", "eventos-publicados"],
+              "query": [
+                { "key": "facultad", "value": "Ciencias e Ingeniería" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obtener evento por ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/eventia-rest/api/v1/eventos-publicados/EV-001",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["eventia-rest", "api", "v1", "eventos-publicados", "EV-001"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Inscripciones",
+      "item": [
+        {
+          "name": "Listar mis inscripciones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/eventia-rest/api/v1/inscripciones/mias?usuario=20210958",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["eventia-rest", "api", "v1", "inscripciones", "mias"],
+              "query": [
+                { "key": "usuario", "value": "20210958" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar inscripción",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idEvento\": \"EV-001\",\n  \"usuario\": \"20210958\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/eventia-rest/api/v1/inscripciones",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["eventia-rest", "api", "v1", "inscripciones"]
+            }
+          }
+        },
+        {
+          "name": "Anular inscripción",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/eventia-rest/api/v1/inscripciones/1/anular?usuario=20210958",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["eventia-rest", "api", "v1", "inscripciones", "1", "anular"],
+              "query": [
+                { "key": "usuario", "value": "20210958" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Encuestas de Satisfacción",
+      "item": [
+        {
+          "name": "Listar eventos asistidos y estado encuesta",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/eventia-rest/api/v1/inscripciones/asistidas?usuario=20210958",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["eventia-rest", "api", "v1", "inscripciones", "asistidas"],
+              "query": [
+                { "key": "usuario", "value": "20210958" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar encuesta",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idInscripcion\": 1,\n  \"usuario\": \"20210958\",\n  \"puntajeContenido\": 5,\n  \"puntajePonentes\": 5,\n  \"puntajeOrganizacion\": 4,\n  \"puntajeEspacio\": 5,\n  \"comentario\": \"Excelente organización y expositores de primer nivel.\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/eventia-rest/api/v1/encuestas",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["eventia-rest", "api", "v1", "encuestas"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Búsqueda Inteligente con IA",
+      "item": [
+        {
+          "name": "Buscar eventos con IA",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consulta\": \"evento de AWS y Arquitectura Cloud en la PUCP\",\n  \"usuario\": \"20210958\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8080/eventia-rest/api/v1/busqueda-ia",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["eventia-rest", "api", "v1", "busqueda-ia"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+

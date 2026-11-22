@@ -246,6 +246,7 @@ public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
         Timestamp respuesta = rs.getTimestamp("fechaRespuesta");
         if (respuesta != null) ap.setFechaRespuesta(respuesta.toLocalDateTime());
         ap.setMotivoRechazo(rs.getString("motivoRechazo"));
+        try { ap.setObservacion(rs.getString("observacion")); } catch (SQLException ignored) {}
         ap.setIdResponsable(rs.getInt("idResponsable"));
         return ap;
     }

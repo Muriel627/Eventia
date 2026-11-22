@@ -48,6 +48,14 @@ public final class AlcanceBL {
         return cuenta.tieneRolAdministrador() ? DAO.eventosDeAdministrador(cuenta.idAsistente()) : Set.of();
     }
 
+    public static Set<Integer> oficinasDeAdministrador(int idAdministrador) {
+        return DAO.oficinasDeAdministrador(idAdministrador);
+    }
+
+    public static Set<Integer> oficinasDeAutoridad(int idAutoridad) {
+        return DAO.oficinasDeAutoridad(idAutoridad);
+    }
+
     /** Eventos de los espacios de las direcciones de la cuenta (bandeja "Visto bueno"); vacio si no es autoridad. */
     public static Set<String> eventosQueSupervisa(CuentaEventia cuenta) {
         return cuenta.tieneRolAutoridad() ? DAO.eventosDeAutoridad(cuenta.idAsistente()) : Set.of();

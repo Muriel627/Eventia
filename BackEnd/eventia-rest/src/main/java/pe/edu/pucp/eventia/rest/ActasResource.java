@@ -26,6 +26,7 @@ import pe.edu.pucp.eventia.rest.seguridad.Identidad;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Set;
 
 /**
  * RF-11: actas de entrega y devolucion de espacios.
@@ -91,8 +92,18 @@ public class ActasResource {
     @Path("/eventos")
     public Response eventos(@QueryParam("rol") String rol) throws BLException {
         CuentaEventia cuenta = Identidad.cuenta(peticion);
+        Set<Integer> oficinasAdmin = cuenta.tieneRolAdministrador() ? AlcanceBL.oficinasDeAdministrador(cuenta.idAsistente()) : Set.of();
+        Set<Integer> oficinasAut = cuenta.tieneRolAutoridad() ? AlcanceBL.oficinasDeAutoridad(cuenta.idAsistente()) : Set.of();
+        String r = rol == null ? "" : rol.trim().toUpperCase(java.util.Locale.ROOT);
         List<EventoParaActa> eventos = actaBL.listarEventosParaActa().stream()
-                .filter(e -> visibleParaRol(cuenta, rol, e.idOrganizador(), e.idOficina()))
+                .filter(e -> {
+                    return switch (r) {
+                        case "ADMINISTRADOR" -> oficinasAdmin.contains(e.idOficina());
+                        case "AUTORIDAD" -> oficinasAut.contains(e.idOficina());
+                        case "ORGANIZADOR" -> e.idOrganizador() == cuenta.idAsistente();
+                        default -> e.idOrganizador() == cuenta.idAsistente() || oficinasAdmin.contains(e.idOficina()) || oficinasAut.contains(e.idOficina());
+                    };
+                })
                 .toList();
         return Response.ok(ActaMapper.toEventoDTOs(eventos)).build();
     }
@@ -172,9 +183,19 @@ public class ActasResource {
     }
 
     private static List<ActaResumen> soloVisibles(CuentaEventia cuenta, String rol, List<ActaResumen> actas) {
+        Set<Integer> oficinasAdmin = cuenta.tieneRolAdministrador() ? AlcanceBL.oficinasDeAdministrador(cuenta.idAsistente()) : Set.of();
+        Set<Integer> oficinasAut = cuenta.tieneRolAutoridad() ? AlcanceBL.oficinasDeAutoridad(cuenta.idAsistente()) : Set.of();
+        String r = rol == null ? "" : rol.trim().toUpperCase(java.util.Locale.ROOT);
         return actas.stream()
-                .filter(a -> !esBorrador(a) || AlcanceBL.administraOficina(cuenta, a.idOficina()))
-                .filter(a -> visibleParaRol(cuenta, rol, a.idOrganizador(), a.idOficina()))
+                .filter(a -> !esBorrador(a) || oficinasAdmin.contains(a.idOficina()))
+                .filter(a -> {
+                    return switch (r) {
+                        case "ADMINISTRADOR" -> oficinasAdmin.contains(a.idOficina());
+                        case "AUTORIDAD" -> oficinasAut.contains(a.idOficina());
+                        case "ORGANIZADOR" -> a.idOrganizador() == cuenta.idAsistente();
+                        default -> a.idOrganizador() == cuenta.idAsistente() || oficinasAdmin.contains(a.idOficina()) || oficinasAut.contains(a.idOficina());
+                    };
+                })
                 .toList();
     }
 

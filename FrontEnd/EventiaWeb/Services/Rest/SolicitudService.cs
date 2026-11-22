@@ -176,7 +176,7 @@ public class SolicitudService : ISolicitudService
         {
             IdAprobacion = p.IdAprobacion, TipoAprobacion = p.TipoAprobacion, Estado = p.Estado,
             FechaEmision = FechaHora(p.FechaEmision), FechaRespuesta = FechaHora(p.FechaRespuesta),
-            MotivoRechazo = p.MotivoRechazo ?? "", Responsable = p.Responsable ?? ""
+            MotivoRechazo = p.MotivoRechazo ?? "", Observacion = p.Observacion ?? "", Responsable = p.Responsable ?? ""
         }).ToList(),
         IdActaRecepcion = d.IdActaRecepcion ?? "", FechaRecepcion = FechaHora(d.FechaRecepcion),
         EstadoEspacioRecepcion = d.EstadoEspacioRecepcion ?? "", IdActaSalida = d.IdActaSalida ?? "",

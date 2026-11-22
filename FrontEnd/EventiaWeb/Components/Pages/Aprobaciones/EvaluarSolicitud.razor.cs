@@ -79,11 +79,15 @@ public partial class EvaluarSolicitud
             };
 
             // Conflictos reales: las demás reservas (aprobadas o en espera) que se cruzan con este horario.
-            if (solicitud.TieneConflicto && solicitud.IdEspacio > 0)
+            if (solicitud.IdEspacio > 0)
             {
                 var rev = await SolicitudService.RevisarConflictos(solicitud.IdEspacio, solicitud.Fecha,
                     solicitud.HoraInicio, solicitud.HoraFin, solicitud.IdEvento);
                 conflictos = rev.Conflictos;
+                if (TieneConflictoAprobado)
+                {
+                    rechazar = true;
+                }
             }
 
             // Ficha de reputación: si el historial no responde se usa el puntaje que ya trae la solicitud.
@@ -129,6 +133,9 @@ public partial class EvaluarSolicitud
         }
     }
 
+    // Conflictos que ya tienen aprobacion (RF-01 / RF-08: no se permite aprobar mas de uno).
+    private bool TieneConflictoAprobado => conflictos.Any(c => c.Estado is "APROBADO" or "REPROGRAMADO" or "CONFIRMADA");
+
     // Horas que faltan para el inicio del evento (RF-09, regla de las 48 h).
     private int HorasRestantes =>
         evento is null ? 0 : (int)Math.Max(0, Math.Round((evento.Fecha.ToDateTime(evento.HoraInicio) - DateTime.Now).TotalHours));
@@ -136,6 +143,11 @@ public partial class EvaluarSolicitud
     // Validación del formulario: al rechazar, el motivo es obligatorio.
     private void Confirmar()
     {
+        if (!rechazar && TieneConflictoAprobado)
+        {
+            errorServidor = "No es posible aprobar esta solicitud porque ya existe otra reserva aprobada para el mismo espacio y horario.";
+            return;
+        }
         mostrarError = rechazar && string.IsNullOrWhiteSpace(motivo);
         if (!mostrarError) mostrarModal = true;
     }

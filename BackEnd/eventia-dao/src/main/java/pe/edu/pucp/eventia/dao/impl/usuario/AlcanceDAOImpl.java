@@ -43,6 +43,35 @@ public class AlcanceDAOImpl {
         return existe("SELECT 1 FROM ADMINISTRADOR WHERE idAsistente = ? AND idOficina = ?", idAdministrador, idOficina);
     }
 
+    public Set<Integer> oficinasDeAdministrador(int idAdministrador) {
+        Set<Integer> set = new HashSet<>();
+        try (Connection con = conectar();
+             PreparedStatement ps = con.prepareStatement("SELECT idOficina FROM ADMINISTRADOR WHERE idAsistente = ?")) {
+            ps.setInt(1, idAdministrador);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) set.add(rs.getInt(1));
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("No se pudo verificar el alcance del usuario por un problema con la base de datos.", ex);
+        }
+        return set;
+    }
+
+    public Set<Integer> oficinasDeAutoridad(int idAutoridad) {
+        Set<Integer> set = new HashSet<>();
+        try (Connection con = conectar();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT dof.idOficina FROM DIRECCION_OFICINA dof JOIN DIRECCION d ON d.idDireccion = dof.idDireccion WHERE d.idAutoridad = ?")) {
+            ps.setInt(1, idAutoridad);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) set.add(rs.getInt(1));
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("No se pudo verificar el alcance del usuario por un problema con la base de datos.", ex);
+        }
+        return set;
+    }
+
     /**
      * Eventos cuyo espacio es de una oficina que administra esta persona (mismo criterio que
      * sp_administrador_puede_aprobar). Una sola consulta: cada conexion a la RDS tarda, no se puede consultar fila por fila.

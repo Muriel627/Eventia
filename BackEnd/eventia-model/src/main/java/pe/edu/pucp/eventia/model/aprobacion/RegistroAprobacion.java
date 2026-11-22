@@ -18,6 +18,7 @@ public class RegistroAprobacion {
     private TipoAprobacion tipoAprobacion;
     /** idAsistente de quien debe responder: la Autoridad (paso 1) o el Administrador del espacio (paso 2). */
     private int idResponsable;
+    private String observacion;
 
     // Campos enriquecidos para la vista y listados
     private String nombreEvento;
@@ -243,4 +244,7 @@ public class RegistroAprobacion {
 
     public boolean isTieneConflicto() { return tieneConflicto; }
     public void setTieneConflicto(boolean tieneConflicto) { this.tieneConflicto = tieneConflicto; }
+
+    public String getObservacion() { return observacion; }
+    public void setObservacion(String observacion) { this.observacion = observacion; }
 }

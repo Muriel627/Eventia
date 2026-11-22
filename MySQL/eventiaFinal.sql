@@ -242,6 +242,7 @@ CREATE TABLE REGISTRO_APROBACION (
                                      fechaEmision     DATETIME     NOT NULL,
                                      fechaRespuesta   DATETIME     NULL,
                                      motivoRechazo    TEXT         NULL,
+                                     observacion      TEXT         NULL,
                                      idResponsable    INT UNSIGNED NULL,
                                      PRIMARY KEY (idAprobacion),
                                      UNIQUE KEY uq_aprobacion_evento_tipo (idEvento, tipoAprobacion),
@@ -2995,7 +2996,15 @@ BEGIN
            COALESCE(NULLIF(org.unidad, ''), CONCAT(a.nombres, ' ', a.apellidoPaterno)) AS organizador,
            ev.horaInicio,
            ev.horaFin,
-           ev.tipoEstadoEvento AS estado,
+           CASE 
+               WHEN ev.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO') THEN ev.tipoEstadoEvento
+               WHEN EXISTS (
+                   SELECT 1 FROM SOLICITUD_RESERVA sr2
+                   JOIN APROBACION ap ON ap.idAprobacion IN (sr2.idAprobacionAutoridad, sr2.idAprobacionAdmin)
+                   WHERE sr2.idEvento = ev.idEvento AND ap.estado = 'APROBADO'
+               ) THEN 'APROBADO'
+               ELSE ev.tipoEstadoEvento
+           END AS estado,
            c.nivelPrioridad
       FROM EVENTO ev
       JOIN ORGANIZADOR org       ON org.idAsistente = ev.idOrganizador
@@ -3582,6 +3591,8 @@ BEGIN
         RESIGNAL;
     END;
 
+    SET time_zone = '-05:00';
+
     IF p_motivo IS NULL OR CHAR_LENGTH(TRIM(p_motivo)) < 5 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Indica el motivo de la cancelación (al menos 5 caracteres).';
     END IF;
@@ -3677,6 +3688,8 @@ BEGIN
         ROLLBACK;
         RESIGNAL;
     END;
+
+    SET time_zone = '-05:00';
 
     IF p_fecha IS NULL OR p_horaInicio IS NULL OR p_horaFin IS NULL OR p_idEspacio IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Indica el espacio, la fecha y el horario nuevos.';
@@ -4531,6 +4544,9 @@ BEGIN
     DECLARE v_idEspacio     INT UNSIGNED;
     DECLARE v_puede         TINYINT DEFAULT 0;
     DECLARE v_ruta          VARCHAR(20);
+    DECLARE v_fechaEv       DATE;
+    DECLARE v_inicioEv      TIME;
+    DECLARE v_finEv         TIME;
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
@@ -4538,6 +4554,7 @@ BEGIN
         RESIGNAL;
     END;
 
+    SET time_zone = '-05:00';
     START TRANSACTION;
 
     SELECT idEvento, tipoAprobacion, estadoAprobacion
@@ -4554,7 +4571,10 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La solicitud ya fue evaluada previamente.';
     END IF;
 
-    SELECT idOrganizador, idEspacio INTO v_idOrganizador, v_idEspacio FROM EVENTO WHERE idEvento = v_idEvento;
+    SELECT idOrganizador, idEspacio, fecha, horaInicio, horaFin 
+      INTO v_idOrganizador, v_idEspacio, v_fechaEv, v_inicioEv, v_finEv 
+      FROM EVENTO WHERE idEvento = v_idEvento;
+
     IF v_tipo = 'AUTORIDAD' THEN
         CALL sp_autoridad_puede_aprobar(p_responsable, v_idEvento, v_puede);
     ELSE
@@ -4568,6 +4588,32 @@ BEGIN
     END IF;
 
     IF p_decision = 'APROBADO' THEN
+        -- Validar conflicto: no permitir aprobar si ya hay otro evento aprobado o con visto bueno para el mismo espacio y horario
+        IF EXISTS (
+            SELECT 1 FROM EVENTO e2
+             WHERE e2.idEspacio = v_idEspacio
+               AND e2.idEvento <> v_idEvento
+               AND e2.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
+               AND e2.fecha = v_fechaEv
+               AND e2.horaInicio < v_finEv
+               AND v_inicioEv < e2.horaFin
+        ) OR (
+            v_tipo = 'AUTORIDAD' AND EXISTS (
+                SELECT 1 FROM EVENTO e2
+                  JOIN REGISTRO_APROBACION ra2 ON ra2.idEvento = e2.idEvento
+                 WHERE e2.idEspacio = v_idEspacio
+                   AND e2.idEvento <> v_idEvento
+                   AND ra2.tipoAprobacion = 'AUTORIDAD'
+                   AND ra2.estadoAprobacion = 'APROBADO'
+                   AND e2.tipoEstadoEvento NOT IN ('RECHAZADO', 'CANCELADO')
+                   AND e2.fecha = v_fechaEv
+                   AND e2.horaInicio < v_finEv
+                   AND v_inicioEv < e2.horaFin
+            )
+        ) THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Conflicto de horario: ya existe otra solicitud o reserva aprobada para este mismo espacio y horario.';
+        END IF;
+
         UPDATE REGISTRO_APROBACION
         SET estadoAprobacion = 'APROBADO',
             fechaRespuesta   = NOW(),
@@ -4579,6 +4625,7 @@ BEGIN
         IF v_tipo = 'AUTORIDAD' AND v_ruta = 'AUTORIDAD' THEN
             -- Administrador que reserva en SU dirección: la Autoridad es la única aprobación.
             UPDATE EVENTO SET tipoEstadoEvento = 'APROBADO' WHERE idEvento = v_idEvento;
+            CALL sp_generar_borradores_actas(v_idEvento);
         ELSEIF v_tipo = 'AUTORIDAD' THEN
             -- Crear el paso de ADMINISTRADOR_ESPACIO si no existe ya
             INSERT INTO REGISTRO_APROBACION (idEvento, tipoAprobacion, estadoAprobacion, esObligatoria, fechaEmision)
@@ -4589,10 +4636,11 @@ BEGIN
                 fechaRespuesta   = NULL,
                 idResponsable    = NULL;
         ELSEIF v_tipo = 'ADMINISTRADOR_ESPACIO' THEN
-            -- Administrador aprueba: evento pasa a APROBADO
+            -- Administrador aprueba: evento pasa a APROBADO y se genera inmediatamente el borrador del acta de entrada
             UPDATE EVENTO
             SET tipoEstadoEvento = 'APROBADO'
             WHERE idEvento = v_idEvento;
+            CALL sp_generar_borradores_actas(v_idEvento);
         END IF;
 
     ELSEIF p_decision = 'RECHAZADO' THEN
@@ -5218,6 +5266,7 @@ CREATE PROCEDURE sp_listar_eventos_asistidos(
 )
 BEGIN
     DECLARE v_idAsistente INT UNSIGNED;
+    SET time_zone = '-05:00';
     CALL sp_resolver_asistente(p_identificador, v_idAsistente);
 
     SELECT 
@@ -6116,6 +6165,7 @@ CREATE PROCEDURE sp_reporte_asistencia(
     IN p_oficina VARCHAR(100)
 )
 BEGIN
+    SET time_zone = '-05:00';
     -- Conjunto 1: Agrupado por tipo de evento
     SELECT e.tipoEvento,
            COUNT(DISTINCT e.idEvento)                                     AS totalEventos,
@@ -6128,8 +6178,8 @@ BEGIN
     JOIN ESPACIO esp    ON esp.idEspacio = e.idEspacio
     LEFT JOIN OFICINA o ON o.idOficina = esp.idOficina
     LEFT JOIN INSCRIPCION i ON i.idEvento = e.idEvento AND i.estadoInscripcion <> 'CANCELADA'
-    WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-      AND e.fecha <= CURDATE()   -- solo eventos ya realizados
+    WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO', 'TERMINADO')
+      AND (e.fecha < CURDATE() OR (e.fecha = CURDATE() AND e.horaFin <= CURTIME()))   -- solo eventos ya realizados
       AND (p_desde IS NULL OR e.fecha >= p_desde)
       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
       AND (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
@@ -6155,8 +6205,8 @@ BEGIN
     JOIN ESPACIO esp    ON esp.idEspacio = e.idEspacio
     LEFT JOIN OFICINA o ON o.idOficina = esp.idOficina
     LEFT JOIN INSCRIPCION i ON i.idEvento = e.idEvento AND i.estadoInscripcion <> 'CANCELADA'
-    WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-      AND e.fecha <= CURDATE()   -- solo eventos ya realizados
+    WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO', 'TERMINADO')
+      AND (e.fecha < CURDATE() OR (e.fecha = CURDATE() AND e.horaFin <= CURTIME()))   -- solo eventos ya realizados
       AND (p_desde IS NULL OR e.fecha >= p_desde)
       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
       AND (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
@@ -6173,6 +6223,7 @@ CREATE PROCEDURE sp_reporte_ocupacion(
     IN p_oficina VARCHAR(100)
 )
 BEGIN
+    SET time_zone = '-05:00';
     -- Conjunto 1: Uso agrupado por oficina
     SELECT o.idOficina,
            o.nombre                                                       AS oficina,
@@ -6182,8 +6233,8 @@ BEGIN
     FROM OFICINA o
     JOIN ESPACIO esp ON esp.idOficina = o.idOficina
     LEFT JOIN EVENTO e ON e.idEspacio = esp.idEspacio
-                      AND e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-                      AND e.fecha <= CURDATE()
+                      AND e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO', 'TERMINADO')
+                      AND (e.fecha < CURDATE() OR (e.fecha = CURDATE() AND e.horaFin <= CURTIME()))
                       AND (p_desde IS NULL OR e.fecha >= p_desde)
                       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
     WHERE (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
@@ -6204,8 +6255,8 @@ BEGIN
     FROM ESPACIO esp
     LEFT JOIN OFICINA o ON o.idOficina = esp.idOficina
     LEFT JOIN EVENTO e  ON e.idEspacio = esp.idEspacio
-                       AND e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-                       AND e.fecha <= CURDATE()
+                       AND e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO', 'TERMINADO')
+                       AND (e.fecha < CURDATE() OR (e.fecha = CURDATE() AND e.horaFin <= CURTIME()))
                        AND (p_desde IS NULL OR e.fecha >= p_desde)
                        AND (p_hasta IS NULL OR e.fecha <= p_hasta)
     LEFT JOIN (
@@ -6228,6 +6279,7 @@ CREATE PROCEDURE sp_reporte_volumen(
     IN p_oficina VARCHAR(100)
 )
 BEGIN
+    SET time_zone = '-05:00';
     -- Conjunto 1: Evolucion mensual de eventos
     SELECT YEAR(e.fecha)                                                  AS anio,
            MONTH(e.fecha)                                                 AS mes,
@@ -6238,7 +6290,7 @@ BEGIN
     JOIN ESPACIO esp    ON esp.idEspacio = e.idEspacio
     LEFT JOIN OFICINA o ON o.idOficina = esp.idOficina
     LEFT JOIN INSCRIPCION i ON i.idEvento = e.idEvento AND i.estadoInscripcion <> 'CANCELADA'
-    WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
+    WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO', 'TERMINADO')
       AND (p_desde IS NULL OR e.fecha >= p_desde)
       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
       AND (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
@@ -6260,7 +6312,7 @@ BEGIN
     LEFT JOIN CATEGORIA_USUARIO c   ON c.idCategoriaUsuario = a.idCategoriaUsuario
     LEFT JOIN ORGANIZADOR org       ON org.idAsistente = a.idAsistente
     LEFT JOIN INSCRIPCION i    ON i.idEvento = e.idEvento AND i.estadoInscripcion <> 'CANCELADA'
-    WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
+    WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO', 'TERMINADO')
       AND (p_desde IS NULL OR e.fecha >= p_desde)
       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
       AND (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
@@ -6882,6 +6934,14 @@ END$$
 -- Lo que corre el backend cada pocos minutos.
 CREATE PROCEDURE sp_ejecutar_automatizaciones()
 BEGIN
+    SET time_zone = '-05:00';
+
+    -- 0. Transicion automatica a TERMINADO de los eventos cuya hora de fin ya paso
+    UPDATE EVENTO
+       SET tipoEstadoEvento = 'TERMINADO'
+     WHERE tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
+       AND (fecha < CURDATE() OR (fecha = CURDATE() AND horaFin <= CURTIME()));
+
     CREATE TEMPORARY TABLE IF NOT EXISTS tmp_avisos (
         tipo           VARCHAR(30)  NOT NULL,
         referencia     VARCHAR(60)  NOT NULL,
@@ -6951,8 +7011,8 @@ BEGIN
       FROM EVENTO e
       JOIN ESPACIO es ON es.idEspacio = e.idEspacio
       JOIN vw_administrador_de_oficina va ON va.idOficina = es.idOficina
-     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-       AND TIMESTAMP(e.fecha, e.horaFin) <= NOW() - INTERVAL 30 MINUTE
+     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO', 'TERMINADO')
+       AND (e.fecha < CURDATE() OR (e.fecha = CURDATE() AND e.horaFin <= CURTIME()))
        AND e.fecha >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
        AND EXISTS (SELECT 1 FROM ACTA r JOIN FIRMA_ACTA fo ON fo.idActa = r.idActa AND fo.rolFirmante = 'ORGANIZADOR'
                     WHERE r.idEvento = e.idEvento AND r.tipoActa = 'RECEPCION')
@@ -6967,8 +7027,8 @@ BEGIN
            e.idEvento, CONCAT('encuestas/registrar/', i.idInscripcion), 'bi-star', 'ASISTENTE'
       FROM EVENTO e
       JOIN INSCRIPCION i ON i.idEvento = e.idEvento
-     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-       AND TIMESTAMP(e.fecha, e.horaFin) <= NOW()
+     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO', 'TERMINADO')
+       AND (e.fecha < CURDATE() OR (e.fecha = CURDATE() AND e.horaFin <= CURTIME()))
        AND e.fecha >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
        AND i.estadoInscripcion = 'CONFIRMADA'
        AND NOT EXISTS (SELECT 1 FROM ENCUESTA enc WHERE enc.idInscripcion = i.idInscripcion);

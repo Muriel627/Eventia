@@ -60,6 +60,7 @@ public class PasoAprobacionDTO
     public string? FechaEmision { get; set; }
     public string? FechaRespuesta { get; set; }
     public string? MotivoRechazo { get; set; }
+    public string? Observacion { get; set; }
     public string? Responsable { get; set; }
 }
 
