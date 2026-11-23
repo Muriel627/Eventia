@@ -108,6 +108,7 @@ public partial class EvaluarSolicitud
                         IncidentesRegistrados = hist.IncidentesConDanios,
                         TieneOportunidad = hist.TieneOportunidad,
                         EventosOrganizados = hist.EventosOrganizados,
+                        EventosTerminados = hist.EventosTerminados,
                         Descripcion = hist.Descripcion
                     };
                 }
@@ -135,6 +136,9 @@ public partial class EvaluarSolicitud
 
     // Conflictos que ya tienen aprobacion (RF-01 / RF-08: no se permite aprobar mas de uno).
     private bool TieneConflictoAprobado => conflictos.Any(c => c.Estado is "APROBADO" or "REPROGRAMADO" or "CONFIRMADA");
+
+    // Conflictos que siguen en trámite: si se aprueba esta solicitud, quedarán rechazados (RF-08).
+    private IEnumerable<ConflictoHorarioVM> ConflictosEnEspera => conflictos.Where(c => c.Estado == "PENDIENTE");
 
     // Horas que faltan para el inicio del evento (RF-09, regla de las 48 h).
     private int HorasRestantes =>

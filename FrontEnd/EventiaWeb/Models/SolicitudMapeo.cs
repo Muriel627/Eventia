@@ -33,6 +33,7 @@ public static class SolicitudMapeo
         HoraFin = TimeOnly.TryParse(d.HoraFin, out var hf) ? hf : TimeOnly.MinValue,
         AforoEsperado = d.AforoEsperado,
         RatingOrganizador = d.RatingOrganizador,
+        ActasEvaluadasOrganizador = d.ActasEvaluadasOrganizador,
         TieneOportunidad = d.TieneOportunidad
     };
 }

@@ -4016,6 +4016,9 @@ BEGIN
     DECLARE v_capMax    INT UNSIGNED;
     DECLARE v_msg       VARCHAR(255);
 
+    -- Hora de Perú: NOW() debe ser la de Lima para rechazar fechas/horas ya pasadas.
+    SET time_zone = '-05:00';
+
     IF p_nombre IS NULL OR TRIM(p_nombre) = '' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ingresa el título del evento.';
     END IF;
@@ -4125,6 +4128,9 @@ BEGIN
         ROLLBACK;
         RESIGNAL;
     END;
+
+    -- Hora de Perú: NOW() debe ser la de Lima para validar "posterior a este momento".
+    SET time_zone = '-05:00';
 
     -- Quién solicita: debe ser organizador activo, con categoría que reserve y con oportunidad.
     SET v_idOrganizador = (SELECT a_x.idAsistente FROM ASISTENTE a_x WHERE a_x.codigoPUCP = TRIM(p_identificador) OR a_x.correoElectronico = TRIM(p_identificador) LIMIT 1);
@@ -4430,6 +4436,11 @@ BEGIN
                JOIN EVENTO ev ON act.idEvento = ev.idEvento
                WHERE ev.idOrganizador = a.idAsistente
            ), 5.0)                                                      AS ratingOrganizador,
+           (SELECT COUNT(actas.idActa)
+            FROM ACTA_SALIDA actas
+            JOIN ACTA act ON actas.idActa = act.idActa
+            JOIN EVENTO ev ON act.idEvento = ev.idEvento
+            WHERE ev.idOrganizador = a.idAsistente)                     AS actasEvaluadasOrganizador,
            org.tieneOportunidad,
            ra.tipoAprobacion,
            ra.estadoAprobacion                                          AS estado,
@@ -4492,6 +4503,11 @@ BEGIN
                JOIN EVENTO ev ON act.idEvento = ev.idEvento
                WHERE ev.idOrganizador = a.idAsistente
            ), 5.0)                                                      AS ratingOrganizador,
+           (SELECT COUNT(actas.idActa)
+            FROM ACTA_SALIDA actas
+            JOIN ACTA act ON actas.idActa = act.idActa
+            JOIN EVENTO ev ON act.idEvento = ev.idEvento
+            WHERE ev.idOrganizador = a.idAsistente)                     AS actasEvaluadasOrganizador,
            org.tieneOportunidad,
            ra.tipoAprobacion,
            ra.estadoAprobacion                                          AS estado,
@@ -4643,6 +4659,51 @@ BEGIN
             CALL sp_generar_borradores_actas(v_idEvento);
         END IF;
 
+        -- RF-08: resolución del conflicto. Si con esta decisión el evento quedó APROBADO (aprobación
+        -- definitiva), las demás solicitudes en pugna por el mismo espacio y horario solapado —que siguen
+        -- en trámite— quedan rechazadas automáticamente y se avisa a sus organizadores, para que el espacio
+        -- no pueda asignarse dos veces. El administrador eligió libremente a quién aprobar.
+        IF (SELECT tipoEstadoEvento FROM EVENTO WHERE idEvento = v_idEvento) = 'APROBADO' THEN
+            -- 1) Cierra el paso pendiente de cada solicitud perdedora (mientras el evento aún está PENDIENTE).
+            UPDATE REGISTRO_APROBACION ra
+              JOIN EVENTO e2 ON e2.idEvento = ra.idEvento
+               SET ra.estadoAprobacion = 'RECHAZADO',
+                   ra.fechaRespuesta   = NOW(),
+                   ra.idResponsable    = p_responsable,
+                   ra.motivoRechazo    = 'El espacio fue asignado a otra solicitud en conflicto de horario.'
+             WHERE ra.estadoAprobacion = 'PENDIENTE'
+               AND e2.idEspacio       = v_idEspacio
+               AND e2.idEvento       <> v_idEvento
+               AND e2.tipoEstadoEvento = 'PENDIENTE'
+               AND e2.fecha           = v_fechaEv
+               AND e2.horaInicio      < v_finEv
+               AND v_inicioEv         < e2.horaFin;
+
+            -- 2) Avisa a cada organizador perdedor (aún con el evento en PENDIENTE, para ubicarlos).
+            INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
+            SELECT 'No fue posible reservar el espacio',
+                   CONCAT('«', e2.nombre, '» no obtuvo el espacio: se aprobó otra solicitud en conflicto para el mismo horario. Puedes reprogramarla a otra fecha u horario.'),
+                   NOW(), 'ENVIADA', e2.idOrganizador, e2.idEvento,
+                   CONCAT('solicitudes/seguimiento/', e2.idEvento), 'bi-x-octagon', 'ORGANIZADOR'
+              FROM EVENTO e2
+             WHERE e2.idEspacio       = v_idEspacio
+               AND e2.idEvento       <> v_idEvento
+               AND e2.tipoEstadoEvento = 'PENDIENTE'
+               AND e2.fecha           = v_fechaEv
+               AND e2.horaInicio      < v_finEv
+               AND v_inicioEv         < e2.horaFin;
+
+            -- 3) Finalmente marca esos eventos como RECHAZADO.
+            UPDATE EVENTO e2
+               SET e2.tipoEstadoEvento = 'RECHAZADO'
+             WHERE e2.idEspacio       = v_idEspacio
+               AND e2.idEvento       <> v_idEvento
+               AND e2.tipoEstadoEvento = 'PENDIENTE'
+               AND e2.fecha           = v_fechaEv
+               AND e2.horaInicio      < v_finEv
+               AND v_inicioEv         < e2.horaFin;
+        END IF;
+
     ELSEIF p_decision = 'RECHAZADO' THEN
         IF p_motivo IS NULL OR TRIM(p_motivo) = '' THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El motivo de rechazo es obligatorio.';
@@ -4672,6 +4733,8 @@ CREATE PROCEDURE sp_historial_organizador(
     IN p_idOrganizador INT UNSIGNED
 )
 BEGIN
+    SET time_zone = '-05:00';   -- "terminado" se decide con la hora de Perú
+
     -- Primer conjunto de resultados: datos de cabecera y metricas del organizador
     SELECT a.idAsistente                                                          AS idOrganizador,
            COALESCE(NULLIF(org.unidad, ''), CONCAT(a.nombres, ' ', a.apellidoPaterno)) AS nombre,
@@ -4682,6 +4745,11 @@ BEGIN
            c.nivelPrioridad,
            org.tieneOportunidad,
            (SELECT COUNT(*) FROM EVENTO ev WHERE ev.idOrganizador = a.idAsistente) AS eventosOrganizados,
+           (SELECT COUNT(*) FROM EVENTO ev
+             WHERE ev.idOrganizador = a.idAsistente
+               AND ev.tipoEstadoEvento NOT IN ('RECHAZADO', 'CANCELADO', 'PENDIENTE')
+               AND (ev.tipoEstadoEvento = 'TERMINADO'
+                    OR TIMESTAMP(ev.fecha, ev.horaFin) <= NOW()))                 AS eventosTerminados,
            (SELECT COUNT(actas.idActa)
             FROM ACTA_SALIDA actas
             JOIN ACTA act ON act.idActa = actas.idActa
@@ -6291,6 +6359,7 @@ BEGIN
     LEFT JOIN OFICINA o ON o.idOficina = esp.idOficina
     LEFT JOIN INSCRIPCION i ON i.idEvento = e.idEvento AND i.estadoInscripcion <> 'CANCELADA'
     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO', 'TERMINADO')
+      AND (e.fecha < CURDATE() OR (e.fecha = CURDATE() AND e.horaFin <= CURTIME()))   -- solo eventos ya realizados
       AND (p_desde IS NULL OR e.fecha >= p_desde)
       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
       AND (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
@@ -6313,6 +6382,7 @@ BEGIN
     LEFT JOIN ORGANIZADOR org       ON org.idAsistente = a.idAsistente
     LEFT JOIN INSCRIPCION i    ON i.idEvento = e.idEvento AND i.estadoInscripcion <> 'CANCELADA'
     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO', 'TERMINADO')
+      AND (e.fecha < CURDATE() OR (e.fecha = CURDATE() AND e.horaFin <= CURTIME()))   -- solo eventos ya realizados
       AND (p_desde IS NULL OR e.fecha >= p_desde)
       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
       AND (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)

@@ -107,6 +107,7 @@ public class SolicitudVM
     public TimeOnly HoraFin { get; set; }
     public int AforoEsperado { get; set; }
     public double RatingOrganizador { get; set; } = 5.0;
+    public int ActasEvaluadasOrganizador { get; set; }
     public bool TieneOportunidad { get; set; } = true;
 
     public string Horario => $"{HoraInicio:HH\\:mm} - {HoraFin:HH\\:mm}";
@@ -119,6 +120,7 @@ public class SolicitudVM
         Nombre = Organizador,
         Categoria = Categoria,
         Rating = RatingOrganizador,
+        ActasEvaluadas = ActasEvaluadasOrganizador,
         TieneOportunidad = TieneOportunidad
     };
 }
@@ -191,9 +193,16 @@ public class OrganizadorVM
     public int ActasEvaluadas { get; set; }
     public bool TieneOportunidad { get; set; } = true; // visto bueno para volver a reservar
     public int EventosOrganizados { get; set; }
+    public int EventosTerminados { get; set; }
     public int IncidentesRegistrados { get; set; }
 
     public int NivelPrioridad => Catalogos.NivelPrioridad(Categoria);
+
+    // Casuística del puntaje cuando aún no hay actas de salida calificadas.
+    public bool SinPuntaje => ActasEvaluadas == 0;
+    public string TextoSinPuntaje => EventosTerminados == 0
+        ? "Aún no tiene eventos terminados"
+        : "Aún sin calificación de sus eventos";
 
     // Semáforo de reputación para que la decisión sea visual.
     public string ClaseRating => Rating >= 4.0 ? "text-success" : Rating >= 3.0 ? "text-warning" : "text-danger";

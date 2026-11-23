@@ -32,6 +32,7 @@ public final class AprobacionMapper {
         dto.setCategoria(ap.getCategoria() != null ? ap.getCategoria() : "");
         dto.setNivelPrioridad(ap.getNivelPrioridad());
         dto.setRatingOrganizador(ap.getRatingOrganizador());
+        dto.setActasEvaluadasOrganizador(ap.getActasEvaluadasOrganizador());
         dto.setTieneOportunidad(ap.isTieneOportunidad());
         dto.setTipoAprobacion(ap.getTipoAprobacion() != null ? ap.getTipoAprobacion().name() : "");
         dto.setEstado(ap.getEstadoAprobacion() != null ? ap.getEstadoAprobacion().name() : "PENDIENTE");
