@@ -34,9 +34,6 @@ public class ActaBLImpl implements ActaBL {
         this.auditoriaBL = auditoriaBL;
     }
 
-    // ------------------------------------------------------------------
-    // Acta de recepcion
-    // ------------------------------------------------------------------
     @Override
     public ActaDeRecepcion registrarActaRecepcion(ActaDeRecepcion acta) {
         if (acta == null) {
@@ -51,11 +48,11 @@ public class ActaBLImpl implements ActaBL {
         TransaccionalContext tx = new TransaccionalContext();
         try {
             tx.iniciarTransaccion();
-            actaRecepcionDAO.save(acta, tx.getConexion());              // ACTA + ACTA_RECEPCION
+            actaRecepcionDAO.save(acta, tx.getConexion());
             auditoriaBL.registrarAccion(AuditoriaBL.USUARIO_SISTEMA, "REGISTRAR_ACTA_RECEPCION",
                     "ActaDeRecepcion", 0, null, acta.getEstadoEspacio(),
                     "Acta " + acta.getIdActa() + " del evento " + acta.getEvento().getIdEvento(),
-                    tx.getConexion());                                   // REGISTRO_AUDITORIA
+                    tx.getConexion());
             tx.confirmarTransaccion();
         } catch (Exception e) {
             tx.deshacerTransaccion();
@@ -78,9 +75,6 @@ public class ActaBLImpl implements ActaBL {
         return actaRecepcionDAO.load(idActa);
     }
 
-    // ------------------------------------------------------------------
-    // Acta de salida
-    // ------------------------------------------------------------------
     @Override
     public ActaDeSalida registrarActaSalida(ActaDeSalida acta) {
         if (acta == null) {
@@ -96,7 +90,6 @@ public class ActaBLImpl implements ActaBL {
         TransaccionalContext tx = new TransaccionalContext();
         try {
             tx.iniciarTransaccion();
-            // El SP inserta ACTA + ACTA_SALIDA y actualiza ORGANIZADOR.tieneOportunidad
             actaSalidaDAO.save(acta, tx.getConexion());
             auditoriaBL.registrarAccion(AuditoriaBL.USUARIO_SISTEMA, "REGISTRAR_ACTA_SALIDA",
                     "ActaDeSalida", 0, null, "puntaje=" + acta.getPuntaje() + ", vistado=" + acta.isVistado(),
@@ -110,7 +103,6 @@ public class ActaBLImpl implements ActaBL {
             tx.cerrarConexion();
         }
 
-        // Solo despues del commit se refleja en los objetos en memoria
         acta.getEvento().setActaSalida(acta);
         actualizarOportunidadOrganizador(acta);
         return acta;
@@ -131,7 +123,7 @@ public class ActaBLImpl implements ActaBL {
         TransaccionalContext tx = new TransaccionalContext();
         try {
             tx.iniciarTransaccion();
-            actaSalidaDAO.update(acta, tx.getConexion());   // ACTA + ACTA_SALIDA + ORGANIZADOR
+            actaSalidaDAO.update(acta, tx.getConexion());
             auditoriaBL.registrarAccion(AuditoriaBL.USUARIO_SISTEMA, "ACTUALIZAR_ACTA_SALIDA", "ActaDeSalida", 0,
                     "puntaje=" + anterior.getPuntaje() + ", vistado=" + anterior.isVistado(),
                     "puntaje=" + acta.getPuntaje() + ", vistado=" + acta.isVistado(),
@@ -186,25 +178,18 @@ public class ActaBLImpl implements ActaBL {
         return actaSalidaDAO.listAll();
     }
 
-    // ------------------------------------------------------------------
-    // Reglas de negocio
-    // ------------------------------------------------------------------
     @Override
     public boolean validarPuntajeSalida(int puntaje) {
         return puntaje >= 0 && puntaje <= 5;
     }
 
-    /**
-     * Refleja el acta en el objeto Organizador en memoria.
-     * En la BD ya lo hizo el SP (ORGANIZADOR.tieneOportunidad) dentro de la transaccion.
-     */
     @Override
     public void actualizarOportunidadOrganizador(ActaDeSalida acta) {
         if (acta == null) return;
         Evento evento = acta.getEvento();
         if (evento != null && evento.getOrganizador() != null) {
             Organizador organizador = evento.getOrganizador();
-            organizador.procesarResultadoActaSalida(acta);   // tieneOportunidad = vistado y recalcula rating
+            organizador.procesarResultadoActaSalida(acta);
         }
     }
 
@@ -216,9 +201,6 @@ public class ActaBLImpl implements ActaBL {
         return actaSalidaDAO.obtenerRatingOrganizador(idOrganizador);
     }
 
-    // ------------------------------------------------------------------
-    // Validaciones
-    // ------------------------------------------------------------------
     private void validarCodigo(String idActa) {
         if (idActa == null || idActa.trim().isEmpty()) {
             throw new IllegalArgumentException("El codigo del acta es obligatorio.");

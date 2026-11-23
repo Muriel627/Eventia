@@ -17,8 +17,6 @@ public class AutoridadDAOImpl implements AutoridadDAO {
 
     @Override
     public Autoridad save(Autoridad autoridad) {
-        // idAsistente debe existir previamente en ASISTENTE (insertado antes
-        // con AsistenteDAO.save()); aquí solo se agrega la fila en AUTORIDAD.
         String sql = "{CALL sp_insertar_autoridad(?)}";
         try (Connection conexion = DBManager.getInstance().getConnection();
              CallableStatement cs = conexion.prepareCall(sql)) {
@@ -35,8 +33,6 @@ public class AutoridadDAOImpl implements AutoridadDAO {
 
     @Override
     public Autoridad update(Autoridad autoridad) {
-        // AUTORIDAD no tiene columnas propias editables (solo idAsistente,
-        // que es PK/FK y nunca debería cambiar). No existe sp_modificar_autoridad.
         throw new UnsupportedOperationException(
                 "AUTORIDAD no tiene campos propios editables; no existe sp_modificar_autoridad."
         );
@@ -95,7 +91,6 @@ public class AutoridadDAOImpl implements AutoridadDAO {
         return autoridades;
     }
 
-    // Reutilizado por load() y listAll().
     private Autoridad mapearAutoridad(ResultSet rs) throws SQLException {
         return new Autoridad(
                 rs.getInt("idAsistente"),

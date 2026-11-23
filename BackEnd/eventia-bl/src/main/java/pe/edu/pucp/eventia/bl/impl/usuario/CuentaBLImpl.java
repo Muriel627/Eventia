@@ -27,9 +27,7 @@ import java.util.regex.Pattern;
 
 public class CuentaBLImpl implements CuentaBL {
 
-    // 8 digitos para personas; ORG + 5 digitos para organizaciones estudiantiles.
     private static final Pattern CODIGO_PUCP = Pattern.compile("^(\\d{8}|ORG\\d{5})$");
-    // Correo institucional completo: algo antes de la arroba y exactamente el dominio PUCP.
     private static final Pattern CORREO_PUCP = Pattern.compile("^[a-z0-9._%+\\-]+@pucp\\.edu\\.pe$");
     private static final String DOMINIO_PUCP = "@pucp.edu.pe";
 
@@ -45,12 +43,8 @@ public class CuentaBLImpl implements CuentaBL {
         this.autenticador = autenticador;
     }
 
-    // ------------------------------------------------------------------
-    // RF-01 Inicio de sesion
-    // ------------------------------------------------------------------
     @Override
     public SesionIniciada iniciarSesion(String identificador, String contrasena) throws BLException {
-        // La contrasena la valida la API de la PUCP: Eventia nunca la guarda.
         CuentaExterna externa = autenticador.autenticar(identificador, contrasena);
         try {
             CuentaEventia cuenta = sincronizarCuenta(externa);
@@ -64,10 +58,6 @@ public class CuentaBLImpl implements CuentaBL {
         }
     }
 
-    /**
-     * Sincroniza con los datos que informo la API de la PUCP: si la persona aun no existe en Eventia
-     * se crea con su categoria equivalente; si ya existe, solo se actualiza el rol externo.
-     */
     private CuentaEventia sincronizarCuenta(CuentaExterna externa) throws SQLException, BLException {
         CuentaEventia cuenta = cuentaDAO.buscarPorIdentificador(externa.codigo());
         if (cuenta == null) {
@@ -77,7 +67,7 @@ public class CuentaBLImpl implements CuentaBL {
 
         if (cuenta == null) {
             Asistente nuevo = new Asistente();
-            nuevo.setDocumentoIdentidad(externa.codigo());   // la API no informa DNI: se corrige luego en Usuarios
+            nuevo.setDocumentoIdentidad(externa.codigo());
             nuevo.setCodigoPUCP(externa.codigo());
             nuevo.setNombres(externa.nombres());
             nuevo.setApellidoPaterno(externa.apellidoPaterno());
@@ -102,7 +92,7 @@ public class CuentaBLImpl implements CuentaBL {
     private static String rolExternoConocido(String categoriaApi) {
         return switch (categoriaApi == null ? "" : categoriaApi) {
             case "ASISTENTE", "ORGANIZADOR", "AUTORIDAD", "ADMINISTRADOR" -> categoriaApi;
-            default -> null;       // categoria desconocida: la cuenta entra con el minimo privilegio
+            default -> null;
         };
     }
 
@@ -142,9 +132,6 @@ public class CuentaBLImpl implements CuentaBL {
         GestorSesiones.cerrar(token);
     }
 
-    // ------------------------------------------------------------------
-    // RF-02 Gestion de usuarios
-    // ------------------------------------------------------------------
     @Override
     public List<CuentaEventia> listar(String texto, String rol) throws BLException {
         try {
@@ -187,20 +174,19 @@ public class CuentaBLImpl implements CuentaBL {
     public CuentaEventia registrar(Asistente asistente) throws BLException {
         validar(asistente, 0);
         asistente.setIdAsistente(0);
-        asistente.setEsActivo(TipoEstado.ACTIVO);      // el estado del cuerpo se ignora
+        asistente.setEsActivo(TipoEstado.ACTIVO);
         Asistente creado = asistenteBL.crear(asistente);
         return sincronizarYObtener(creado.getIdAsistente());
     }
 
     @Override
     public CuentaEventia actualizar(Asistente asistente, int idActor) throws BLException {
-        CuentaEventia actual = obtener(asistente.getIdAsistente());   // 404 si no existe
+        CuentaEventia actual = obtener(asistente.getIdAsistente());
         if (asistente.getIdAsistente() == idActor && asistente.getCategoriaUsuario() != null
                 && !asistente.getCategoriaUsuario().name().equals(actual.categoria())) {
             throw new AccesoDenegadoException("No puede cambiar su propia categoria. Pidalo a otro administrador.");
         }
         validar(asistente, asistente.getIdAsistente());
-        // El estado solo cambia por cambiarEstado (que valida, por ejemplo, a quien administra una oficina).
         asistente.setEsActivo(asistenteBL.obtenerPorId(asistente.getIdAsistente()).getEsActivo());
         asistenteBL.modificar(asistente);
         return sincronizarYObtener(asistente.getIdAsistente());
@@ -213,7 +199,7 @@ public class CuentaBLImpl implements CuentaBL {
             throw new ValidacionException("Solo una Autoridad puede pertenecer a una direccion.");
         }
         try {
-            cuentaDAO.sincronizarRoles(idAsistente);              // asegura la fila de AUTORIDAD
+            cuentaDAO.sincronizarRoles(idAsistente);
             cuentaDAO.asignarAutoridadDireccion(idDireccion, idAsistente);
         } catch (SQLException ex) {
             if ("45000".equals(ex.getSQLState())) {
@@ -241,14 +227,11 @@ public class CuentaBLImpl implements CuentaBL {
         asistente.setEsActivo(activo ? TipoEstado.ACTIVO : TipoEstado.INACTIVO);
         asistenteBL.modificar(asistente);
         if (!activo) {
-            GestorSesiones.cerrarTodasDe(idAsistente);   // la baja corta sus sesiones abiertas
+            GestorSesiones.cerrarTodasDe(idAsistente);
         }
         return obtener(idAsistente);
     }
 
-    // ------------------------------------------------------------------
-    // Validaciones (las mismas que hace el frontend, que no sustituyen a estas)
-    // ------------------------------------------------------------------
     private void validar(Asistente a, int idPropio) throws BLException {
         if (a.getCodigoPUCP() == null || !CODIGO_PUCP.matcher(a.getCodigoPUCP().trim()).matches()) {
             throw new ValidacionException("El codigo PUCP debe tener 8 digitos (u ORG + 5 digitos para organizaciones).");
@@ -257,7 +240,6 @@ public class CuentaBLImpl implements CuentaBL {
                 || !CORREO_PUCP.matcher(a.getCorreoElectronico().trim().toLowerCase(Locale.ROOT)).matches()) {
             throw new ValidacionException("El correo debe ser institucional (usuario" + DOMINIO_PUCP + ").");
         }
-        // Una organizacion estudiantil (codigo ORG#####) no tiene apellidos: solo se exige su nombre.
         boolean organizacion = a.getCodigoPUCP().trim().startsWith("ORG");
         if (a.getTipoCuenta() != null && (a.getTipoCuenta() == TipoCuenta.ORGANIZACION_ESTUDIANTIL) != organizacion) {
             throw new ValidacionException(organizacion
@@ -285,8 +267,6 @@ public class CuentaBLImpl implements CuentaBL {
         a.setCodigoPUCP(a.getCodigoPUCP().trim());
         a.setCorreoElectronico(a.getCorreoElectronico().trim().toLowerCase(Locale.ROOT));
         a.setDocumentoIdentidad(a.getDocumentoIdentidad().trim());
-        // Duplicados (codigo, correo, documento): los comprueba una sola vez AsistenteBLImpl.crear/modificar
-        // y, si dos peticiones chocan a la vez, el UNIQUE de la base (el DAO lo convierte en 400).
     }
 
     private CuentaEventia sincronizarYObtener(int idAsistente) throws BLException {
@@ -298,7 +278,6 @@ public class CuentaBLImpl implements CuentaBL {
         return obtener(idAsistente);
     }
 
-    /** Convierte el nombre de la categoria (texto) al enum del modelo. */
     public static CategoriaUsuario categoria(String nombre) throws ValidacionException {
         try {
             return CategoriaUsuario.valueOf(nombre);

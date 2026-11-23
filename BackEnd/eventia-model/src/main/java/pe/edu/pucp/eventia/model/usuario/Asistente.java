@@ -22,7 +22,7 @@ public class Asistente {
     private String correoElectronico;
     private TipoEstado esActivo;
     private CategoriaUsuario categoriaUsuario;
-    private TipoCuenta tipoCuenta;   // null = sin especificar (al guardar se conserva el valor actual o PERSONA)
+    private TipoCuenta tipoCuenta;
     private ArrayList<Inscripcion> listaInscripciones;
 
     public Asistente(){
@@ -52,12 +52,6 @@ public class Asistente {
         this.tipoCuenta = tipoCuenta;
     }
 
-    /**
-     * Constructor "shell": crea un Asistente solo con su ID.
-     * Usado por DAOs de otras entidades (ej. InscripcionDAOImpl) para
-     * reconstruir referencias sin necesitar el AsistenteDAO completo.
-     * La capa BL debe rehidratar el objeto completo cuando se requiera.
-     */
     public Asistente(int idAsistente) {
         this.idAsistente = idAsistente;
         this.listaInscripciones = new ArrayList<>();
@@ -144,7 +138,6 @@ public class Asistente {
         return this;
     }
 
-    /** Tipo de cuenta; null si no se especifico (el procedimiento conserva el actual o usa PERSONA). */
     public TipoCuenta getTipoCuenta() {
         return tipoCuenta;
     }
@@ -197,16 +190,13 @@ public class Asistente {
             return false;
         }
 
-        // 1. REGLA DE NEGOCIO (LOCK): Límite de 24 horas
         LocalDateTime fechaHoraEvento = LocalDateTime.of(evento.getFecha(), evento.getHoraInicio());
         LocalDateTime limiteCancelacion = fechaHoraEvento.minusHours(24);
 
-        // Si el momento actual ya pasó el límite de cancelación
         if (LocalDateTime.now().isAfter(limiteCancelacion)) {
-            return false; // Bloquea la cancelación
+            return false;
         }
 
-        // 2. Flujo normal
         Inscripcion inscripcion = buscarInscripcionPor(evento);
         if (inscripcion == null) {
             return false;

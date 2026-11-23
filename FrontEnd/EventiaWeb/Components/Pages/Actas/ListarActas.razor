@@ -23,9 +23,6 @@ else
     <div class="alert alert-danger" role="alert"><i class="bi bi-x-octagon me-1"></i>@error</div>
 }
 
-@* ========================================================================= *@
-@* 1) LO QUE NECESITA ACCIÓN HOY (solo aparece si hay algo pendiente)         *@
-@* ========================================================================= *@
 @if (!cargando && Sesion.Es("Administrador") && (Borradores.Count > 0 || SalidasPorRegistrar.Count > 0 || EsperandoFirmaOrganizador.Count > 0))
 {
     <div class="row g-3 mb-4">
@@ -149,9 +146,6 @@ else
     </div>
 }
 
-@* ========================================================================= *@
-@* 6) MÉTRICAS: solo las que ayudan a decidir (clic para filtrar la tabla)    *@
-@* ========================================================================= *@
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-4">
         <button type="button" class="metrica w-100 text-start @(filtroFirma == "PENDIENTE_FIRMA_ORGANIZADOR" ? "activa" : "")"
@@ -176,9 +170,6 @@ else
     </div>
 </div>
 
-@* ========================================================================= *@
-@* 2) FILTROS: búsqueda y tipo a la vista; el resto, plegado                  *@
-@* ========================================================================= *@
 <div class="card mb-4">
     <div class="card-body">
         <div class="row g-2 align-items-center">
@@ -247,9 +238,6 @@ else
     </div>
 </div>
 
-@* ========================================================================= *@
-@* 3 y 5) UNA SOLA TABLA DE ACTAS (entrada y salida), 5 columnas              *@
-@* ========================================================================= *@
 @if (cargando)
 {
     <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando actas...</div>
@@ -325,7 +313,6 @@ else
 }
 
 @code {
-    // Una fila por acta, sea de entrada o de salida.
     private record FilaActa(
         string IdActa, bool EsEntrada, string IdEvento, string Evento, string Espacio,
         string Organizador, int IdOrganizador, DateTime Fecha, string EstadoFirma,
@@ -350,7 +337,6 @@ else
         ["fecha"] = f => f.Fecha
     }, "fecha");
 
-    // Datos que llegan de la API REST (/actas).
     private List<ActaRecepcionVM> recepciones = new();
     private List<ActaSalidaVM> salidas = new();
     private List<EventoParaActaVM> eventos = new();
@@ -361,7 +347,6 @@ else
     {
         try
         {
-            // Las dos consultas son independientes: en paralelo la pantalla tarda la mitad.
             var tareaActas = ActaService.Listar();
             var tareaEventos = Sesion.Es("Administrador") ? ActaService.EventosParaActa() : Task.FromResult(new List<EventoParaActaVM>());
             await Task.WhenAll(tareaActas, tareaEventos);
@@ -378,9 +363,6 @@ else
         }
     }
 
-    // ---------------------------------------------------------------- datos
-    // Todas las actas que este rol puede ver, de la más reciente a la más antigua.
-    // El Organizador solo ve las suyas (por id de cuenta, no por nombre).
     private List<FilaActa> Base
     {
         get
@@ -410,7 +392,6 @@ else
             if (filtroTipo == "RECEPCION") q = q.Where(f => f.EsEntrada);
             if (filtroTipo == "SALIDA") q = q.Where(f => !f.EsEntrada);
             if (filtroFirma != "") q = q.Where(f => f.EstadoFirma == filtroFirma);
-            // Las incidencias (daños, visto bueno) solo existen en las actas de salida.
             if (filtroIncidencia == "DANIOS") q = q.Where(f => !f.EsEntrada && f.HuboDanios);
             if (filtroIncidencia == "SUSPENDIDO") q = q.Where(f => !f.EsEntrada && f.Suspendido);
             if (desde.HasValue) q = q.Where(f => f.Fecha.Date >= desde.Value.Date);
@@ -434,11 +415,9 @@ else
     private int TotalConDanios => Base.Count(f => !f.EsEntrada && f.HuboDanios);
     private int TotalSuspendidos => Base.Count(f => !f.EsEntrada && f.Suspendido);
 
-    // Actas que el organizador debe firmar (bloque de acción del Organizador).
     private List<FilaActa> PendientesOrganizador =>
         Base.Where(f => f.PendienteFirmaOrganizador && Sesion.ActuaComoOrganizador(f.IdOrganizador)).ToList();
 
-    // ------------------------------------------------------- filtros / UI
     private int FiltrosAvanzadosActivos =>
         (filtroFirma != "" ? 1 : 0) + (filtroIncidencia != "" ? 1 : 0) + (desde.HasValue ? 1 : 0) + (hasta.HasValue ? 1 : 0);
 
@@ -452,7 +431,6 @@ else
         pagina = 1;
     }
 
-    // Clic en una métrica: aplica ese filtro (otro clic lo quita).
     private void AplicarMetrica(string cual, string valor)
     {
         if (cual == "firma") filtroFirma = filtroFirma == valor ? "" : valor;
@@ -461,7 +439,6 @@ else
         pagina = 1;
     }
 
-    // Un solo estado por fila: firma primero; las incidencias se suman solo si existen.
     private static RenderFragment EstadoActa(FilaActa f) => __builder =>
     {
         if (f.EstadoFirma == "FIRMADA")
@@ -490,15 +467,10 @@ else
         }
     };
 
-    // ----------------------------------------------- bandeja del administrador
-    // ¿Este administrador es de la oficina a cargo del espacio de ese evento?
-    // Una sola regla para "Nueva Acta de Entrada" y "Registrar Salida": ignora mayúsculas,
-    // tildes y espacios, y si falta algún dato no bloquea (el backend vuelve a validar al guardar).
     private bool AdministraOficina(string? oficinaEvento)
     {
         var miOficina = Sesion.Cuenta.Oficina;
         if (string.IsNullOrWhiteSpace(miOficina) || string.IsNullOrWhiteSpace(oficinaEvento)) return true;
-        // Un administrador puede tener varias oficinas: "Oficina A, Oficina B".
         return miOficina.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Any(o => string.Compare(o, oficinaEvento.Trim(),
                                      System.Globalization.CultureInfo.InvariantCulture,
@@ -509,13 +481,11 @@ else
     private bool AdministraEvento(string idEvento) =>
         AdministraOficina(eventos.FirstOrDefault(e => e.Evento.IdEvento == idEvento)?.Oficina);
 
-    // Borradores que creó el sistema (entrada al aprobarse la reserva, salida al terminar el evento).
     private List<FilaActa> Borradores => Base
         .Where(f => f.EsBorrador && AdministraEvento(f.IdEvento))
         .OrderBy(f => f.Fecha)
         .ToList();
 
-    // Eventos ya realizados (o de hoy) con entrada registrada y sin acta de salida (ni borrador), de mi oficina.
     private List<EventoParaActaVM> SalidasPorRegistrar => eventos
         .Where(e => e.TieneRecepcion && !e.TieneSalida && e.Evento.Fecha <= DateOnly.FromDateTime(DateTime.Today))
         .Where(e => !salidas.Any(s => s.IdEvento == e.Evento.IdEvento))
@@ -525,7 +495,6 @@ else
 
     private record PendienteFirma(string IdActa, string Tipo, string Evento, string Organizador, DateTime Registro);
 
-    // Actas firmadas por el administrador que aún esperan al organizador (las más antiguas primero).
     private List<PendienteFirma> EsperandoFirmaOrganizador => Base
         .Where(f => f.PendienteFirmaOrganizador && AdministraEvento(f.IdEvento))
         .OrderBy(f => f.Fecha)

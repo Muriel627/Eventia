@@ -1,5 +1,5 @@
 @page "/aprobaciones/administrador/listar"
-@inject EventiaWeb.Services.Rest.IAprobacionService AprobacionService
+@inject EventiaWeb.Services.Aprobaciones.IAprobacionService AprobacionService
 
 <PageTitle>Aprobaciones - Eventia</PageTitle>
 
@@ -132,7 +132,6 @@ else
         }
         catch (ServicioException ex)
         {
-            // Sin datos de relleno: si el servidor falla, la bandeja queda vacía y se explica por qué.
             error = ex.Message;
             todas = new();
         }
@@ -143,8 +142,6 @@ else
         lista = todas.ToList();
     }
 
-    // Orden multicriterio sobre el resultado filtrado. Sin criterios, se
-    // mantiene el orden de atención por defecto (prioridad y fecha de envío).
     private readonly Ordenador<SolicitudVM> orden = new(new()
     {
         ["prioridad"] = s => s.NivelPrioridad,

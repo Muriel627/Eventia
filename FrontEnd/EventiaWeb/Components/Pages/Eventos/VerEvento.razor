@@ -1,5 +1,4 @@
 @page "/eventos/ver/{Id}"
-@using EventiaWeb.Services.Rest
 @inject SesionUsuario Sesion
 @inject ICatalogoService CatalogoService
 @inject IInscripcionService InscripcionService
@@ -87,9 +86,6 @@ else
                     </div>
                     <BotonInscripcion Evento="evento" YaInscrito="yaInscrito" EnEspera="enEspera" Bloque="true" />
 
-                    @* ======================================================= *@
-                    @* RF-09 / RF-11: REPROGRAMACIÓN Y CANCELACIÓN              *@
-                    @* ======================================================= *@
                     @if (PuedeGestionar)
                     {
                         <div class="border-top pt-3 d-grid gap-2">
@@ -128,7 +124,6 @@ else
         </div>
     </div>
 
-    @* Eventos recomendados con IA *@
     @if (Sesion.Es("Asistente") && relacionados.Count > 0)
     {
         <div class="mt-5 pt-3 border-top">
@@ -148,12 +143,11 @@ else
 @code {
     [Parameter] public string Id { get; set; } = "";
     private EventoVM? evento;
-    private bool cargando = true;   // mientras carga se muestra el spinner, no "evento no encontrado"
+    private bool cargando = true;
     private List<EventoVM> relacionados = new();
     private bool yaInscrito;
     private bool enEspera;
 
-    // El catálogo es del Asistente; los demás roles vuelven a su propia pantalla de trabajo.
     private string RutaVolver => Sesion.Rol switch
     {
         "Asistente" => Rutas.EventosListar,
@@ -174,7 +168,6 @@ else
 
     private static string Etiqueta(string valor) => MapeadoresCatalogo.Etiqueta(valor);
 
-    // Gestiona el evento el administrador o el organizador que lo creó.
     private bool PuedeGestionar =>
         evento is not null &&
         (Sesion.Es("Administrador") || (Sesion.Es("Organizador") && evento.Organizador == Sesion.Organizacion));
@@ -194,7 +187,6 @@ else
         try
         {
             var dto = await CatalogoService.ObtenerEventoAsync(Id);
-            // El detalle público no incluye eventos pendientes ni rechazados: el administrador los ve desde su panel.
             if (dto is null && Sesion.Es("Administrador"))
             {
                 var panel = await CatalogoService.ListarPanelAsync();
@@ -208,7 +200,6 @@ else
                 enEspera = false;
                 relacionados = new();
 
-                // Inscripciones y recomendaciones solo tienen sentido para el Asistente; se piden a la vez.
                 if (Sesion.Es("Asistente"))
                 {
                     await Task.WhenAll(CargarInscripcionAsync(actual), CargarRelacionadosAsync(actual));

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport name="Sub_Ocupacion_Oficinas" language="java" pageWidth="595" pageHeight="842" columnWidth="539" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" whenNoDataType="NoDataSection">
+  <style name="Base" default="true" fontName="DejaVu Sans" fontSize="9.0" forecolor="#1f2937" vTextAlign="Middle"/>
+  <style name="AforoLocal" forecolor="#1f2937" bold="true">
+    <conditionalStyle forecolor="#a32a2a">
+<conditionExpression><![CDATA[$F{aforoPromedio} >= 85]]></conditionExpression>
+</conditionalStyle>
+    <conditionalStyle forecolor="#9a5b00">
+<conditionExpression><![CDATA[$F{aforoPromedio} < 30]]></conditionExpression>
+</conditionalStyle>
+  </style>
+  
+  <field name="oficina" class="java.lang.String"/>
+  <field name="espacios" class="java.lang.Integer"/>
+  <field name="eventos" class="java.lang.Integer"/>
+  <field name="aforoPromedio" class="java.lang.Double"/>
+  <variable name="T_ESPACIOS" class="java.lang.Integer" calculation="Sum"><expression><![CDATA[$F{espacios}]]></expression></variable>
+  <variable name="T_EVENTOS" class="java.lang.Integer" calculation="Sum"><expression><![CDATA[$F{eventos}]]></expression></variable>
+  <columnHeader height="24">
+    <element kind="rectangle" x="0" y="0" width="539" height="21" backcolor="#eef1f6" mode="Opaque"><pen lineWidth="0"/></element>
+    <element kind="staticText" x="0" y="0" width="219" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Left" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Oficina]]></text></element>
+    <element kind="staticText" x="219" y="0" width="90" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Espacios]]></text></element>
+    <element kind="staticText" x="309" y="0" width="90" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Eventos]]></text></element>
+    <element kind="staticText" x="399" y="0" width="140" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Aforo ocupado prom.]]></text></element>
+    <element kind="line" x="0" y="21" width="539" height="0" forecolor="#042354"><pen lineWidth="0.75" lineColor="#042354"/></element>
+  </columnHeader>
+  <detail>
+    <band height="20" splitType="Prevent">
+      <element kind="textField" x="0" y="0" width="219" height="20" fontSize="8" bold="true" hTextAlign="Left" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight"><box padding="4"></box><expression><![CDATA[$F{oficina}]]></expression></element>
+      <element kind="textField" x="219" y="0" width="90" height="20" fontSize="8" hTextAlign="Right" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$F{espacios}]]></expression></element>
+      <element kind="textField" x="309" y="0" width="90" height="20" fontSize="8" hTextAlign="Right" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$F{eventos}]]></expression></element>
+      <element kind="textField" x="399" y="0" width="140" height="20" fontSize="8" hTextAlign="Right" vTextAlign="Middle" stretchType="ContainerHeight" style="AforoLocal" textAdjust="StretchHeight" pattern="#,##0.0'%'" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$F{aforoPromedio}]]></expression></element>
+      <element kind="line" x="0" y="19" width="539" height="0" forecolor="#cfd6e2" positionType="FixRelativeToBottom"><pen lineWidth="0.5" lineColor="#cfd6e2"/></element>
+    </band>
+  </detail>
+  <summary height="192">
+    <element kind="line" x="0" y="2" width="539" height="0" forecolor="#042354"><pen lineWidth="0.75" lineColor="#042354"/></element>
+    <element kind="staticText" x="0" y="3" width="219" height="20" fontSize="8" bold="true" forecolor="#042354" hTextAlign="Left" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[TOTAL]]></text></element>
+    <element kind="textField" x="219" y="3" width="90" height="20" fontSize="8" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$V{T_ESPACIOS}]]></expression></element>
+    <element kind="textField" x="309" y="3" width="90" height="20" fontSize="8" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$V{T_EVENTOS}]]></expression></element>
+    
+    <element kind="chart" chartType="bar" x="0" y="32" width="539" height="150" evaluationTime="Report" showLegend="false" legendPosition="Bottom">
+      <dataset kind="category">
+        <series>
+          <seriesExpression><![CDATA["Aforo ocupado promedio (%)"]]></seriesExpression>
+          <categoryExpression><![CDATA[$F{oficina}]]></categoryExpression>
+          <valueExpression><![CDATA[$F{aforoPromedio}]]></valueExpression>
+        </series>
+      </dataset>
+      <plot orientation="Horizontal" showLabels="true" backcolor="#FFFFFF">
+        <seriesColor order="0" color="#1f3a68"/>
+        <seriesColor order="1" color="#8da2c8"/>
+      </plot>
+    </element>
+  </summary>
+  <noData height="30">
+    <element kind="staticText" x="0" y="4" width="539" height="22" fontSize="9" italic="true" forecolor="#6b7280" hTextAlign="Left" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Sin registros para los filtros seleccionados.]]></text></element>
+  </noData>
+</jasperReport>

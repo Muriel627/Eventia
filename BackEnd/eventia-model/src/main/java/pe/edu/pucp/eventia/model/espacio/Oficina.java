@@ -6,11 +6,6 @@ import pe.edu.pucp.eventia.model.usuario.Administrador;
 
 import java.util.ArrayList;
 
-/**
- * Oficina de la PUCP dueña de espacios fisicos. Su administrador encargado
- * da el segundo visto bueno de los eventos (RF-02, RF-08).
- * En la BD la relacion con el administrador esta en ADMINISTRADOR.idOficina.
- */
 public class Oficina {
     private int idOficina;
     private String nombre;
@@ -110,7 +105,6 @@ public class Oficina {
         return this;
     }
 
-    /** Agrega el espacio (sin duplicar por ID) y lo marca como perteneciente a esta oficina. */
     public void agregarEspacio(Espacio espacio) {
         if (espacio == null) {
             return;

@@ -5,12 +5,6 @@
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
 
-@* =====================================================================
-   GESTIONAR OFICINAS (RF-02) — conectado a la API (/oficinas).
-   El tacho es una baja LÓGICA (DELETE → INACTIVO). El backend la rechaza
-   si la oficina tiene espacios activos a su cargo.
-   ===================================================================== *@
-
 <PageTitle>Oficinas - Eventia</PageTitle>
 
 <PageHeader Eyebrow="Administración" Title="Gestionar Oficinas" Subtitle="Oficinas dueñas de espacios, con su dirección y administrador encargado.">
@@ -151,7 +145,6 @@ else
 </ModalConfirmacion>
 
 @code {
-    // Llega desde Direcciones (botón "Ver oficinas"): /oficinas/listar?direccion=1
     [Parameter, SupplyParameterFromQuery(Name = "direccion")] public int? DireccionId { get; set; }
 
     private string texto = "";
@@ -161,7 +154,6 @@ else
     private bool mensajeEsError;
     private bool cargando = true;
 
-    // Solo el Administrador de la oficina la modifica o la da de baja; nadie registra oficinas nuevas.
     private bool PuedeGestionar(OficinaVM o) => Sesion.Es("Administrador") && o.IdAdministrador == Sesion.IdAsistente;
     private bool mostrarModal;
     private OficinaVM? seleccionada;
@@ -182,7 +174,6 @@ else
         {
             direcciones = await DireccionService.Listar();
             todas = await OficinaService.Listar();
-            // "Mi oficina": el administrador ve solo las oficinas a su cargo; la autoridad las ve todas.
             if (Sesion.Es("Administrador"))
                 todas = todas.Where(o => o.IdAdministrador == Sesion.IdAsistente).ToList();
             Filtrar();
@@ -238,7 +229,7 @@ else
         }
         catch (ServicioException ex)
         {
-            Avisar(ex.Message, true);   // ej. "No se puede dar de baja ... tiene 3 espacio(s) activo(s)"
+            Avisar(ex.Message, true);
         }
     }
 

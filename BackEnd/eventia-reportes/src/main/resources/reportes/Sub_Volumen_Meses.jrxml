@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport name="Sub_Volumen_Meses" language="java" pageWidth="595" pageHeight="842" columnWidth="539" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" whenNoDataType="NoDataSection">
+  <style name="Base" default="true" fontName="DejaVu Sans" fontSize="9.0" forecolor="#1f2937" vTextAlign="Middle"/>
+  <style name="Tasa" forecolor="#1f2937" bold="true">
+    <conditionalStyle forecolor="#2f6b3a">
+<conditionExpression><![CDATA[$V{TASA} >= 80]]></conditionExpression>
+</conditionalStyle>
+    <conditionalStyle forecolor="#a32a2a">
+<conditionExpression><![CDATA[$V{TASA} < 50]]></conditionExpression>
+</conditionalStyle>
+    <conditionalStyle forecolor="#9a5b00">
+<conditionExpression><![CDATA[$V{TASA} >= 50 && $V{TASA} < 80]]></conditionExpression>
+</conditionalStyle>
+  </style>
+  <field name="anio" class="java.lang.Integer"/>
+  <field name="mes" class="java.lang.Integer"/>
+  <field name="eventos" class="java.lang.Integer"/>
+  <field name="inscritos" class="java.lang.Integer"/>
+  <field name="asistentes" class="java.lang.Integer"/>
+  <variable name="TASA" class="java.lang.Double">
+    <expression><![CDATA[$F{inscritos} == 0 ? 0d : $F{asistentes} * 100d / $F{inscritos}]]></expression>
+  </variable>
+  <variable name="T_EVENTOS" class="java.lang.Integer" calculation="Sum"><expression><![CDATA[$F{eventos}]]></expression></variable>
+  <variable name="T_INSCRITOS" class="java.lang.Integer" calculation="Sum"><expression><![CDATA[$F{inscritos}]]></expression></variable>
+  <variable name="T_ASISTENTES" class="java.lang.Integer" calculation="Sum"><expression><![CDATA[$F{asistentes}]]></expression></variable>
+  <columnHeader height="24">
+    <element kind="rectangle" x="0" y="0" width="539" height="21" backcolor="#eef1f6" mode="Opaque"><pen lineWidth="0"/></element>
+    <element kind="staticText" x="0" y="0" width="159" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Left" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Mes]]></text></element>
+    <element kind="staticText" x="159" y="0" width="80" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Eventos]]></text></element>
+    <element kind="staticText" x="239" y="0" width="90" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Inscritos]]></text></element>
+    <element kind="staticText" x="329" y="0" width="100" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Asistentes]]></text></element>
+    <element kind="staticText" x="429" y="0" width="110" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Tasa de asistencia]]></text></element>
+    <element kind="line" x="0" y="21" width="539" height="0" forecolor="#042354"><pen lineWidth="0.75" lineColor="#042354"/></element>
+  </columnHeader>
+  <detail>
+    <band height="20" splitType="Prevent">
+      <element kind="textField" x="0" y="0" width="159" height="20" fontSize="8" bold="true" hTextAlign="Left" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight"><box padding="4"></box><expression><![CDATA[org.apache.commons.lang3.StringUtils.capitalize(new java.text.DateFormatSymbols(new java.util.Locale("es", "PE")).getMonths()[$F{mes} - 1]) + " " + $F{anio}]]></expression></element>
+      <element kind="textField" x="159" y="0" width="80" height="20" fontSize="8" hTextAlign="Right" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$F{eventos}]]></expression></element>
+      <element kind="textField" x="239" y="0" width="90" height="20" fontSize="8" hTextAlign="Right" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$F{inscritos}]]></expression></element>
+      <element kind="textField" x="329" y="0" width="100" height="20" fontSize="8" hTextAlign="Right" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$F{asistentes}]]></expression></element>
+      <element kind="textField" x="429" y="0" width="110" height="20" fontSize="8" hTextAlign="Right" vTextAlign="Middle" stretchType="ContainerHeight" style="Tasa" textAdjust="StretchHeight" pattern="#,##0.0'%'" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$V{TASA}]]></expression></element>
+      <element kind="line" x="0" y="19" width="539" height="0" forecolor="#cfd6e2" positionType="FixRelativeToBottom"><pen lineWidth="0.5" lineColor="#cfd6e2"/></element>
+    </band>
+  </detail>
+  <summary height="212">
+    <element kind="line" x="0" y="2" width="539" height="0" forecolor="#042354"><pen lineWidth="0.75" lineColor="#042354"/></element>
+    <element kind="staticText" x="0" y="3" width="159" height="20" fontSize="8" bold="true" forecolor="#042354" hTextAlign="Left" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[TOTAL]]></text></element>
+    <element kind="textField" x="159" y="3" width="80" height="20" fontSize="8" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$V{T_EVENTOS}]]></expression></element>
+    <element kind="textField" x="239" y="3" width="90" height="20" fontSize="8" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$V{T_INSCRITOS}]]></expression></element>
+    <element kind="textField" x="329" y="3" width="100" height="20" fontSize="8" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$V{T_ASISTENTES}]]></expression></element>
+    <element kind="textField" x="429" y="3" width="110" height="20" fontSize="8" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle" textAdjust="StretchHeight" pattern="#,##0.0'%'" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$V{T_INSCRITOS} == 0 ? 0d : $V{T_ASISTENTES} * 100d / $V{T_INSCRITOS}]]></expression></element>
+    <element kind="chart" chartType="bar" x="0" y="32" width="539" height="170" evaluationTime="Report" showLegend="true" legendPosition="Bottom">
+      <dataset kind="category">
+        <series>
+          <seriesExpression><![CDATA["Inscritos"]]></seriesExpression>
+          <categoryExpression><![CDATA[org.apache.commons.lang3.StringUtils.capitalize(new java.text.DateFormatSymbols(new java.util.Locale("es", "PE")).getShortMonths()[$F{mes} - 1]).replace(".", "") + " " + String.valueOf($F{anio}).substring(2)]]></categoryExpression>
+          <valueExpression><![CDATA[$F{inscritos}]]></valueExpression>
+        </series>
+        <series>
+          <seriesExpression><![CDATA["Asistentes"]]></seriesExpression>
+          <categoryExpression><![CDATA[org.apache.commons.lang3.StringUtils.capitalize(new java.text.DateFormatSymbols(new java.util.Locale("es", "PE")).getShortMonths()[$F{mes} - 1]).replace(".", "") + " " + String.valueOf($F{anio}).substring(2)]]></categoryExpression>
+          <valueExpression><![CDATA[$F{asistentes}]]></valueExpression>
+        </series>
+      </dataset>
+      <plot showLabels="true" backcolor="#FFFFFF">
+        <seriesColor order="0" color="#1f3a68"/>
+        <seriesColor order="1" color="#8da2c8"/>
+      </plot>
+    </element>
+  </summary>
+  <noData height="30">
+    <element kind="staticText" x="0" y="4" width="539" height="22" fontSize="9" italic="true" forecolor="#6b7280" hTextAlign="Left" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Sin registros para los filtros seleccionados.]]></text></element>
+  </noData>
+</jasperReport>

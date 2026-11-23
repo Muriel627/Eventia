@@ -6,7 +6,6 @@ import pe.edu.pucp.eventia.bl.error.ValidacionException;
 import java.sql.SQLException;
 import java.util.function.Supplier;
 
-/** Convierte los SIGNAL de los procedimientos: 45000 -> 400, 45001 -> 404. */
 public final class TraducirErrores  {
     private TraducirErrores() {
     }

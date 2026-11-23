@@ -1,5 +1,4 @@
 @page "/panel/ver"
-@using EventiaWeb.Services.Rest
 @inject ICatalogoService Catalogo
 @inject IActaService Actas
 
@@ -18,7 +17,6 @@
 }
 else
 {
-    @* El estado se elige con pastillas (con su conteo); las inscripciones totales van como dato aparte. *@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <ul class="nav nav-pills gap-1 flex-grow-1">
             @foreach (var e in Catalogos.EstadosEvento)
@@ -68,7 +66,6 @@ else
                             <td class="text-nowrap">@ev.FechaDate.ToString("dd/MM/yyyy")</td>
                             <td class="text-nowrap">@ev.CantidadInscritos / @ev.Capacidad</td>
                             <td class="text-end text-nowrap">
-                                @* Una acción principal según el estado del evento; ver y cancelar quedan como iconos. *@
                                 <AccionesFila UrlVer="@Rutas.EventoVer(ev.IdEvento)">
                                     @if (publicado)
                                     {
@@ -123,7 +120,6 @@ else
         ["inscritos"] = e => e.CantidadInscritos
     }, "inscritos");
 
-    // Se calculan una sola vez al cargar o al cambiar de estado, no en cada render.
     private List<CatalogoEventoDTO> Lista = new();
     private Dictionary<string, int> conteoPorEstado = new();
     private int totalInscritos;
@@ -153,9 +149,8 @@ else
     {
         try
         {
-            // Las dos consultas no dependen entre sí: se lanzan juntas en vez de esperar una tras otra.
             var tareaEventos = Catalogo.ListarPanelAsync();
-            var tareaActas = Actas.Listar();   // qué acción de acta corresponde a cada evento
+            var tareaActas = Actas.Listar();
             await Task.WhenAll(tareaEventos, tareaActas);
             eventos = tareaEventos.Result;
             Recalcular();
@@ -165,7 +160,7 @@ else
         }
         catch (ServicioException ex)
         {
-            error = ex.Message;   // sin datos de relleno: se avisa del fallo
+            error = ex.Message;
         }
         finally
         {

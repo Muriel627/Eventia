@@ -28,7 +28,6 @@ public class EventoGestionBLImpl implements EventoGestionBL {
     private static final Logger LOG = Logger.getLogger(EventoGestionBLImpl.class.getName());
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    /** Foto del ponente: hasta 2 MB (la columna MEDIUMBLOB admite 16 MB). */
     public static final int TAMANO_MAXIMO_FOTO = 2 * 1024 * 1024;
 
     private final SolicitudDAO solicitudDAO;
@@ -49,9 +48,6 @@ public class EventoGestionBLImpl implements EventoGestionBL {
         this.solicitudBL = new SolicitudReservaBLImpl(solicitudDAO, notificacionDAO);
     }
 
-    // =================================================================
-    // Cancelar
-    // =================================================================
     @Override
     public SolicitudDetalle cancelar(String idEvento, String identificador, boolean porAdministrador, String motivo)
             throws BLException {
@@ -61,7 +57,6 @@ public class EventoGestionBLImpl implements EventoGestionBL {
             throw new ValidacionException("Indica el motivo de la cancelación (al menos 5 caracteres).");
         }
 
-        // Los inscritos se leen ANTES: al cancelar, sus inscripciones dejan de estar vigentes.
         List<DestinatarioAviso> destinatarios = destinatarios(idEvento.trim());
         String estadoAnterior;
         try {
@@ -101,9 +96,6 @@ public class EventoGestionBLImpl implements EventoGestionBL {
         return evento;
     }
 
-    // =================================================================
-    // Reprogramar
-    // =================================================================
     @Override
     public SolicitudDetalle reprogramar(String idEvento, String identificador, boolean porAdministrador, int idEspacio,
                                         LocalDate fecha, LocalTime horaInicio, LocalTime horaFin, String motivo)
@@ -163,9 +155,6 @@ public class EventoGestionBLImpl implements EventoGestionBL {
         return evento;
     }
 
-    // =================================================================
-    // Ponentes
-    // =================================================================
     @Override
     public List<Ponente> listarPonentes(String idEvento) throws BLException {
         requerido(idEvento, "El codigo del evento es requerido.");

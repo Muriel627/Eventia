@@ -6,15 +6,6 @@
 @inject IEspacioService EspacioService
 @inject IEventoGestionService Eventos
 
-@* =====================================================================
-   REPROGRAMACIÓN DEL EVENTO (RF-09) — Lab 11: PATCH /eventos/{id}/reprogramar
-   - Solo reprograma el organizador dueño (el administrador cancela, con motivo, y el organizador decide).
-   - Se aceptan eventos APROBADO, REPROGRAMADO o CANCELADO.
-   - El evento vuelve a PENDIENTE y reinicia la aprobación según el nivel
-     de prioridad del organizador (nivel 4: autoridad; 1-3: administrador).
-   - Espacios: GET /solicitudes/espacios; cruces: contrato C1 de I2.
-   ===================================================================== *@
-
 @if (!Sesion.Es("Organizador"))
 {
     <AccesoRestringido Roles="@(new[] { "Organizador" })" />
@@ -266,7 +257,6 @@ else
     private TimeOnly nuevaHoraInicio;
     private TimeOnly nuevaHoraFin;
 
-    // Calendario y horas: lo que ya pasó o está en mantenimiento no se puede elegir.
     private List<EspacioBloqueo> bloqueos = new();
     private int idEspacioBloqueos;
     private sealed record EspacioBloqueo(DateTime Inicio, DateTime Fin);
@@ -287,7 +277,6 @@ else
         }
         catch (ServicioException)
         {
-            // Sin los bloqueos no se ponen días en gris; el servidor igual rechaza una reserva en mantenimiento.
         }
     }
 
@@ -331,7 +320,6 @@ else
         await Revisar();
     }
 
-    // Una reserva dura como maximo 4 horas (el backend lo vuelve a comprobar).
     private bool DuracionExcedida =>
         nuevaHoraFin > nuevaHoraInicio && nuevaHoraFin - nuevaHoraInicio > TimeSpan.FromHours(4);
     private int idNuevoEspacio;
@@ -339,7 +327,6 @@ else
     private string detalle = "";
     private string error = "";
 
-    // Sugerencias de horario libre (mismo horario: otros días en el mismo espacio y otros espacios el día elegido).
     private record Sugerencia(DateOnly Fecha, int IdEspacio, string Espacio);
     private List<Sugerencia> sugerencias = new();
     private bool buscandoSugerencias;
@@ -358,12 +345,9 @@ else
         try
         {
             evento = await Solicitudes.Seguimiento(Id);
-            // Puede reprogramar el administrador (el backend verifica que sea el del espacio)
-            // o el organizador dueño del evento.
             noExiste = evento is null || (!PorAdministrador && !evento.EsDe(Sesion.Identificador));
             if (noExiste || evento is null) return;
 
-            // Se propone la misma hora una semana después (o dentro de una semana si ya pasó).
             var base7 = evento.Fecha.AddDays(7);
             var minimo = DateOnly.FromDateTime(DateTime.Today.AddDays(7));
             nuevaFecha = base7 < minimo ? minimo : base7;
@@ -385,9 +369,6 @@ else
         }
     }
 
-    // Busca bloques libres con el mismo horario: los próximos 14 días en el mismo espacio y,
-    // el día elegido, otros espacios con aforo suficiente. Cada candidato se revisa con el mismo
-    // control de cruces (C1) que usa el botón Reprogramar.
     private async Task SugerirAsync()
     {
         if (evento is null || buscandoSugerencias) return;
@@ -416,11 +397,9 @@ else
                 }
             }
 
-            // Mismo espacio, próximos 14 días.
             var dias = Enumerable.Range(0, 14).Select(d => desde.AddDays(d)).ToList();
             var libresMismoEspacio = await Task.WhenAll(dias.Select(async d => (Dia: d, Libre: await EstaLibre(evento.IdEspacio, d))));
 
-            // Otros espacios el día elegido (hasta 8 candidatos con aforo suficiente).
             var candidatos = espacios
                 .Where(e => e.IdEspacio != evento.IdEspacio && e.Estado is not ("DANIADO" or "DE_BAJA") && !e.EnMantenimiento
                             && e.CapacidadMaxima >= Math.Max(evento.Inscritos, 1))
@@ -443,7 +422,7 @@ else
     {
         nuevaFecha = s.Fecha;
         idNuevoEspacio = s.IdEspacio;
-        await AlCambiarFecha();   // recarga los espacios de ese día y revisa los cruces
+        await AlCambiarFecha();
     }
 
     private async Task AlCambiarFecha()
@@ -461,7 +440,6 @@ else
         await Revisar();
     }
 
-    // Revisa cruces (C1) cada vez que cambia algún dato de la nueva programación.
     private async Task Revisar()
     {
         error = "";
@@ -485,7 +463,6 @@ else
         if (evento is null || enviando) return;
         error = "";
 
-        // Validaciones rápidas en pantalla; el backend vuelve a validar todo.
         if (nuevaHoraFin <= nuevaHoraInicio) { error = "La hora de fin debe ser posterior a la hora de inicio."; return; }
         if (DuracionExcedida) { error = "La reserva puede durar como máximo 4 horas."; return; }
         if (nuevaFecha.ToDateTime(nuevaHoraInicio) <= DateTime.Now) { error = "La nueva fecha y hora deben ser posteriores a este momento."; return; }
@@ -506,7 +483,6 @@ else
         {
             evento = await Eventos.Reprogramar(evento.IdEvento, Sesion.Identificador, PorAdministrador,
                                                idNuevoEspacio, nuevaFecha, nuevaHoraInicio, nuevaHoraFin, textoMotivo);
-            // La auditoría de esta acción la registra el servidor (con la cuenta de la sesión).
             mostrarModal = true;
         }
         catch (ServicioException ex)

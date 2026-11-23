@@ -1,7 +1,6 @@
 using EventiaWeb.Data;
 using EventiaWeb.Models;
 using EventiaWeb.Services;
-using EventiaWeb.Services.Rest;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
@@ -23,11 +22,9 @@ public partial class ListarEventos
     [SupplyParameterFromQuery(Name = "q")] public string? TextoQ { get; set; }
 
     private bool vistaLista;
-    // Eventos en los que el usuario ya tiene una inscripción vigente (el botón pasa a «Ya estás inscrito»).
     private HashSet<string> idsInscritos = new();
     private HashSet<string> idsEnEspera = new();
 
-    // Filtros tradicionales
     private string texto = "";
     private string tipo = "";
     private string modalidad = "";
@@ -35,7 +32,6 @@ public partial class ListarEventos
     private string lugar = "";
     private string organizador = "";
 
-    // Búsqueda Inteligente con IA
     private string promptIa = "";
     private bool buscandoIa;
     private bool filtroIaActivo;
@@ -44,7 +40,6 @@ public partial class ListarEventos
     private bool mostrarFiltrosAvanzados;
     private List<string> sugerenciasPredictivas = new();
 
-    // Eventos publicados obtenidos desde el backend REST
     private List<EventoVM> todosLosEventos = new();
     private List<EventoVM> resultados = new();
     private List<EventoVM> resultadosPrincipales = new();
@@ -149,7 +144,6 @@ public partial class ListarEventos
     private void GenerarRecomendacionesPerfil()
     {
         eventosRecomendadosPerfil.Clear();
-        // Solo se recomiendan eventos que aún no comienzan.
         var vigentes = todosLosEventos.Where(e => !e.YaComenzo).ToList();
         if (vigentes.Count == 0) return;
 

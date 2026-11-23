@@ -1,7 +1,6 @@
 @implements IDisposable
 @inject SesionUsuario Sesion
 
-@* Menú lateral. Muestra solo las opciones del rol con el que se ingresó. *@
 <aside class="app-sidebar @(abierto ? "abierto" : "")">
     <div class="d-flex justify-content-between align-items-center">
         <a href="@Rutas.Inicio" class="app-brand">

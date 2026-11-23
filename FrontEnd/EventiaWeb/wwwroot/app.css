@@ -1,12 +1,11 @@
 
 :root {
-    --app-primary: #042354; /* azul PUCP */
+    --app-primary: #042354;
     --app-primary-dark: #021738;
     --app-background: #f4f6fb;
     --app-text: #20304a;
     --app-muted: #69768b;
     --app-border: #e4e9f2;
-    /* Color del rol actual (se redefine en .rol-*) */
     --rol: var(--app-primary);
     --rol-oscuro: var(--app-primary-dark);
     --rol-suave: #eef2ff;
@@ -52,7 +51,6 @@ a {
         color: var(--rol-oscuro);
     }
 
-/* ---------- Botones (como en clase) ---------- */
 .btn {
     border-radius: 10px;
     font-weight: 600;
@@ -87,7 +85,6 @@ a {
         color: #fff;
     }
 
-/* Botones cuadrados de acción en las grillas (PazCitas): editar, eliminar, ver */
 .btn-accion {
     width: 34px;
     height: 34px;
@@ -121,7 +118,6 @@ a {
     background: #6c757d;
 }
 
-/* ---------- Formularios (como en clase) ---------- */
 .form-label {
     font-weight: 600;
 }
@@ -143,7 +139,6 @@ textarea.form-control {
     min-height: auto;
 }
 
-/* ---------- Tarjetas y tablas (como en clase) ---------- */
 .card {
     border-color: var(--app-border);
     border-radius: 16px;
@@ -178,7 +173,6 @@ textarea.form-control {
         padding: 14px 18px;
     }
 
-    /* Encabezado de grilla con el color del rol */
     .table thead th {
         background: var(--rol);
         color: #fff;
@@ -197,7 +191,6 @@ textarea.form-control {
     color: var(--app-text);
 }
 
-/* Paginación */
 .pagination .page-link {
     color: var(--rol);
     border-radius: 8px;
@@ -210,7 +203,6 @@ textarea.form-control {
     color: #fff;
 }
 
-/* ---------- Estados (badges suaves) ---------- */
 .estado {
     display: inline-flex;
     align-items: center;
@@ -279,7 +271,6 @@ textarea.form-control {
     color: #475569;
 }
 
-/* ---------- Encabezado de página (como en clase) ---------- */
 .page-heading {
     margin-bottom: 28px;
 }
@@ -303,7 +294,6 @@ textarea.form-control {
     margin-bottom: 0;
 }
 
-/* ---------- Tarjetas de menú del inicio (como en clase) ---------- */
 .menu-card {
     display: block;
     height: 100%;
@@ -351,7 +341,6 @@ textarea.form-control {
     font-weight: 600;
 }
 
-/* ---------- Estructura: menú lateral + barra superior (PazCitas) ---------- */
 .app-shell {
     min-height: 100vh;
     display: flex;
@@ -605,7 +594,6 @@ textarea.form-control {
     background: var(--app-background);
 }
 
-/* ---------- Pantalla inicial y login por rol (PazCitas) ---------- */
 .inicio-page {
     min-height: 100vh;
     display: flex;
@@ -752,7 +740,6 @@ textarea.form-control {
     text-align: center;
 }
 
-/* ---------- Catálogo de eventos ---------- */
 .evento-card {
     overflow: hidden;
     transition: box-shadow .15s, transform .15s;
@@ -824,7 +811,6 @@ textarea.form-control {
         padding-left: 2.4rem;
     }
 
-/* ---------- Reserva paso a paso ---------- */
 .pasos-reserva {
     display: flex;
     gap: 8px;
@@ -883,7 +869,6 @@ textarea.form-control {
     margin-bottom: 20px;
 }
 
-/* ---------- Flujo de aprobación ---------- */
 .paso {
     display: inline-flex;
     align-items: center;
@@ -945,7 +930,6 @@ textarea.form-control {
         color: #fff;
     }
 
-/* ---------- Línea de tiempo del seguimiento ---------- */
 .linea-tiempo {
     list-style: none;
     padding: 0;
@@ -1014,7 +998,6 @@ textarea.form-control {
     flex: 1;
 }
 
-/* ---------- Notificaciones ---------- */
 .notif-nueva {
     background: #f6faff;
 }
@@ -1032,7 +1015,6 @@ textarea.form-control {
     font-size: 1.15rem;
 }
 
-/* ---------- Correo de comprobante (como el de PazCitas) ---------- */
 .correo {
     max-width: 680px;
 }
@@ -1063,7 +1045,6 @@ textarea.form-control {
         margin-bottom: 4px;
     }
 
-/* ---------- Varios ---------- */
 .metrica {
     background: #fff;
     border: 1px solid var(--app-border);
@@ -1160,7 +1141,6 @@ button:focus-visible {
     }
 }
 
-/* ---------- Error de Blazor ---------- */
 #blazor-error-ui {
     color-scheme: light only;
     background: lightyellow;
@@ -1182,7 +1162,6 @@ button:focus-visible {
         top: .5rem;
     }
 
-/* ---------- Login general y selección de rol ---------- */
 .rol-pucp { --rol: #042354; --rol-oscuro: #021838; --rol-suave: #e6ecf6; }
 
 .cuentas-demo {
@@ -1225,9 +1204,6 @@ button:focus-visible {
     border: none !important;
     box-shadow: none !important;
 }
-/* =====================================================================
-   EDITOR WYSIWYG DE LA DESCRIPCIÓN DEL EVENTO (RF-05)
-   ===================================================================== */
 .editor-wysiwyg {
     background-color: #fff;
 }
@@ -1266,7 +1242,6 @@ button:focus-visible {
         text-decoration: underline;
     }
 
-/* Descripción con formato ya guardada, al mostrarla en la ficha del evento */
 .texto-enriquecido > *:last-child {
     margin-bottom: 0;
 }
@@ -1276,9 +1251,6 @@ button:focus-visible {
     padding-left: 1.3rem;
 }
 
-/* =====================================================================
-   REPUTACIÓN DEL ORGANIZADOR (RF-08)
-   ===================================================================== */
 .rating-estrellas {
     font-size: .95rem;
     letter-spacing: .06rem;
@@ -1297,13 +1269,9 @@ button:focus-visible {
     line-height: 1;
 }
 
-/* Aviso de artículo duplicado en el inventario (RF-03) */
 .aviso-duplicado {
     border-left: 4px solid #f0ad4e;
 }
-/* =====================================================================
-   ENCABEZADOS ORDENABLES
-   ===================================================================== */
 .btn-orden {
     display: inline-flex;
     align-items: center;

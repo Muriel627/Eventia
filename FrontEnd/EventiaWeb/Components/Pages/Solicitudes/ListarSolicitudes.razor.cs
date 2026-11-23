@@ -4,10 +4,6 @@ using Microsoft.AspNetCore.Components;
 
 namespace EventiaWeb.Components.Pages.Solicitudes;
 
-// "Mis eventos" (RF-05/RF-09) — Lab 11: GET /solicitudes/mias?organizador=
-// El tacho retira una solicitud PENDIENTE o cancela un evento APROBADO /
-// REPROGRAMADO con PATCH /eventos/{id}/cancelar; si el backend rechaza la
-// operación, su mensaje se muestra tal cual.
 public partial class ListarSolicitudes
 {
     [Inject] private SesionUsuario Sesion { get; set; } = default!;
@@ -31,7 +27,6 @@ public partial class ListarSolicitudes
 
     private bool EsRetiro => seleccionado?.Estado == "PENDIENTE";
 
-    // Orden multicriterio sobre el resultado filtrado (ver Services/Ordenador.cs).
     private readonly Ordenador<SolicitudResumenVM> orden = new(new()
     {
         ["codigo"] = e => e.IdEvento,
@@ -97,7 +92,6 @@ public partial class ListarSolicitudes
         try
         {
             var resultado = await Eventos.Cancelar(ev.IdEvento, Sesion.Identificador, false, motivo);
-            // La auditoría de esta acción la registra el servidor (con la cuenta de la sesión).
             aviso = retiro
                 ? $"Se retiró la solicitud «{ev.Nombre}»."
                 : $"Se canceló «{ev.Nombre}»" + (ev.Inscritos > 0 ? $" y se avisó a los {ev.Inscritos} inscritos." : ".");
@@ -106,7 +100,6 @@ public partial class ListarSolicitudes
         }
         catch (ServicioException ex)
         {
-            // El modal ya se cerró: se reabre con el mensaje del backend.
             errorCancelar = ex.Message;
             mostrarModal = true;
         }

@@ -1,6 +1,6 @@
 package pe.edu.pucp.eventia.bl.notificacion;
 
-import pe.edu.pucp.eventia.bl.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.error.BusinessLogicException;
 import pe.edu.pucp.eventia.model.evento.Evento;
 import pe.edu.pucp.eventia.model.notificacion.Notificacion;
 import pe.edu.pucp.eventia.model.usuario.Asistente;

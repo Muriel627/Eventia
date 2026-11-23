@@ -5,10 +5,6 @@
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
 
-@* =====================================================================
-   REGISTRAR / EDITAR DIRECCIÓN (RF-02) — conectado a la API (/direcciones).
-   ===================================================================== *@
-
 @if (!EsEdicion)
 {
     <div class="alert alert-info" role="status">
@@ -141,7 +137,7 @@ else
         }
         catch (ServicioException ex)
         {
-            error = ex.Message;   // ej. "Ya existe una direccion con el nombre ..."
+            error = ex.Message;
         }
         finally
         {

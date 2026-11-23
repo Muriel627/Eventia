@@ -91,7 +91,6 @@ else
                             <td class="text-nowrap">@ev.Fecha.ToString("dd/MM/yyyy")<div class="small text-muted">@ev.Horario</div></td>
                             <td><EstadoBadge Estado="@ev.Estado" /></td>
                             <td class="text-end text-nowrap">
-                                @* Comprobante y ponentes están en el seguimiento (el ojo). *@
                                 <AccionesFila UrlVer="@Rutas.SolicitudSeguimiento(ev.IdEvento)"
                                               UrlEditar="@(ev.Estado == "PENDIENTE" ? Rutas.SolicitudEditar(ev.IdEvento) : null)"
                                               OnEliminar="@(PuedeCancelar(ev) ? EventCallback.Factory.Create(this, () => AbrirCancelar(ev)) : default)"

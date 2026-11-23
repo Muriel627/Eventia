@@ -14,7 +14,6 @@ public class DBManager {
 
     private static DBManager instancia;
 
-    // Lee los datos de conexion de db.properties
     private DBManager() {
         ResourceBundle db = ResourceBundle.getBundle("db");
         this.host = db.getString("db.host").trim();
@@ -32,9 +31,6 @@ public class DBManager {
     }
 
     public Connection getConnection() {
-        // En conexiones a AWS RDS desde redes locales de Perú, el DNS de Movistar (200.48.225.130) suele
-        // sufrir pérdidas o agotar el tiempo de espera. Para evitar fallos intermitentes de UnknownHostException
-        // y timeouts en el cliente, usamos directamente la IP asignada 44.221.239.120 con fallback a host.
         String targetHost = host;
         if ("eventia-db.c168e0wmy58x.us-east-1.rds.amazonaws.com".equalsIgnoreCase(host)) {
             targetHost = "44.221.239.120";
@@ -46,7 +42,6 @@ public class DBManager {
                 + "&serverTimezone=America/Lima&characterEncoding=UTF-8"
                 + "&sessionVariables=time_zone='-05:00'";
         try {
-            // LÍNEA OBLIGATORIA EN GLASSFISH: Carga el driver en memoria
             Class.forName("com.mysql.cj.jdbc.Driver");
 
             return DriverManager.getConnection(url, usuario, password);

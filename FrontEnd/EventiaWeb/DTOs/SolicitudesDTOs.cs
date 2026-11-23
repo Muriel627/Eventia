@@ -1,12 +1,5 @@
 namespace EventiaWeb.DTOs;
 
-// =====================================================================
-// DTO del Integrante 3 (RF-05 y RF-09). Espejo exacto de los DTO de Java
-// (pe.edu.pucp.eventia.rest.dto). Fechas viajan como "yyyy-MM-dd" y horas
-// como "HH:mm". Son vistas propias de este caso de uso: no se comparten.
-// =====================================================================
-
-// POST /solicitudes y PUT /solicitudes/{idEvento}
 public class SolicitudDTO
 {
     public string Organizador { get; set; } = "";
@@ -32,7 +25,6 @@ public class RespuestaSolicitudDTO
     public string Mensaje { get; set; } = "";
 }
 
-// GET /solicitudes/mias?organizador=
 public class SolicitudResumenDTO
 {
     public string IdEvento { get; set; } = "";
@@ -64,7 +56,6 @@ public class PasoAprobacionDTO
     public string? Responsable { get; set; }
 }
 
-// GET /solicitudes/{idEvento}/seguimiento (también lo devuelven cancelar y reprogramar)
 public class SeguimientoDTO
 {
     public string IdEvento { get; set; } = "";
@@ -103,7 +94,6 @@ public class SeguimientoDTO
     public List<PasoAprobacionDTO> Pasos { get; set; } = new();
 }
 
-// GET /solicitudes/espacios?fecha=
 public class EspacioReservableDTO
 {
     public int IdEspacio { get; set; }
@@ -117,7 +107,6 @@ public class EspacioReservableDTO
     public List<string> Inventario { get; set; } = new();
 }
 
-// PATCH /eventos/{id}/cancelar
 public class CancelacionDTO
 {
     public string Usuario { get; set; } = "";
@@ -125,7 +114,6 @@ public class CancelacionDTO
     public string Motivo { get; set; } = "";
 }
 
-// PATCH /eventos/{id}/reprogramar
 public class ReprogramacionDTO
 {
     public string Usuario { get; set; } = "";
@@ -137,7 +125,6 @@ public class ReprogramacionDTO
     public string Motivo { get; set; } = "";
 }
 
-// /eventos/{id}/ponentes
 public class PonenteDTO
 {
     public int IdPonente { get; set; }
@@ -150,7 +137,6 @@ public class PonenteDTO
     public bool QuitarFoto { get; set; }
 }
 
-// Contrato C1 (lo ofrece I2): GET /espacios/{id}/conflictos y /horario-sugerido
 public class ConflictoHorarioDTO
 {
     public string IdEvento { get; set; } = "";
@@ -159,7 +145,7 @@ public class ConflictoHorarioDTO
     public string HoraInicio { get; set; } = "";
     public string HoraFin { get; set; } = "";
     public string Estado { get; set; } = "";
-    public int NivelPrioridad { get; set; }     // 1 = prioridad mas alta
+    public int NivelPrioridad { get; set; }
 }
 
 public class HorarioSugeridoDTO

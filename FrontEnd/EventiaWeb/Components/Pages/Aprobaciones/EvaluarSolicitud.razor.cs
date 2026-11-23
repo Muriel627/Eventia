@@ -2,7 +2,6 @@ using EventiaWeb.Data;
 using EventiaWeb.Models;
 using EventiaWeb.DTOs;
 using EventiaWeb.Services;
-using EventiaWeb.Services.Rest;
 using Microsoft.AspNetCore.Components;
 
 namespace EventiaWeb.Components.Pages.Aprobaciones;
@@ -20,10 +19,8 @@ public partial class EvaluarSolicitud
     private SolicitudVM? solicitud;
     private EventoVM evento = default!;
 
-    // Otras reservas del mismo espacio, fecha y horario que se cruzan con esta solicitud.
     private List<ConflictoHorarioVM> conflictos = new();
 
-    // RF-08: reputación del organizador que pide el espacio.
     private OrganizadorVM? organizador;
     private bool rechazar;
     private string motivo = "";
@@ -37,12 +34,10 @@ public partial class EvaluarSolicitud
 
     private bool EsPasoAutoridad => solicitud?.TipoAprobacion == "AUTORIDAD";
 
-    // La autoridad solo evalúa el paso 1; el administrador, el paso 2.
     private bool EsDeMiPaso => Sesion.Es("Autoridad") ? EsPasoAutoridad : !EsPasoAutoridad;
 
     private string Bandeja => Sesion.Es("Autoridad") ? Rutas.AprobacionesAutoridad : Rutas.AprobacionesAdministrador;
 
-    // Paso que se marca en la barra según el tipo de solicitud y su estado.
     private int PasoActual => (EsPasoAutoridad, solicitud?.Estado) switch
     {
         (true, "APROBADO") => 3,
@@ -78,7 +73,6 @@ public partial class EvaluarSolicitud
                 Descripcion = solicitud.Descripcion
             };
 
-            // Conflictos reales: las demás reservas (aprobadas o en espera) que se cruzan con este horario.
             if (solicitud.IdEspacio > 0)
             {
                 var rev = await SolicitudService.RevisarConflictos(solicitud.IdEspacio, solicitud.Fecha,
@@ -90,7 +84,6 @@ public partial class EvaluarSolicitud
                 }
             }
 
-            // Ficha de reputación: si el historial no responde se usa el puntaje que ya trae la solicitud.
             organizador = solicitud.FichaOrganizador;
             try
             {
@@ -115,7 +108,6 @@ public partial class EvaluarSolicitud
             }
             catch (ServicioException)
             {
-                // se queda con la ficha mínima
             }
 
         }
@@ -126,7 +118,7 @@ public partial class EvaluarSolicitud
         }
         catch (ServicioException)
         {
-            solicitud = null;   // no existe: la pantalla muestra "no encontramos esta solicitud"
+            solicitud = null;
         }
         finally
         {
@@ -134,17 +126,13 @@ public partial class EvaluarSolicitud
         }
     }
 
-    // Conflictos que ya tienen aprobacion (RF-01 / RF-08: no se permite aprobar mas de uno).
     private bool TieneConflictoAprobado => conflictos.Any(c => c.Estado is "APROBADO" or "REPROGRAMADO" or "CONFIRMADA");
 
-    // Conflictos que siguen en trámite: si se aprueba esta solicitud, quedarán rechazados (RF-08).
     private IEnumerable<ConflictoHorarioVM> ConflictosEnEspera => conflictos.Where(c => c.Estado == "PENDIENTE");
 
-    // Horas que faltan para el inicio del evento (RF-09, regla de las 48 h).
     private int HorasRestantes =>
         evento is null ? 0 : (int)Math.Max(0, Math.Round((evento.Fecha.ToDateTime(evento.HoraInicio) - DateTime.Now).TotalHours));
 
-    // Validación del formulario: al rechazar, el motivo es obligatorio.
     private void Confirmar()
     {
         if (!rechazar && TieneConflictoAprobado)
@@ -156,8 +144,6 @@ public partial class EvaluarSolicitud
         if (!mostrarError) mostrarModal = true;
     }
 
-    // Registra la decisión en el backend y bitácora.
-    // Si el administrador aprueba, se va directamente a crear el Acta de Entrega del espacio (C3).
     private async Task RegistrarDecision()
     {
         if (solicitud is null || solicitud.Estado != "PENDIENTE" || guardando) return;
@@ -165,7 +151,6 @@ public partial class EvaluarSolicitud
         var aprobar = !rechazar;
         var decisionStr = aprobar ? "APROBADO" : "RECHAZADO";
 
-        // 1. Invocar REST backend (puede tardar unos segundos: se muestra "Registrando decision...")
         guardando = true;
         errorServidor = "";
         StateHasChanged();
@@ -176,23 +161,17 @@ public partial class EvaluarSolicitud
                 Decision = decisionStr,
                 Motivo = rechazar ? motivo.Trim() : null,
                 Observacion = !rechazar ? observacion.Trim() : null,
-                // IdResponsable no se envia: el servidor toma al responsable de la sesion (antes se mandaba el codigo PUCP).
                 Responsable = $"{Sesion.Nombre} ({Sesion.Rol})"
             });
         }
         catch (ServicioException ex)
         {
-            // Si el servidor no registró la decisión (ya evaluada, sin permiso, caída...) NO se simula en local
-            // ni se audita: antes se guardaba igual y la pantalla mostraba una decisión que no existía.
             errorServidor = ex.Message;
             mostrarModal = false;
             guardando = false;
             return;
         }
 
-        // 2. La auditoría y los avisos los registra el servidor al guardar la decisión (una sola vez, con la cuenta de la sesión).
-
-        // El acta de entrada ya la dejó lista el sistema como borrador: el administrador la completa desde Actas.
         Nav.NavigateTo(Bandeja);
     }
 }

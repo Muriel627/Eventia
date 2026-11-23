@@ -1,0 +1,39 @@
+@inject SesionUsuario Sesion
+@if (!Sesion.Es("Asistente"))
+{
+}
+else if (Evento.Estado is not ("APROBADO" or "REPROGRAMADO"))
+{
+}
+else if (YaInscrito)
+{
+    <button type="button" class="@Clase btn-success" disabled>
+        <i class="bi bi-check2-circle me-1"></i>Ya estás inscrito
+    </button>
+}
+else if (EnEspera)
+{
+    <button type="button" class="@Clase btn-info" disabled>
+        <i class="bi bi-hourglass-split me-1"></i>En lista de espera
+    </button>
+}
+else if (SinVacantes)
+{
+    <a href="@Rutas.InscripcionRegistrar(Evento.IdEvento)" class="@Clase btn-outline-primary" title="Si se libera un cupo, te inscribimos automáticamente">
+        <i class="bi bi-hourglass-split me-1"></i>Unirme a la lista de espera
+    </a>
+}
+else
+{
+    <a href="@Rutas.InscripcionRegistrar(Evento.IdEvento)" class="@Clase btn-primary">Inscribirme</a>
+}
+
+@code {
+    [Parameter, EditorRequired] public EventoVM Evento { get; set; } = default!;
+    [Parameter] public bool YaInscrito { get; set; }
+    [Parameter] public bool EnEspera { get; set; }
+    [Parameter] public bool Bloque { get; set; }
+
+    private bool SinVacantes => Evento.Capacidad > 0 && Evento.CantidadInscritos >= Evento.Capacidad;
+    private string Clase => Bloque ? "btn w-100 mb-2" : "btn btn-sm ms-1";
+}

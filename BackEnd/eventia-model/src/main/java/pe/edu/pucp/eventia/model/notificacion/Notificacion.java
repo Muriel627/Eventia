@@ -14,7 +14,7 @@ public class Notificacion {
     private EstadoNotificacion estadoNotificacion;
     private Asistente destinatario;
     private Evento eventoRelacionado;
-    private String rol;   // rol para el que es el aviso (null = ASISTENTE)
+    private String rol;
 
     public Notificacion(String asunto, String mensaje, Asistente destinatario, Evento eventoRelacionado) {
         this.asunto = asunto;

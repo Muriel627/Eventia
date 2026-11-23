@@ -15,12 +15,10 @@ public class RegistroAuditoria {
     private String motivo;
     private LocalDateTime fechaHora;
 
-    // Campos de visualizacion y hash
     private String nombreUsuario;
     private String rolUsuario;
     private String idEvento;
     private String nombreEvento;
-    // Sello guardado al insertar el registro (cadena SHA-256): ver sql/MySQL/procedimientos-auditoria.sql
     private String hashPrevio;
     private String hashRegistro;
     private String hash;
@@ -138,7 +136,6 @@ public class RegistroAuditoria {
     }
 
     public void generarRegistro() {
-        // Lógica de registro o formateo
     }
 
     public String obtenerDetalle() {

@@ -16,10 +16,10 @@ public class AutenticadorPUCPSimuladoBLImpl implements AutenticadorPUCPBL {
         String u = usuario.trim().toLowerCase();
         String correo;
         String codigo;
-        if (u.matches("\\d{8}")) {                       // ingreso con codigo PUCP
+        if (u.matches("\\d{8}")) {
             codigo = u;
             correo = "a" + u + "@pucp.edu.pe";
-        } else if (u.endsWith("@pucp.edu.pe")) {         // ingreso con correo PUCP
+        } else if (u.endsWith("@pucp.edu.pe")) {
             correo = u;
             codigo = u.replaceAll("\\D", "");
         } else {

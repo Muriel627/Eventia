@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-/** Una fila de "Mis eventos" (sp_listar_solicitudes_organizador). */
 public record SolicitudResumen(
         String idEvento,
         String nombre,

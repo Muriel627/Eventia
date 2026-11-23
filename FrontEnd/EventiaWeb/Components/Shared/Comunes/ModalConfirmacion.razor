@@ -1,0 +1,52 @@
+@if (Visible)
+{
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" style="background:rgba(15,23,42,.5)">
+        <div class="modal-dialog modal-dialog-centered @(Grande ? "modal-lg" : "")">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">
+                        @if (!string.IsNullOrEmpty(Icono))
+                        {
+                            <i class="bi @Icono me-2"></i>
+                        }
+                        @Titulo
+                    </h5>
+                    <button type="button" class="btn-close" aria-label="Cerrar" @onclick="Cerrar"></button>
+                </div>
+                <div class="modal-body">@ChildContent</div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="Cerrar">@TextoCancelar</button>
+                    @if (!string.IsNullOrEmpty(TextoConfirmar))
+                    {
+                        <button type="button" class="btn @ClaseConfirmar" @onclick="Confirmar">@TextoConfirmar</button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public EventCallback<bool> VisibleChanged { get; set; }
+    [Parameter] public string Titulo { get; set; } = "";
+    [Parameter] public string? Icono { get; set; }
+    [Parameter] public bool Grande { get; set; }
+    [Parameter] public string TextoCancelar { get; set; } = "Cancelar";
+    [Parameter] public string? TextoConfirmar { get; set; } = "Confirmar";
+    [Parameter] public string ClaseConfirmar { get; set; } = "btn-primary";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnConfirmar { get; set; }
+
+    private async Task Cerrar()
+    {
+        Visible = false;
+        await VisibleChanged.InvokeAsync(false);
+    }
+
+    private async Task Confirmar()
+    {
+        await Cerrar();
+        await OnConfirmar.InvokeAsync();
+    }
+}

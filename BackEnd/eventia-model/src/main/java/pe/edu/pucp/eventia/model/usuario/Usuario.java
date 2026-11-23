@@ -8,7 +8,6 @@ import java.time.LocalDateTime;
 public class Usuario {
     private int idUsuario;
     private String correoPUCP;
-    /** Tras iniciar sesion: el token para el cliente. Si viene de la BD: su hash SHA-256. */
     private String tokenSesion;
     private LocalDateTime fechaExpiracionSesion;
     private LocalDateTime fechaUltimoAcceso;
@@ -68,7 +67,6 @@ public class Usuario {
         return this;
     }
 
-    /** Guarda la sesion entregada por la PUCP. */
     public void actualizarSesion(String token, LocalDateTime expiracion) {
         this.tokenSesion = token;
         this.fechaExpiracionSesion = expiracion;

@@ -31,10 +31,6 @@ public class InscripcionDAOImpl implements InscripcionDAO {
         return DBManager.getInstance().getConnection();
     }
 
-    // =========================================================================
-    // Métodos tradicionales de BaseDAO / InscripcionDAO
-    // =========================================================================
-
     @Override
     public Inscripcion save(Inscripcion inscripcion) {
         String sql = "{call sp_insertar_inscripcion(?, ?, ?, ?)}";
@@ -180,10 +176,6 @@ public class InscripcionDAOImpl implements InscripcionDAO {
         inscripcion.setAsistioAlEvento(rs.getBoolean("asistioAlEvento"));
         return inscripcion;
     }
-
-    // =========================================================================
-    // Métodos de Integrante 6 (RF-06, RF-07)
-    // =========================================================================
 
     @Override
     public List<CatalogoEvento> listarCatalogo(String organizador, String facultad, String lugar,

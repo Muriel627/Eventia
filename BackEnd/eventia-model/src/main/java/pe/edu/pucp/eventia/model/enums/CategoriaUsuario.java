@@ -9,7 +9,6 @@ public enum CategoriaUsuario {
     PERSONAL_ADMINISTRATIVO(4, true),
     ESTUDIANTE(5, false);
 
-    /** Desde este nivel hacia arriba (1, 2, 3) no se necesita el visto bueno de una autoridad. */
     public static final int NIVEL_SIN_AUTORIDAD = 3;
 
     private final int nivelPrioridad;
@@ -28,7 +27,6 @@ public enum CategoriaUsuario {
         return puedeReservar;
     }
 
-    /** true si su solicitud necesita primero el visto bueno de una AUTORIDAD. */
     public boolean isRequiereVistoBuenoAutoridad() {
         return puedeReservar && nivelPrioridad > NIVEL_SIN_AUTORIDAD;
     }

@@ -2,7 +2,7 @@ package pe.edu.pucp.eventia.bl.impl.usuario;
 
 import pe.edu.pucp.eventia.bl.usuario.AsistenteBL;
 import pe.edu.pucp.eventia.bl.usuario.AutoridadBL;
-import pe.edu.pucp.eventia.bl.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.error.BusinessLogicException;
 import pe.edu.pucp.eventia.dao.usuario.AutoridadDAO;
 import pe.edu.pucp.eventia.dao.impl.usuario.AutoridadDAOImpl;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
@@ -17,7 +17,7 @@ public class AutoridadBLImpl implements AutoridadBL {
 
     @Override
     public Autoridad crear(Autoridad au) throws BusinessLogicException {
-        asistenteService.crear(au);                       // valida y le asigna el idAsistente
+        asistenteService.crear(au);
 
         Autoridad guardada = autoridadDAO.save(au);
         if (guardada == null) {

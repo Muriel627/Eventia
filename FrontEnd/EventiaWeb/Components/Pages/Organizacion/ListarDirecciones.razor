@@ -4,13 +4,6 @@
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
 
-@* =====================================================================
-   GESTIONAR DIRECCIONES (RF-02) — conectado a la API (/direcciones).
-   El tacho es una baja LÓGICA (DELETE → INACTIVO). El backend la rechaza
-   si la dirección todavía tiene oficinas activas y la pantalla muestra
-   ese motivo.
-   ===================================================================== *@
-
 <PageTitle>Direcciones - Eventia</PageTitle>
 
 <PageHeader Eyebrow="Administración" Title="Gestionar Direcciones" Subtitle="Direcciones y áreas de la universidad a las que pertenecen las oficinas.">
@@ -87,7 +80,6 @@ else
                             <td class="text-nowrap">
                                 @if (!d.Gestionable)
                                 {
-                                    // Solo la Autoridad a cargo la modifica (no se da de baja): las demás son de solo lectura.
                                     <a href="@Rutas.OficinasDeDireccion(d.IdDireccion)" class="btn-accion accion-otra" title="Ver oficinas"><i class="bi bi-building"></i></a>
                                 }
                                 else
@@ -136,7 +128,6 @@ else
         }
     }
 
-    // El filtro es local: las direcciones son pocas y ya están cargadas.
     private void Filtrar() => lista = todas
         .Where(d => texto == "" || d.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase))
         .Where(d => estado == "" || d.Estado == estado)

@@ -19,7 +19,6 @@ import java.util.List;
 
 public class UsuarioDAOImpl implements UsuarioDAO {
 
-    /** Crea la cuenta de un asistente ya registrado (usuario.getAsistente().getIdAsistente()). */
     @Override
     public Usuario save(Usuario usuario) {
         try (Connection con = conectar();
@@ -35,7 +34,6 @@ public class UsuarioDAOImpl implements UsuarioDAO {
         }
     }
 
-    /** Lo unico que cambia de un usuario es su sesion (se espera el HASH del token). */
     @Override
     public Usuario update(Usuario usuario) {
         boolean ok = actualizarSesion(usuario.getIdUsuario(), usuario.getTokenSesion(), usuario.getFechaExpiracionSesion());
@@ -125,9 +123,6 @@ public class UsuarioDAOImpl implements UsuarioDAO {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Apoyo
-    // ------------------------------------------------------------------
     private interface Parametros {
         void aplicar(CallableStatement cs) throws SQLException;
     }

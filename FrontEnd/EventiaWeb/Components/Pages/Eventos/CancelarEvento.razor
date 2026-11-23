@@ -5,18 +5,6 @@
 @inject ISolicitudService Solicitudes
 @inject IEventoGestionService Eventos
 
-@* =====================================================================
-   CANCELACIÓN JUSTIFICADA (RF-09) — Lab 11: PATCH /eventos/{id}/cancelar
-   - El Administrador del espacio cancela con porAdministrador = true: el
-     backend aplica la regla de las 48 horas (si falta menos → 400 y se
-     muestra su mensaje).
-   - El organizador dueño también puede cancelar (o retirar si está
-     pendiente) su propio evento.
-   - El backend cancela las inscripciones, retira las aprobaciones
-     pendientes y notifica al organizador (con el enlace para reprogramar),
-     a los inscritos y a los aprobadores.
-   ===================================================================== *@
-
 @if (cargando)
 {
     <PageTitle>Cancelar evento - Eventia</PageTitle>
@@ -231,12 +219,10 @@ else
         try
         {
             evento = await Eventos.Cancelar(evento.IdEvento, Sesion.Identificador, PorAdministrador, textoMotivo);
-            // La auditoría de esta acción la registra el servidor (con la cuenta de la sesión).
             mostrarResultado = true;
         }
         catch (ServicioException ex)
         {
-            // Por ejemplo: "No se puede cancelar con menos de 48 horas de anticipación..."
             error = ex.Message;
         }
         finally

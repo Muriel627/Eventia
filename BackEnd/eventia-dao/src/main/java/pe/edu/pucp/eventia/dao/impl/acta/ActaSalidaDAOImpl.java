@@ -16,9 +16,6 @@ import java.util.List;
 
 public class ActaSalidaDAOImpl implements ActaSalidaDAO {
 
-    // ------------------------------------------------------------------
-    // Escrituras: version normal (abre su conexion) -> delega en la transaccional
-    // ------------------------------------------------------------------
     @Override
     public ActaDeSalida save(ActaDeSalida acta) {
         try (Connection conn = conectar()) {
@@ -49,12 +46,8 @@ public class ActaSalidaDAOImpl implements ActaSalidaDAO {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Escrituras transaccionales (no cierran la conexion, lanzan SQLException)
-    // ------------------------------------------------------------------
     @Override
     public ActaDeSalida save(ActaDeSalida acta, Connection conn) throws SQLException {
-        // Orden de parametros = sp_insertar_acta_salida (10 parametros)
         String sql = "{call sp_insertar_acta_salida(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}";
         try (CallableStatement cs = conn.prepareCall(sql)) {
             cs.setString(1, acta.getIdActa());
@@ -75,7 +68,6 @@ public class ActaSalidaDAOImpl implements ActaSalidaDAO {
 
     @Override
     public ActaDeSalida update(ActaDeSalida acta, Connection conn) throws SQLException {
-        // Orden de parametros = sp_actualizar_acta_salida (8 parametros)
         String sql = "{call sp_actualizar_acta_salida(?, ?, ?, ?, ?, ?, ?, ?)}";
         try (CallableStatement cs = conn.prepareCall(sql)) {
             cs.setString(1, acta.getIdActa());
@@ -99,9 +91,6 @@ public class ActaSalidaDAOImpl implements ActaSalidaDAO {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Lecturas
-    // ------------------------------------------------------------------
     @Override
     public ActaDeSalida load(String idActa) {
         return obtenerUna("{call sp_obtener_acta_salida_por_id(?)}", idActa);
@@ -148,9 +137,6 @@ public class ActaSalidaDAOImpl implements ActaSalidaDAO {
         return 5.0;
     }
 
-    // ------------------------------------------------------------------
-    // Apoyo
-    // ------------------------------------------------------------------
     private ActaDeSalida obtenerUna(String sql, String parametro) {
         try (Connection conn = conectar();
              CallableStatement cs = conn.prepareCall(sql)) {

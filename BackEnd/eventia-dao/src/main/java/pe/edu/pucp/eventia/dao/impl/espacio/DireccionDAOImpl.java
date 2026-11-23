@@ -151,7 +151,6 @@ public class DireccionDAOImpl implements DireccionDAO {
         return direccion;
     }
 
-    /** Pide la conexion al DBManager; si viene null (BD apagada o db.properties mal) lanza un error claro. */
     private static Connection conectar() throws SQLException {
         Connection con = DBManager.getInstance().getConnection();
         if (con == null) {

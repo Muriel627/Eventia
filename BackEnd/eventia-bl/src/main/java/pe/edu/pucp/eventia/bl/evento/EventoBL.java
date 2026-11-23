@@ -1,7 +1,7 @@
 package pe.edu.pucp.eventia.bl.evento;
 
 
-import pe.edu.pucp.eventia.bl.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.error.BusinessLogicException;
 import pe.edu.pucp.eventia.model.evento.Evento;
 import pe.edu.pucp.eventia.model.enums.TipoEstadoEvento;
 

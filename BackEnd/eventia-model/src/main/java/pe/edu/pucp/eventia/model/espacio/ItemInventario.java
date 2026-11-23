@@ -17,7 +17,6 @@ public class ItemInventario {
         setCantidad(cantidad);
     }
 
-    /** Compatibilidad con el codigo existente: crea el Articulo a partir del nombre. */
     public ItemInventario(int idItem, String nombre, int cantidad) {
         this(idItem, new Articulo(0, nombre), cantidad);
     }
@@ -31,7 +30,6 @@ public class ItemInventario {
         return this;
     }
 
-    /** El nombre es el del articulo (una sola fuente de verdad). */
     public String getNombre() {
         return articulo != null ? articulo.getNombre() : null;
     }
@@ -66,7 +64,6 @@ public class ItemInventario {
         return this;
     }
 
-    /** Suma unidades (misma regla que sp_insertar_item_inventario cuando el articulo ya existe). */
     public void sumarCantidad(int unidades) {
         if (unidades <= 0) {
             throw new IllegalArgumentException("La cantidad a sumar debe ser mayor a 0");

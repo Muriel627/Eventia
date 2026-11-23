@@ -50,7 +50,6 @@ public class OficinaDAOImpl implements OficinaDAO {
             cs.executeUpdate();
             return oficina;
         } catch (SQLException ex) {
-            // Los SIGNAL de negocio (45000/45001) suben tal cual; la BL los traduce a 400/404.
             if ("45000".equals(ex.getSQLState()) || "45001".equals(ex.getSQLState())) {
                 throw new RuntimeException(ex.getMessage(), ex);
             }
@@ -67,7 +66,6 @@ public class OficinaDAOImpl implements OficinaDAO {
             cs.setInt(1, idOficina);
             return cs.executeUpdate() > 0;
         } catch (SQLException ex) {
-            // Los SIGNAL de negocio (45000/45001) suben tal cual; la BL los traduce a 400/404.
             if ("45000".equals(ex.getSQLState()) || "45001".equals(ex.getSQLState())) {
                 throw new RuntimeException(ex.getMessage(), ex);
             }
@@ -108,10 +106,6 @@ public class OficinaDAOImpl implements OficinaDAO {
         }
         return lista;
     }
-
-    // ------------------------------------------------------------------
-    // Detalle (direccion padre + administrador + espacios) para la API REST
-    // ------------------------------------------------------------------
 
     @Override
     public List<OficinaDetalle> listarDetalle() throws SQLException {
@@ -180,7 +174,6 @@ public class OficinaDAOImpl implements OficinaDAO {
                 rs.getString("administrador"),
                 rs.getInt("cantidadEspacios"));
     }
-    /** Convierte una fila de OFICINA en objeto. Tambien lo usa DireccionDAOImpl. */
     static Oficina mapRow(ResultSet rs) throws SQLException {
         Oficina oficina = new Oficina();
         oficina.setIdOficina(rs.getInt("idOficina"));
@@ -200,7 +193,6 @@ public class OficinaDAOImpl implements OficinaDAO {
         }
     }
 
-    /** Pide la conexion al DBManager; si viene null (BD apagada o db.properties mal) lanza un error claro. */
     private static Connection conectar() throws SQLException {
         Connection con = DBManager.getInstance().getConnection();
         if (con == null) {

@@ -122,7 +122,6 @@ public class GestionActaDAOImpl implements GestionActaDAO {
                         cs.execute();
                     }
                 } else {
-                    // sp_insertar_acta_salida ademas actualiza ORGANIZADOR.tieneOportunidad (visto bueno).
                     try (CallableStatement cs = con.prepareCall("{call sp_insertar_acta_salida(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}")) {
                         cs.setString(1, idActa);
                         cs.setString(2, datos.idEvento());
@@ -138,7 +137,6 @@ public class GestionActaDAOImpl implements GestionActaDAO {
                     }
                 }
 
-                // Si ya existia un borrador (lo crea el sistema), se reemplaza su conteo por el definitivo.
                 try (java.sql.PreparedStatement ps = con.prepareStatement("DELETE FROM ACTA_ITEM WHERE idActa = ?")) {
                     ps.setString(1, idActa);
                     ps.executeUpdate();
@@ -162,7 +160,6 @@ public class GestionActaDAOImpl implements GestionActaDAO {
                     cs.executeBatch();
                 }
 
-                // Lo faltante o danado en la devolucion sale del inventario del espacio y se avisa a la Autoridad.
                 if (!"RECEPCION".equals(tipoActa)) {
                     try (CallableStatement cs = con.prepareCall("{call sp_aplicar_salida_a_inventario(?)}")) {
                         cs.setString(1, idActa);
@@ -217,9 +214,6 @@ public class GestionActaDAOImpl implements GestionActaDAO {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Mapeo de filas
-    // ------------------------------------------------------------------
     private static EventoParaActa mapEvento(ResultSet rs) throws SQLException {
         return new EventoParaActa(
                 rs.getString("idEvento"),

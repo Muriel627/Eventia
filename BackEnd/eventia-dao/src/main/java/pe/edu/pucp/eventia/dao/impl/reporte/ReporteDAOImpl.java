@@ -64,7 +64,6 @@ public class ReporteDAOImpl implements ReporteDAO {
                     }
                 }
             }
-            // Totales consolidados
             reporte.setTotalEventos(reporte.getDetalle().size());
             int totalIns = reporte.getDetalle().stream().mapToInt(ReporteAsistencia.DetalleEventoReporte::getInscritos).sum();
             int totalAsi = reporte.getDetalle().stream().mapToInt(ReporteAsistencia.DetalleEventoReporte::getAsistentes).sum();

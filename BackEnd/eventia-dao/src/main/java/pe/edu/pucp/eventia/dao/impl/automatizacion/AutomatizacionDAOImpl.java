@@ -6,10 +6,6 @@ import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.SQLException;
 
-/**
- * Las tareas automaticas viven en la base de datos (sp_ejecutar_automatizaciones): borradores de actas,
- * recordatorios y escalamientos. Aqui solo se las dispara.
- */
 public class AutomatizacionDAOImpl {
 
     public void ejecutar() throws SQLException {

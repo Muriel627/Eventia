@@ -1,5 +1,4 @@
 @page "/inscripciones/listar"
-@using EventiaWeb.Services.Rest
 @inject IInscripcionService InscripcionService
 @inject SesionUsuario Sesion
 @inject NavigationManager Nav
@@ -30,7 +29,6 @@
     </div>
 }
 
-@* Pestañas de Navegación *@
 <ul class="nav nav-pills mb-4">
     <li class="nav-item">
         <button class="nav-link @(pestañaActiva == "vigentes" ? "active" : "")" @onclick='() => CambiarPestaña("vigentes")'>
@@ -54,7 +52,6 @@
 }
 else if (pestañaActiva == "vigentes")
 {
-    @* Filtro por Estado *@
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <div class="row g-3 align-items-end">
@@ -134,7 +131,6 @@ else if (pestañaActiva == "vigentes")
 }
 else
 {
-    @* Pestaña Eventos Asistidos y Encuestas (RF-07) *@
     @if (eventosAsistidos.Count == 0)
     {
         <div class="alert alert-info d-flex align-items-center gap-2" role="status">

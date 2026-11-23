@@ -1,0 +1,72 @@
+<div class="selector-hora d-flex align-items-center gap-2" id="@Id">
+    <select class="form-select" aria-label="Hora" value="@Value.Hour" @onchange="AlCambiarHora">
+        @for (var h = 0; h < 24; h++)
+        {
+            if (OcultarNoDisponibles && h != Value.Hour && !HoraTieneOpciones(h)) continue;
+            <option value="@h" disabled="@(!HoraTieneOpciones(h))">@h.ToString("00")</option>
+        }
+    </select>
+    <span class="fw-bold" aria-hidden="true">:</span>
+    <select class="form-select" aria-label="Minutos" value="@Value.Minute" @onchange="AlCambiarMinuto">
+        @foreach (var m in Minutos)
+        {
+            var noDisp = NoDisponible(new TimeOnly(Value.Hour, m));
+            if (OcultarNoDisponibles && noDisp && m != Value.Minute) continue;
+            <option value="@m" disabled="@noDisp">@m.ToString("00")</option>
+        }
+    </select>
+</div>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public TimeOnly Value { get; set; }
+    [Parameter] public EventCallback<TimeOnly> ValueChanged { get; set; }
+
+    [Parameter] public Func<TimeOnly, bool>? EsNoDisponible { get; set; }
+
+    [Parameter] public bool OcultarNoDisponibles { get; set; }
+
+    [Parameter] public int PasoMinutos { get; set; } = 5;
+
+    private bool NoDisponible(TimeOnly t) => EsNoDisponible?.Invoke(t) ?? false;
+
+    private IEnumerable<int> Minutos
+    {
+        get
+        {
+            var lista = Enumerable.Range(0, 60 / PasoMinutos).Select(i => i * PasoMinutos).ToList();
+            if (!lista.Contains(Value.Minute)) lista.Add(Value.Minute);
+            return lista.OrderBy(m => m);
+        }
+    }
+
+    private bool HoraTieneOpciones(int hora) =>
+        hora == Value.Hour || Minutos.Any(m => !NoDisponible(new TimeOnly(hora, m)));
+
+    private async Task AlCambiarHora(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var hora)) return;
+        var minuto = Value.Minute;
+        if (NoDisponible(new TimeOnly(hora, minuto)))
+        {
+            var libre = Minutos.Where(m => !NoDisponible(new TimeOnly(hora, m))).Cast<int?>().FirstOrDefault();
+            if (libre is null) return;
+            minuto = libre.Value;
+        }
+        await Cambiar(new TimeOnly(hora, minuto));
+    }
+
+    private async Task AlCambiarMinuto(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var minuto)) return;
+        var nuevo = new TimeOnly(Value.Hour, minuto);
+        if (NoDisponible(nuevo)) return;
+        await Cambiar(nuevo);
+    }
+
+    private async Task Cambiar(TimeOnly nuevo)
+    {
+        Value = nuevo;
+        await ValueChanged.InvokeAsync(nuevo);
+    }
+}

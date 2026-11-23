@@ -11,8 +11,8 @@ public class ActaDeSalida extends Acta {
     private boolean huboDanios;
     private String detalleDanios;
     private ActaDeRecepcion actaRecepcion;
-    private int puntaje;        // Calificacion de 0 a 5 dada por el Admin
-    private boolean vistado;    // Visto bueno
+    private int puntaje;
+    private boolean vistado;
     
     public ActaDeSalida() {
         super();

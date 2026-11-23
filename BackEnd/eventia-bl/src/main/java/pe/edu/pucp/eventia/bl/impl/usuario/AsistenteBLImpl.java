@@ -1,7 +1,7 @@
 package pe.edu.pucp.eventia.bl.impl.usuario;
 
 import pe.edu.pucp.eventia.bl.usuario.AsistenteBL;
-import pe.edu.pucp.eventia.bl.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.error.BusinessLogicException;
 import pe.edu.pucp.eventia.dao.usuario.AsistenteDAO;
 import pe.edu.pucp.eventia.dao.impl.usuario.AsistenteDAOImpl;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
@@ -19,7 +19,6 @@ public class AsistenteBLImpl implements AsistenteBL {
         validarDuplicados(a);
 
         Asistente guardado = asistenteDAO.save(a);
-        // Si el insert fallo, el DAO deja el id en 0
         if (guardado == null || guardado.getIdAsistente() <= 0) {
             throw new BusinessLogicException("No se pudo registrar al asistente");
         }
@@ -29,7 +28,7 @@ public class AsistenteBLImpl implements AsistenteBL {
     @Override
     public Asistente modificar(Asistente a) throws BusinessLogicException {
         validar(a);
-        obtenerPorId(a.getIdAsistente());   // lanza error si no existe
+        obtenerPorId(a.getIdAsistente());
         validarDuplicados(a);
 
         Asistente actualizado = asistenteDAO.update(a);
@@ -41,15 +40,12 @@ public class AsistenteBLImpl implements AsistenteBL {
 
     @Override
     public void eliminar(int idAsistente) throws BusinessLogicException {
-        // 1. Capturamos el asistente para revisar su estado
         Asistente asistente = obtenerPorId(idAsistente);
 
-        // 2. Validamos que no esté inactivo previamente
         if (asistente.getEsActivo() == TipoEstado.INACTIVO) {
             throw new BusinessLogicException("El asistente ya se encuentra eliminado (inactivo).");
         }
 
-        // 3. Ejecutamos la baja en BD
         if (!asistenteDAO.remove(idAsistente)) {
             throw new BusinessLogicException("No se pudo eliminar al asistente");
         }
@@ -69,19 +65,14 @@ public class AsistenteBLImpl implements AsistenteBL {
         return asistenteDAO.listAll();
     }
 
-    // Si falla la creacion del rol, se borra el asistente recien creado
     @Override
     public void deshacerCreacion(int idAsistente) {
         try {
             asistenteDAO.remove(idAsistente);
         } catch (RuntimeException ex) {
-            // Es un rollback "mejor esfuerzo": no debe ocultar el error original que lo motivo.
         }
     }
 
-    // ---------------------------------------------------------------
-    // Validaciones
-    // ---------------------------------------------------------------
     @Override
     public void validar(Asistente a) throws BusinessLogicException {
         if (a == null) {
@@ -111,11 +102,10 @@ public class AsistenteBLImpl implements AsistenteBL {
         }
     }
 
-    // Documento, codigo y correo no se pueden repetir (tambien hay UNIQUE en la BD)
     private void validarDuplicados(Asistente a) throws BusinessLogicException {
         for (Asistente otro : asistenteDAO.listAll()) {
             if (otro.getIdAsistente() == a.getIdAsistente()) {
-                continue;   // es la misma persona (caso modificar)
+                continue;
             }
             if (otro.getCorreoElectronico().equalsIgnoreCase(a.getCorreoElectronico())) {
                 throw new BusinessLogicException("El correo ya esta registrado");
@@ -129,7 +119,6 @@ public class AsistenteBLImpl implements AsistenteBL {
         }
     }
 
-    // Tambien lo usan los servicios de rol para validar el cargo
     public static boolean vacio(String s) {
         return s == null || s.isBlank();
     }

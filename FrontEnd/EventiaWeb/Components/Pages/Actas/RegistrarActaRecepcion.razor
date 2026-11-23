@@ -3,9 +3,6 @@
 @inject NavigationManager Nav
 @inject IActaService ActaService
 
-@* El acta de entrada la genera, la llena y la firma el Administrador del
-   espacio. El Organizador no la crea: la recibe y la firma desde la
-   constancia (VerActa) en señal de conformidad. *@
 @if (!Sesion.Es("Administrador"))
 {
     <AccesoRestringido Roles="@(new[] { "Administrador" })" />
@@ -91,7 +88,6 @@ else
 
 
     <div class="row g-4">
-        @* Formulario Principal *@
         <div class="col-lg-8">
 
             <div class="card shadow-sm mb-4">
@@ -103,7 +99,6 @@ else
                 <div class="card-body">
                     <form @onsubmit="PedirConfirmacion">
                     <fieldset disabled="@(!puedeRegistrar)" class="border-0 p-0 m-0">
-                        @* Datos Básicos *@
                         <div class="row g-3 mb-3">
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Código del Acta</label>
@@ -123,7 +118,6 @@ else
                             </div>
                         </div>
 
-                        @* Responsables *@
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label class="form-label small fw-semibold">Entrega (Administración / Intendencia)</label>
@@ -137,7 +131,6 @@ else
 
                         <hr class="my-3" />
 
-                        @* Checklist de Mobiliario y Servicios *@
                         <div class="mb-3">
                             <label class="form-label fw-bold">Verificación de Condiciones Generales</label>
                             <div class="form-check form-switch p-2 bg-light rounded border mb-2">
@@ -149,7 +142,6 @@ else
                             </div>
                         </div>
 
-                        @* Checklist de Inventario Físico *@
                         <div class="mb-4">
                             <label class="form-label fw-bold">Checklist de Equipos e Inventario Asignado</label>
                             @if (modelo.Inventario.Count == 0)
@@ -195,7 +187,6 @@ else
                             }
                         </div>
 
-                        @* Observaciones de entrega *@
                         <div class="mb-4">
                             <label for="obsEntrega" class="form-label fw-semibold">Observaciones previas a la entrega</label>
                             <textarea id="obsEntrega" class="form-control" rows="3" 
@@ -221,7 +212,6 @@ else
             </div>
         </div>
 
-        @* Tarjeta lateral con datos del evento y espacio *@
         <div class="col-lg-4">
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-light py-2">
@@ -269,7 +259,6 @@ else
     private bool guardando;
     private bool mostrarConfirmacion;
 
-    // El botón (o la tecla Enter) solo pide confirmación: el acta nunca se crea sin ese segundo paso.
     private void PedirConfirmacion()
     {
         if (guardando || guardadoExitoso || !puedeRegistrar) return;
@@ -278,12 +267,9 @@ else
     private string errorCarga = "";
     private string errorGuardar = "";
 
-    // El backend solo deja registrar actas al administrador de la oficina a cargo del
-    // espacio. Si ya sabemos que no es la suya, se muestra la información sin el formulario.
     private bool puedeRegistrar = true;
     private string oficinaEvento = "";
 
-    // El evento, su inventario y (si existe) el acta ya registrada llegan de la API.
     protected override async Task OnParametersSetAsync()
     {
         cargando = true;
@@ -298,11 +284,10 @@ else
             }
 
             oficinaEvento = datos.Oficina;
-            puedeRegistrar = true;   // el backend valida que sea el administrador de la oficina al guardar
+            puedeRegistrar = true;
 
             if (datos.TieneRecepcion)
             {
-                // Ya existe: se muestra en modo solo lectura.
                 var (existente, _) = await ActaService.Obtener(datos.IdActaRecepcion!);
                 if (existente is not null)
                 {
@@ -327,7 +312,6 @@ else
                 EstadoEspacio = "BUENO",
                 MobiliarioCompleto = true,
                 ObservacionesEntrega = "Se entrega el espacio limpio con mobiliario alineado y equipos operativos.",
-                // Inventario registrado del espacio: punto de partida del conteo.
                 Inventario = await ActaService.InventarioDeEvento(IdEvento)
             };
         }
@@ -342,9 +326,6 @@ else
         }
     }
 
-    // Registra el acta en la BD con su conteo y la firma del administrador.
-    // El backend verifica que quien guarda administre la oficina dueña del
-    // espacio y envía la notificación al organizador para que firme.
     private async Task GuardarActa()
     {
         if (guardando || guardadoExitoso || !puedeRegistrar) return;

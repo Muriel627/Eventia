@@ -33,7 +33,6 @@ public class ArticuloBLImpl implements ArticuloBL {
         return load(articulo.getIdArticulo());
     }
 
-    /** El SQL lo rechaza si el articulo esta en el inventario de algun espacio. */
     @Override
     public boolean remove(Integer id) {
         load(id);

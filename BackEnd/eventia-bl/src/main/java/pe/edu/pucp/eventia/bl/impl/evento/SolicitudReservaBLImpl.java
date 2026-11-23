@@ -61,7 +61,6 @@ public class SolicitudReservaBLImpl implements SolicitudReservaBL {
             throw traducir(ex, "No se pudo registrar la solicitud.");
         }
 
-        // Contrato C5: avisos con el DAO de notificaciones de I5.
         String cuando = s.fecha().format(FECHA) + " de " + s.horaInicio() + " a " + s.horaFin();
         String id = resultado.idEvento();
         for (DestinatarioAviso d : destinatarios(id)) {
@@ -101,7 +100,6 @@ public class SolicitudReservaBLImpl implements SolicitudReservaBL {
         }
         SolicitudDetalle detalle = obtener(s.idEvento());
 
-        // Quien tiene pendiente la revision debe saber que la solicitud cambio.
         boolean esAutoridad = detalle.pasos().stream()
                 .anyMatch(p -> "PENDIENTE".equals(p.estado()) && "AUTORIDAD".equals(p.tipoAprobacion()));
         for (DestinatarioAviso d : destinatarios(s.idEvento())) {
@@ -144,11 +142,6 @@ public class SolicitudReservaBLImpl implements SolicitudReservaBL {
         }
     }
 
-    // -----------------------------------------------------------------
-    // Validaciones que no necesitan la base de datos. Las que si la
-    // necesitan (capacidad del espacio, mantenimiento, oportunidad...)
-    // las hace el procedimiento y llegan como SIGNAL '45000'.
-    // -----------------------------------------------------------------
     static SolicitudReserva validar(SolicitudReserva s, boolean esEdicion) throws ValidacionException {
         if (s == null) throw new ValidacionException("Los datos de la solicitud son requeridos.");
         if (esEdicion && (s.idEvento() == null || s.idEvento().isBlank()))
@@ -177,7 +170,6 @@ public class SolicitudReservaBLImpl implements SolicitudReservaBL {
             throw new ValidacionException("La URL de la transmisión debe empezar con http:// o https://.");
         if (url.length() > 255) throw new ValidacionException("La URL admite como máximo 255 caracteres.");
 
-        // Requisitos: sin vacios ni repetidos, cada uno hasta 200 caracteres.
         LinkedHashSet<String> requisitos = new LinkedHashSet<>();
         if (s.requisitos() != null) {
             for (String r : s.requisitos()) {
@@ -215,7 +207,6 @@ public class SolicitudReservaBLImpl implements SolicitudReservaBL {
         }
     }
 
-    /** Un aviso que no se pudo enviar no debe deshacer la solicitud: solo se registra en el log. */
     private void avisar(DestinatarioAviso d, String asunto, String mensaje, String idEvento, String enlace, String icono) {
         try {
             notificacionDAO.notificar(d.idAsistente(), asunto, mensaje, idEvento, enlace, icono, d.rolNotificacion());
@@ -224,10 +215,8 @@ public class SolicitudReservaBLImpl implements SolicitudReservaBL {
         }
     }
 
-    /** Los SIGNAL de los procedimientos traen un mensaje pensado para el usuario. */
     static BLException traducir(SQLException ex, String mensajeGeneral) {
         if ("45000".equals(ex.getSQLState()) || ex.getErrorCode() == 1644) {
-            // Algunos drivers anteponen "(conn=12) " al mensaje del SIGNAL: se quita.
             String mensaje = ex.getMessage() == null ? "" : ex.getMessage().replaceFirst("^\\(conn=\\d+\\)\\s*", "");
             return mensaje != null && mensaje.startsWith("No existe")
                     ? new NoEncontradoException(mensaje)

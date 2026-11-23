@@ -9,15 +9,6 @@ import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * Alcance de cada rol sobre la estructura institucional:
- *   Direccion 1--1 Autoridad (una Autoridad puede tener varias direcciones)
- *   Direccion 1--N Oficinas, Oficina 1--1 Administrador (un Administrador puede tener varias oficinas),
- *   Oficina 1--N Espacios.
- * Una direccion que todavia no tiene autoridad asignada la puede gestionar cualquier Autoridad
- * (si no, nadie podria asignarla); lo mismo una oficina que no esta en ninguna direccion.
- * Si la consulta falla se lanza IllegalStateException: jamas se concede ni se niega por un error.
- */
 public class AlcanceDAOImpl {
 
     public boolean autoridadGestionaDireccion(int idAutoridad, int idDireccion) {
@@ -33,7 +24,6 @@ public class AlcanceDAOImpl {
                 idOficina, idAutoridad);
     }
 
-    /** Estricto: la oficina esta en una direccion que tiene a esta autoridad a cargo (no vale "direccion sin asignar"). */
     public boolean autoridadDeOficina(int idAutoridad, int idOficina) {
         return existe("SELECT 1 FROM DIRECCION_OFICINA dof JOIN DIRECCION d ON d.idDireccion = dof.idDireccion"
                 + " WHERE dof.idOficina = ? AND d.idAutoridad = ?", idOficina, idAutoridad);
@@ -72,19 +62,11 @@ public class AlcanceDAOImpl {
         return set;
     }
 
-    /**
-     * Eventos cuyo espacio es de una oficina que administra esta persona (mismo criterio que
-     * sp_administrador_puede_aprobar). Una sola consulta: cada conexion a la RDS tarda, no se puede consultar fila por fila.
-     */
     public Set<String> eventosDeAdministrador(int idAdministrador) {
         return ids("SELECT ev.idEvento FROM EVENTO ev JOIN ESPACIO e ON e.idEspacio = ev.idEspacio"
                 + " JOIN ADMINISTRADOR ad ON ad.idOficina = e.idOficina AND ad.idAsistente = ?", idAdministrador);
     }
 
-    /**
-     * Eventos cuyo espacio esta en una direccion de esta autoridad; si la direccion no tiene autoridad asignada,
-     * de cualquiera (mismo criterio que sp_autoridad_puede_aprobar).
-     */
     public Set<String> eventosDeAutoridad(int idAutoridad) {
         String dir = " FROM DIRECCION_OFICINA dof JOIN DIRECCION d ON d.idDireccion = dof.idDireccion"
                 + " WHERE dof.idOficina = e.idOficina";
@@ -97,7 +79,6 @@ public class AlcanceDAOImpl {
         Set<String> resultado = new HashSet<>();
         try (Connection con = conectar();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            // La consulta de autoridad tiene un solo "?"; la de administrador, tambien.
             ps.setInt(1, parametro);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) resultado.add(rs.getString(1));
@@ -108,7 +89,6 @@ public class AlcanceDAOImpl {
         return resultado;
     }
 
-    /** Oficina duena del espacio, o -1 si el espacio no existe. */
     public int oficinaDelEspacio(int idEspacio) {
         try (Connection con = conectar();
              PreparedStatement ps = con.prepareStatement("SELECT idOficina FROM ESPACIO WHERE idEspacio = ?")) {
@@ -121,7 +101,6 @@ public class AlcanceDAOImpl {
         }
     }
 
-    /** Espacio al que pertenece el bloqueo de mantenimiento, o -1 si el bloqueo no existe. */
     public int espacioDelBloqueo(int idBloqueo) {
         try (Connection con = conectar();
              PreparedStatement ps = con.prepareStatement("SELECT idEspacio FROM BLOQUEO_MANTENIMIENTO WHERE idBloqueo = ?")) {

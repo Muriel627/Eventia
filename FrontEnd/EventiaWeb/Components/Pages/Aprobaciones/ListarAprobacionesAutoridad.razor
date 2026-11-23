@@ -1,5 +1,5 @@
 @page "/aprobaciones/autoridad/listar"
-@inject EventiaWeb.Services.Rest.IAprobacionService AprobacionService
+@inject EventiaWeb.Services.Aprobaciones.IAprobacionService AprobacionService
 
 <PageTitle>Visto bueno - Eventia</PageTitle>
 
@@ -103,7 +103,6 @@ else
     private string error = "";
     private bool cargando = true;
 
-    // Orden multicriterio: se aplica después de los filtros (ver Services/Ordenador.cs).
     private readonly Ordenador<SolicitudVM> orden = new(new()
     {
         ["numero"] = s => s.IdAprobacion,
@@ -144,7 +143,6 @@ else
         }
         catch (ServicioException ex)
         {
-            // Sin datos de relleno: si el servidor falla, la bandeja queda vacía y se explica por qué.
             error = ex.Message;
             todas = new();
         }

@@ -1,0 +1,14 @@
+<div class="estado-vacio mx-auto text-center">
+    <span class="estado-vacio-icono"><i class="bi @Icono"></i></span>
+    <h1 class="h5 fw-bold mt-3 mb-1">@Titulo</h1>
+    <p class="text-muted small mb-4">@Mensaje</p>
+    <a href="@Volver" class="btn btn-primary">@TextoVolver</a>
+</div>
+
+@code {
+    [Parameter] public string Titulo { get; set; } = "No encontramos lo que buscas";
+    [Parameter] public string Mensaje { get; set; } = "El código no existe o ya no está disponible.";
+    [Parameter] public string Volver { get; set; } = Rutas.Inicio;
+    [Parameter] public string TextoVolver { get; set; } = "Volver";
+    [Parameter] public string Icono { get; set; } = "bi-search";
+}

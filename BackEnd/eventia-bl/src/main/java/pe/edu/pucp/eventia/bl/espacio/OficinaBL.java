@@ -14,19 +14,12 @@ public interface OficinaBL {
     Oficina load(Integer idOficina);
     List<Oficina> listAll();
 
-    /** Vuelve a poner en ACTIVO una oficina desactivada. */
     Oficina reactivar(Integer idOficina);
-
-    // ---------------- Usados por la API REST (RF-02) ----------------
 
     List<OficinaDetalle> listarDetalle() throws BLException;
 
     OficinaDetalle obtenerDetalle(int idOficina) throws BLException;
 
-    /**
-     * Registra la oficina con su direccion padre y, si se indica, su
-     * administrador. Ambos quedan FIJOS: update() no los modifica.
-     */
     OficinaDetalle registrarCompleta(Oficina oficina, int idDireccion, Integer idAdministrador,
                                      String cargoAdministrador) throws BLException;
 }

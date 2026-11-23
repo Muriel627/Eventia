@@ -8,9 +8,7 @@ import java.time.LocalDateTime;
 
 public interface UsuarioDAO extends BaseDAO<Usuario, Integer> {
     Usuario obtenerPorCorreo(String correo);
-    /** Busca por el HASH del token de sesion. */
     Usuario obtenerPorTokenHash(String tokenHash);
-    /** Primer login: crea la cuenta del asistente con ese correo. Devuelve el id, o 0 si el correo no es de ningun asistente. */
     int registrarPorCorreo(String correo);
     boolean actualizarSesion(Integer idUsuario, String tokenHash, LocalDateTime fechaExpiracion);
     boolean cerrarSesion(Integer idUsuario);

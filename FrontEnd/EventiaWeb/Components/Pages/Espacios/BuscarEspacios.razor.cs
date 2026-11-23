@@ -1,6 +1,5 @@
 using EventiaWeb.Data;
 using EventiaWeb.Services;
-using EventiaWeb.Services.Rest;
 using Microsoft.AspNetCore.Components;
 
 namespace EventiaWeb.Components.Pages.Espacios;
@@ -12,14 +11,12 @@ public partial class BuscarEspacios
 
     [Inject] private IEspacioService EspacioService { get; set; } = default!;
 
-    // Valores del formulario
     private DateOnly fecha;
     private TimeOnly horaInicio;
     private int horas;
     private int capacidad;
     private string tipo = "";
 
-    // Criterio aplicado al presionar "Buscar"
     private Criterio criterio = default!;
     private List<Resultado> resultados = new();
     private string error = "";
@@ -30,7 +27,6 @@ public partial class BuscarEspacios
     private void AlElegirFecha(DateOnly f) => fecha = f;
     private void AlElegirInicio(TimeOnly t) => horaInicio = t;
 
-    // Si la fecha es hoy, las horas que ya pasaron no se pueden elegir.
     private bool InicioPasado(TimeOnly t) =>
         fecha == DateOnly.FromDateTime(DateTime.Today) && t <= TimeOnly.FromDateTime(DateTime.Now);
 
@@ -58,7 +54,6 @@ public partial class BuscarEspacios
         cargando = true;
         try
         {
-            // Todos los espacios que cumplen tipo y capacidad, y de ellos los libres a esa hora.
             var candidatos = (await EspacioService.Listar(tipo: tipo))
                 .Where(e => e.CapacidadMaxima >= capacidad).ToList();
             var libres = (await EspacioService.BuscarDisponibles(fecha, inicio, fin, capacidad))
@@ -73,7 +68,6 @@ public partial class BuscarEspacios
                     lista.Add(new Resultado(e, "En mantenimiento", "estado-neutro", null));
                 else
                 {
-                    // Está operativo: o tiene un bloqueo ese día o ya lo reservó alguien.
                     var desde = fecha.ToDateTime(inicio);
                     var hasta = fecha.ToDateTime(fin);
                     var bloqueo = (await EspacioService.ListarBloqueos(e.IdEspacio))
@@ -99,7 +93,6 @@ public partial class BuscarEspacios
         }
     }
 
-    // Lleva los datos elegidos al formulario de solicitud.
     private string UrlSolicitud(EspacioDTO e, bool espera) =>
         $"{Rutas.SolicitudRegistrar}?espacio={e.IdEspacio}&fecha={criterio.Fecha:yyyy-MM-dd}" +
         $"&inicio={criterio.Inicio:HH\\:mm}&fin={criterio.Fin:HH\\:mm}" + (espera ? "&espera=true" : "");

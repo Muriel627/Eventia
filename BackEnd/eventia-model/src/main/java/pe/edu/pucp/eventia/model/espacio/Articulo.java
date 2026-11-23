@@ -7,7 +7,7 @@ public class Articulo {
     private String nombre;
     private String categoria = "";
     private TipoEstado estado = TipoEstado.ACTIVO;
-    private int espaciosQueLoUsan;   // solo lectura: en cuantos espacios esta en uso
+    private int espaciosQueLoUsan;
 
     public Articulo() {
     }

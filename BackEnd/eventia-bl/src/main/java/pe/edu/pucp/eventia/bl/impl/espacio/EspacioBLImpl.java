@@ -21,7 +21,6 @@ import java.util.Optional;
 
 public class EspacioBLImpl implements EspacioBL {
 
-    /** Tope de las columnas SMALLINT UNSIGNED (capacidadMaxima). */
     private static final int MAXIMO_SMALLINT = 65535;
 
     private final EspacioDAO espacioDAO;
@@ -41,7 +40,6 @@ public class EspacioBLImpl implements EspacioBL {
         return TraducirErrores.ejecutar(() -> espacioDAO.save(espacio));
     }
 
-    /** Edita los datos; el estado NO se cambia aqui (usar cambiarEstado / remove). */
     @Override
     public Espacio update(Espacio espacio) {
         validar(espacio);
@@ -50,14 +48,12 @@ public class EspacioBLImpl implements EspacioBL {
         return TraducirErrores.ejecutar(() -> espacioDAO.update(espacio));
     }
 
-    /** Baja logica. El SQL la rechaza si hay eventos futuros pendientes o aprobados. */
     @Override
     public boolean remove(Integer id) {
         load(id);
         return TraducirErrores.ejecutar(() -> espacioDAO.remove(id));
     }
 
-    /** Lanza NoEncontradoException (404) si no existe. */
     @Override
     public Espacio load(Integer id) {
         Espacio espacio = (id == null) ? null : espacioDAO.load(id);

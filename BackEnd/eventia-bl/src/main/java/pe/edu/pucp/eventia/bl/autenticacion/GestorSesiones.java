@@ -7,14 +7,8 @@ import java.util.Map;
 import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Sesiones del servidor: tras un login correcto se entrega un token aleatorio y aqui se
- * recuerda de quien es. Cada peticion protegida debe traerlo en "Authorization: Bearer ...".
- * Viven en memoria: si se reinicia el servidor hay que volver a iniciar sesion.
- */
 public final class GestorSesiones {
 
-    /** Vigencia maxima de una sesion. */
     public static final long HORAS_VIGENCIA = 8;
 
     private record Sesion(int idAsistente, Instant expira) { }
@@ -34,7 +28,6 @@ public final class GestorSesiones {
         return token;
     }
 
-    /** Id del asistente dueno del token, o vacio si no existe o vencio. */
     public static OptionalInt validar(String token) {
         if (token == null || token.isBlank()) {
             return OptionalInt.empty();
@@ -56,7 +49,6 @@ public final class GestorSesiones {
         }
     }
 
-    /** Cierra todas las sesiones de una persona (por ejemplo, al desactivarla). */
     public static void cerrarTodasDe(int idAsistente) {
         SESIONES.values().removeIf(s -> s.idAsistente() == idAsistente);
     }

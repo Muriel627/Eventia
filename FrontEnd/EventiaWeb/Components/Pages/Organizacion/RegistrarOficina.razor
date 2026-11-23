@@ -7,13 +7,6 @@
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
 
-@* =====================================================================
-   REGISTRAR / EDITAR OFICINA (RF-02) — conectado a la API (/oficinas).
-   Regla de negocio: la dirección padre y el administrador se eligen SOLO
-   al registrar. Al editar se muestran bloqueados y, además, el backend
-   rechaza cualquier intento de cambiarlos (doble control).
-   ===================================================================== *@
-
 @if (!EsEdicion)
 {
     <div class="alert alert-info" role="status">
@@ -139,7 +132,7 @@ else
     private OficinaVM form = new();
     private List<DireccionVM> direcciones = new();
     private List<UsuarioVM> candidatos = new();
-    private string idAdministradorTexto = "";   // <select> con opción "Sin asignar"
+    private string idAdministradorTexto = "";
     private bool cargando = true;
     private bool guardando;
     private bool noExiste;
@@ -198,8 +191,6 @@ else
         {
             if (EsEdicion)
             {
-                // Se envían la dirección y el administrador ACTUALES: el backend
-                // rechaza el cambio si alguien intentara modificarlos.
                 form = await OficinaService.Actualizar(form);
                 Bitacora.Registrar(Sesion.NombreCorto, Sesion.Rol, "OFICINA_MODIFICADA", form.IdOficina.ToString(), "", form.Estado, form.Nombre);
                 mensaje = "La oficina se actualizó correctamente.";
@@ -214,7 +205,7 @@ else
         }
         catch (ServicioException ex)
         {
-            error = ex.Message;   // ej. "La persona elegida ya administra otra oficina."
+            error = ex.Message;
         }
         finally
         {

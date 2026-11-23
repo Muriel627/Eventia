@@ -1,0 +1,15 @@
+global using EventiaWeb.Models.Actas;
+global using EventiaWeb.Models.Organizacion;
+global using EventiaWeb.Models.Solicitudes;
+global using EventiaWeb.Services.Actas;
+global using EventiaWeb.Services.Aprobaciones;
+global using EventiaWeb.Services.Auditorias;
+global using EventiaWeb.Services.Autenticacion;
+global using EventiaWeb.Services.Comunes;
+global using EventiaWeb.Services.Espacios;
+global using EventiaWeb.Services.Eventos;
+global using EventiaWeb.Services.Inscripciones;
+global using EventiaWeb.Services.Notificaciones;
+global using EventiaWeb.Services.Organizadores;
+global using EventiaWeb.Services.Reportes;
+global using EventiaWeb.Services.Solicitudes;

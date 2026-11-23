@@ -4,8 +4,6 @@
 @inject AsistenteIaActasService AsistenteIa
 @inject IActaService ActaService
 
-@* El acta de salida la llena el Administrador del espacio: hace el conteo
-   del inventario devuelto y la firma. Después la firma el Organizador. *@
 @if (!Sesion.Es("Administrador"))
 {
     <AccesoRestringido Roles="@(new[] { "Administrador" })" />
@@ -22,7 +20,6 @@ else if (evento is null)
 }
 else if (!guardadoExitoso && (actaRecepcion is null || !actaRecepcion.FirmadaPorOrganizador))
 {
-    @* Sin la entrada firmada por ambas partes no hay contra qué comparar la devolución. *@
     <div class="alert alert-warning mt-3">
         <h2 class="h6 fw-bold"><i class="bi bi-hourglass-split me-1"></i>Todavía no se puede registrar la salida</h2>
         <p class="small mb-2">
@@ -86,7 +83,6 @@ else
         </div>
     }
 
-    @* Alerta si no hubo acta de recepción previa *@
     @if (actaRecepcion is null)
     {
         <div class="alert alert-warning py-2 mb-3 small d-flex align-items-center">
@@ -112,9 +108,7 @@ else
 
 
     <div class="row g-4">
-        @* Formulario Principal *@
         <div class="col-lg-8">
-            @* Asistente de Inspección y Calificación con IA (solo para quien puede registrar) *@
             @if (puedeRegistrar)
             {
             <div class="card border-0 shadow-sm mb-4" style="background: linear-gradient(135deg, #fffdfa 0%, #fef8ee 100%); border-left: 5px solid #f59e0b !important;">
@@ -211,7 +205,6 @@ else
                 <div class="card-body">
                     <form @onsubmit="GuardarActa">
                     <fieldset disabled="@(!puedeRegistrar)" class="border-0 p-0 m-0">
-                        @* Datos Básicos *@
                         <div class="row g-3 mb-3">
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Código del Acta</label>
@@ -231,7 +224,6 @@ else
                             </div>
                         </div>
 
-                        @* Responsables *@
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label class="form-label small fw-semibold">Recibe (Administración / Intendencia)</label>
@@ -243,7 +235,6 @@ else
                             </div>
                         </div>
 
-                        @* Estado del equipamiento final *@
                         <div class="mb-3">
                             <label class="form-label small fw-semibold">Estado del Equipamiento Audiovisual e Informático</label>
                             <input type="text" class="form-control" placeholder="Ej. Proyector apagado, cables enrollados, micrófonos completos..." @bind="modelo.EstadoEquipamientoFinal" required />
@@ -251,7 +242,6 @@ else
 
                         <hr class="my-4" />
 
-                        @* Control de Daños *@
                         <div class="mb-4 p-3 rounded @(modelo.HuboDanios ? "bg-danger-subtle border border-danger-subtle" : "bg-light border")">
                             <div class="form-check form-switch mb-2">
                                 <input class="form-check-input" type="checkbox" id="checkDanios" @bind="modelo.HuboDanios">
@@ -274,7 +264,6 @@ else
                             }
                         </div>
 
-                        @* Calificación y Visto Bueno *@
                         <div class="card bg-light border-0 mb-4">
                             <div class="card-body">
                                 <h6 class="fw-bold mb-3">Evaluación del Organizador (Impacto en Reputación)</h6>
@@ -337,7 +326,6 @@ else
                             </div>
                         </div>
 
-                        @* Checklist de Inventario Físico Devuelto *@
                         <div class="mb-4">
                             <label class="form-label fw-bold">Verificación de Inventario Físico a la Salida</label>
                             @if (modelo.Inventario.Count == 0)
@@ -403,7 +391,6 @@ else
             </div>
         </div>
 
-        @* Tarjeta lateral de resumen *@
         <div class="col-lg-4">
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-light py-2">
@@ -445,19 +432,14 @@ else
     private string errorCarga = "";
     private string errorGuardar = "";
 
-    // El backend solo deja registrar actas al administrador de la oficina a cargo del
-    // espacio. Si ya sabemos que no es la suya, se muestra la información sin el formulario.
     private bool puedeRegistrar = true;
     private string oficinaEvento = "";
 
-    // Estado para el Asistente IA de Salida
     private string informeSalidaIa = "";
     private bool procesandoIa = false;
     private AsistenteIaActasService.ResultadoSalidaIa? resultadoSalidaIa;
     private bool rellenadoConfirmado = false;
 
-    // La evaluacion (puntaje y visto bueno) debe ser una decision explicita del administrador: antes el formulario
-    // venia con 5 estrellas y visto bueno concedido, y se podia cerrar el acta sin haber evaluado nada.
     private bool puntajeElegido;
     private bool vistoElegido;
 
@@ -473,8 +455,6 @@ else
         vistoElegido = true;
     }
 
-    // El evento, el acta de entrada (para comparar) y, si ya existe, la de salida
-    // llegan de la API. El backend vuelve a validar todas las reglas al guardar.
     protected override async Task OnParametersSetAsync()
     {
         cargando = true;
@@ -486,13 +466,12 @@ else
             if (datos is null || evento is null) return;
 
             oficinaEvento = datos.Oficina;
-            puedeRegistrar = true;   // el backend valida que sea el administrador de la oficina al guardar
+            puedeRegistrar = true;
 
             actaRecepcion = datos.TieneRecepcion ? (await ActaService.Obtener(datos.IdActaRecepcion!)).Recepcion : null;
 
             if (datos.TieneSalida)
             {
-                // Ya existe: se muestra en modo solo lectura.
                 var (_, existente) = await ActaService.Obtener(datos.IdActaSalida!);
                 if (existente is not null)
                 {
@@ -525,7 +504,6 @@ else
                 Vistado = true
             };
 
-            // El conteo parte de lo VERIFICADO en la entrada: es contra eso que se compara.
             modelo.Inventario = actaRecepcion is not null && actaRecepcion.Inventario.Count > 0
                 ? actaRecepcion.Inventario.Select(i => new ItemActaInventarioVM
                 {
@@ -574,7 +552,6 @@ else
         {
             resultadoSalidaIa = await AsistenteIa.EvaluarSalidaConIaAsync(informeSalidaIa, evento, actaRecepcion, modelo.Inventario);
             
-            // Rellenar abajo de frente
             AplicarResultadoIaAbajo();
         }
         finally
@@ -592,7 +569,7 @@ else
         modelo.DetalleDanios = resultadoSalidaIa.DetalleDanios;
         modelo.Puntaje = resultadoSalidaIa.PuntajeSugerido;
         modelo.Vistado = resultadoSalidaIa.VistadoSugerido;
-        puntajeElegido = vistoElegido = true;   // el administrador puede revisarlo y cambiarlo antes de guardar
+        puntajeElegido = vistoElegido = true;
         rellenadoConfirmado = true;
     }
 
@@ -602,9 +579,6 @@ else
         rellenadoConfirmado = false;
     }
 
-    // Registra la salida en la BD con el conteo, el puntaje y la firma del
-    // administrador. El backend actualiza el visto bueno del organizador y le
-    // envía la notificación para que firme.
     private async Task GuardarActa()
     {
         if (guardando || guardadoExitoso || !puedeRegistrar) return;
@@ -619,7 +593,6 @@ else
             return;
         }
 
-        // Mismas reglas que valida el servidor: se avisan aqui para no esperar a un 400.
         if (string.IsNullOrWhiteSpace(modelo.EstadoEquipamientoFinal))
         {
             errorGuardar = "Describe el estado final del equipamiento.";
@@ -664,7 +637,7 @@ else
         }
         catch (ServicioException ex)
         {
-            errorGuardar = ex.Message;   // ej. "El evento todavia no se realiza..."
+            errorGuardar = ex.Message;
         }
         finally
         {

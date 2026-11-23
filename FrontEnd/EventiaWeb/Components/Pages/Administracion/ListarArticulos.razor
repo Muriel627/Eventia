@@ -1,17 +1,9 @@
 @page "/articulos/listar"
 @page "/articulos/registrar"
 @page "/articulos/editar/{Id:int}"
-@using EventiaWeb.Services.Rest
 @inject IArticuloService ArticuloService
 @inject SesionUsuario Sesion
 @inject BitacoraAuditoria Bitacora
-
-@* =====================================================================
-   CU: GESTIONAR ENTIDADES MAESTRAS — CATÁLOGO DE ARTÍCULOS (RF-03)
-   La tabla ARTICULO existía en el script SQL pero no tenía pantalla.
-   Es la fuente del autocompletado del inventario de los espacios, así que
-   sin ella el equipamiento se escribe de cualquier forma y se duplica.
-   ===================================================================== *@
 
 @if (!Sesion.Es("Administrador"))
 {
@@ -235,7 +227,6 @@ else
             return;
         }
 
-        // uq_articulo_nombre: el nombre es único. Se avisa antes de ir al servidor.
         var repetido = articulos.FirstOrDefault(a =>
             a.IdArticulo != formulario.IdArticulo &&
             Catalogos.Normalizar(a.Nombre) == Catalogos.Normalizar(formulario.Nombre));
