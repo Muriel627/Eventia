@@ -55,6 +55,9 @@ public class AprobacionDTO
     [JsonPropertyName("ratingOrganizador")]
     public double RatingOrganizador { get; set; }
 
+    [JsonPropertyName("actasEvaluadasOrganizador")]
+    public int ActasEvaluadasOrganizador { get; set; }
+
     [JsonPropertyName("tieneOportunidad")]
     public bool TieneOportunidad { get; set; } = true;
 
@@ -141,6 +144,9 @@ public class HistorialOrganizadorDTO
 
     [JsonPropertyName("eventosOrganizados")]
     public int EventosOrganizados { get; set; }
+
+    [JsonPropertyName("eventosTerminados")]
+    public int EventosTerminados { get; set; }
 
     [JsonPropertyName("actasEvaluadas")]
     public int ActasEvaluadas { get; set; }

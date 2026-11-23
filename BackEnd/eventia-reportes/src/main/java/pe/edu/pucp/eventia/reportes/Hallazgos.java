@@ -129,14 +129,14 @@ final class Hallazgos {
     static String volumen(ReporteVolumen r) {
         List<String> h = new ArrayList<>();
         if (r.getEvolucionMensual().isEmpty()) {
-            h.add("No hay eventos aprobados en el periodo seleccionado.");
+            h.add("No hay eventos realizados en el periodo seleccionado.");
             return unir(h);
         }
         var meses = r.getEvolucionMensual();
         int eventos = meses.stream().mapToInt(ReporteVolumen.EvolucionMes::getEventos).sum();
         int inscritos = meses.stream().mapToInt(ReporteVolumen.EvolucionMes::getInscritos).sum();
         int asistentes = meses.stream().mapToInt(ReporteVolumen.EvolucionMes::getAsistentes).sum();
-        h.add(String.format(ES, "En %s se aprobaron %s, con %s y %s confirmados (asistencia de %s).",
+        h.add(String.format(ES, "En %s se realizaron %s, con %s y %s confirmados (asistencia de %s).",
                 cant(meses.size(), "mes", "meses"), cant(eventos, "evento", "eventos"), cant(inscritos, "inscrito", "inscritos"),
                 String.format(ES, "%,d", asistentes), pct(porcentaje(asistentes, inscritos))));
 

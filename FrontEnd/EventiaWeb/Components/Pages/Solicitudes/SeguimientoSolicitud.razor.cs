@@ -68,7 +68,8 @@ public partial class SeguimientoSolicitud
         {
             lista.Add(estadoAut switch
             {
-                "APROBADO" => new Etapa("Visto bueno de la autoridad", $"{Fecha(aut!.FechaRespuesta)} · {Quien(aut)}", "hecho"),
+                "APROBADO" => new Etapa("Visto bueno de la autoridad", $"{Fecha(aut!.FechaRespuesta)} · {Quien(aut)}", "hecho",
+                                        string.IsNullOrWhiteSpace(aut.Observacion) ? "" : $"Observaciones: {aut.Observacion}"),
                 "RECHAZADO" => new Etapa("Visto bueno de la autoridad", $"Rechazado el {Fecha(aut!.FechaRespuesta)} · {Quien(aut)}", "rechazado", $"Motivo: {aut.MotivoRechazo}"),
                 _ => new Etapa("Visto bueno de la autoridad", "En revisión por la autoridad", "en-curso")
             });
@@ -81,7 +82,8 @@ public partial class SeguimientoSolicitud
         else
             lista.Add(adm.Estado switch
             {
-                "APROBADO" => new Etapa("Aprobación del espacio", $"{Fecha(adm.FechaRespuesta)} · {Quien(adm)}", "hecho"),
+                "APROBADO" => new Etapa("Aprobación del espacio", $"{Fecha(adm.FechaRespuesta)} · {Quien(adm)}", "hecho",
+                                        string.IsNullOrWhiteSpace(adm.Observacion) ? "" : $"Observaciones: {adm.Observacion}"),
                 "RECHAZADO" => new Etapa("Aprobación del espacio", $"Rechazado el {Fecha(adm.FechaRespuesta)} · {Quien(adm)}", "rechazado", $"Motivo: {adm.MotivoRechazo}"),
                 _ => new Etapa("Aprobación del espacio",
                                necesitaAutoridad ? "En revisión por el administrador del espacio"

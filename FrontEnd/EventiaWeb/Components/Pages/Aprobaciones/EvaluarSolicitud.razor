@@ -89,7 +89,7 @@ else
                 </div>
             </div>
 
-            @if (solicitud.TieneConflicto)
+            @if (conflictos.Any())
             {
                 <div class="card">
                     <div class="card-header text-danger"><i class="bi bi-exclamation-octagon me-2"></i>Conflicto de horario</div>
@@ -119,8 +119,20 @@ else
                 <div class="card">
                     <div class="card-header">Decisión</div>
                     <div class="card-body">
+                        @if (TieneConflictoAprobado)
+                        {
+                            <div class="alert alert-danger d-flex align-items-center mb-3">
+                                <i class="bi bi-slash-circle-fill fs-5 me-2"></i>
+                                <div>
+                                    <strong>Aprobación bloqueada por conflicto:</strong> Ya existe otra solicitud o reserva aprobada para este mismo espacio y horario. Debe rechazar esta solicitud o coordinar una reprogramación.
+                                </div>
+                            </div>
+                        }
                         <div class="d-flex gap-2 mb-3">
-                            <button type="button" class="btn flex-fill @(rechazar ? "btn-outline-success" : "btn-success")" @onclick="() => rechazar = false"><i class="bi bi-check-lg me-1"></i>Aprobar</button>
+                            <button type="button" class="btn flex-fill @(rechazar ? "btn-outline-success" : "btn-success")"
+                                    disabled="@TieneConflictoAprobado"
+                                    title="@(TieneConflictoAprobado ? "Aprobación bloqueada por conflicto de horario" : "Aprobar solicitud")"
+                                    @onclick="() => { if (!TieneConflictoAprobado) rechazar = false; }"><i class="bi bi-check-lg me-1"></i>Aprobar</button>
                             <button type="button" class="btn flex-fill @(rechazar ? "btn-danger" : "btn-outline-danger")" @onclick="() => rechazar = true"><i class="bi bi-x-lg me-1"></i>Rechazar</button>
                         </div>
                             @if (!string.IsNullOrEmpty(errorServidor))
@@ -210,7 +222,30 @@ else
     <ModalConfirmacion @bind-Visible="mostrarModal" Titulo="Confirmar decisión"
                        TextoCancelar="No" TextoConfirmar="@(rechazar ? "Sí, rechazar" : "Sí, aprobar")" ClaseConfirmar="@(rechazar ? "btn-danger" : "btn-success")"
                        OnConfirmar="RegistrarDecision">
-        ¿Desea <strong>@(rechazar ? "rechazar" : "aprobar")</strong> la solicitud de <strong>@evento.Nombre</strong>?
-        Se notificará al organizador por correo.
+        @if (!rechazar && ConflictosEnEspera.Any())
+        {
+            <div class="alert alert-warning mb-3">
+                <div class="mb-2">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    Vas a aprobar a <strong>@solicitud.Organizador</strong> para «<strong>@evento.Nombre</strong>».
+                    Por ende, la(s) siguiente(s) solicitud(es) en conflicto por el mismo espacio y horario
+                    <strong>no podrán reservar el espacio</strong>: quedarán rechazadas y se les avisará.
+                </div>
+                <ul class="mb-0">
+                    @foreach (var c in ConflictosEnEspera)
+                    {
+                        <li>«@c.Nombre» — <strong>@c.Organizador</strong> (@c.Horario)</li>
+                    }
+                </ul>
+            </div>
+            <div>¿Estás seguro de aprobar esta solicitud?</div>
+        }
+        else
+        {
+            <text>
+                ¿Desea <strong>@(rechazar ? "rechazar" : "aprobar")</strong> la solicitud de <strong>@evento.Nombre</strong>?
+                Se notificará al organizador por correo.
+            </text>
+        }
     </ModalConfirmacion>
 }

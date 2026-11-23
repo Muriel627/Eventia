@@ -41,7 +41,7 @@
     <band height="252" splitType="Stretch">
       <element kind="line" x="0" y="10" width="539" height="0" forecolor="#cfd6e2"><pen lineWidth="0.75" lineColor="#cfd6e2"/></element>
       <element kind="line" x="0" y="56" width="539" height="0" forecolor="#cfd6e2"><pen lineWidth="0.75" lineColor="#cfd6e2"/></element>
-      <element kind="staticText" x="0" y="16" width="104" height="11" fontSize="6.5" bold="true" forecolor="#6b7280" vTextAlign="Middle"><text><![CDATA[EVENTOS APROBADOS]]></text></element>
+      <element kind="staticText" x="0" y="16" width="104" height="11" fontSize="6.5" bold="true" forecolor="#6b7280" vTextAlign="Middle"><text><![CDATA[EVENTOS REALIZADOS]]></text></element>
       <element kind="textField" x="0" y="28" width="104" height="24" fontSize="15" bold="true" forecolor="#042354" vTextAlign="Middle" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><expression><![CDATA[$P{KPI_EVENTOS}]]></expression></element>
       <element kind="line" x="108" y="16" width="0" height="34" forecolor="#cfd6e2"><pen lineWidth="0.5" lineColor="#cfd6e2"/></element>
       <element kind="staticText" x="118" y="16" width="94" height="11" fontSize="6.5" bold="true" forecolor="#6b7280" vTextAlign="Middle"><text><![CDATA[INSCRITOS]]></text></element>

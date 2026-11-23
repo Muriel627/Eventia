@@ -32,6 +32,7 @@ public final class AprobacionMapper {
         dto.setCategoria(ap.getCategoria() != null ? ap.getCategoria() : "");
         dto.setNivelPrioridad(ap.getNivelPrioridad());
         dto.setRatingOrganizador(ap.getRatingOrganizador());
+        dto.setActasEvaluadasOrganizador(ap.getActasEvaluadasOrganizador());
         dto.setTieneOportunidad(ap.isTieneOportunidad());
         dto.setTipoAprobacion(ap.getTipoAprobacion() != null ? ap.getTipoAprobacion().name() : "");
         dto.setEstado(ap.getEstadoAprobacion() != null ? ap.getEstadoAprobacion().name() : "PENDIENTE");
@@ -40,6 +41,7 @@ public final class AprobacionMapper {
         dto.setIdResponsable(ap.getIdResponsable() > 0 ? ap.getIdResponsable() : null);
         dto.setResponsable(ap.getResponsable() != null ? ap.getResponsable() : "");
         dto.setMotivoRechazo(ap.getMotivoRechazo() != null ? ap.getMotivoRechazo() : "");
+        dto.setObservacion(ap.getObservacion() != null ? ap.getObservacion() : (ap.getMotivoRechazo() != null ? ap.getMotivoRechazo() : ""));
         dto.setTieneConflicto(ap.isTieneConflicto());
         dto.setAforoEsperado(ap.getAforoEsperado());
         dto.setDescripcionEvento(ap.getDescripcionEvento() != null ? ap.getDescripcionEvento() : "");

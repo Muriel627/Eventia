@@ -17,6 +17,7 @@ public class RegistroAprobacion {
     private Evento eventoRelacionado;
     private TipoAprobacion tipoAprobacion;
     private int idResponsable;
+    private String observacion;
 
     private String nombreEvento;
     private String tipoEvento;
@@ -30,6 +31,7 @@ public class RegistroAprobacion {
     private String categoria;
     private int nivelPrioridad;
     private double ratingOrganizador = 5.0;
+    private int actasEvaluadasOrganizador;
     private boolean tieneOportunidad = true;
     private String responsable;
     private boolean tieneConflicto;
@@ -226,6 +228,9 @@ public class RegistroAprobacion {
     public double getRatingOrganizador() { return ratingOrganizador; }
     public void setRatingOrganizador(double ratingOrganizador) { this.ratingOrganizador = ratingOrganizador; }
 
+    public int getActasEvaluadasOrganizador() { return actasEvaluadasOrganizador; }
+    public void setActasEvaluadasOrganizador(int actasEvaluadasOrganizador) { this.actasEvaluadasOrganizador = actasEvaluadasOrganizador; }
+
     public boolean isTieneOportunidad() { return tieneOportunidad; }
     public void setTieneOportunidad(boolean tieneOportunidad) { this.tieneOportunidad = tieneOportunidad; }
 
@@ -240,4 +245,7 @@ public class RegistroAprobacion {
 
     public boolean isTieneConflicto() { return tieneConflicto; }
     public void setTieneConflicto(boolean tieneConflicto) { this.tieneConflicto = tieneConflicto; }
+
+    public String getObservacion() { return observacion; }
+    public void setObservacion(String observacion) { this.observacion = observacion; }
 }

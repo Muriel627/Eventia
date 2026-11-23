@@ -73,11 +73,15 @@ public partial class EvaluarSolicitud
                 Descripcion = solicitud.Descripcion
             };
 
-            if (solicitud.TieneConflicto && solicitud.IdEspacio > 0)
+            if (solicitud.IdEspacio > 0)
             {
                 var rev = await SolicitudService.RevisarConflictos(solicitud.IdEspacio, solicitud.Fecha,
                     solicitud.HoraInicio, solicitud.HoraFin, solicitud.IdEvento);
                 conflictos = rev.Conflictos;
+                if (TieneConflictoAprobado)
+                {
+                    rechazar = true;
+                }
             }
 
             organizador = solicitud.FichaOrganizador;
@@ -97,6 +101,7 @@ public partial class EvaluarSolicitud
                         IncidentesRegistrados = hist.IncidentesConDanios,
                         TieneOportunidad = hist.TieneOportunidad,
                         EventosOrganizados = hist.EventosOrganizados,
+                        EventosTerminados = hist.EventosTerminados,
                         Descripcion = hist.Descripcion
                     };
                 }
@@ -121,11 +126,20 @@ public partial class EvaluarSolicitud
         }
     }
 
+    private bool TieneConflictoAprobado => conflictos.Any(c => c.Estado is "APROBADO" or "REPROGRAMADO" or "CONFIRMADA");
+
+    private IEnumerable<ConflictoHorarioVM> ConflictosEnEspera => conflictos.Where(c => c.Estado == "PENDIENTE");
+
     private int HorasRestantes =>
         evento is null ? 0 : (int)Math.Max(0, Math.Round((evento.Fecha.ToDateTime(evento.HoraInicio) - DateTime.Now).TotalHours));
 
     private void Confirmar()
     {
+        if (!rechazar && TieneConflictoAprobado)
+        {
+            errorServidor = "No es posible aprobar esta solicitud porque ya existe otra reserva aprobada para el mismo espacio y horario.";
+            return;
+        }
         mostrarError = rechazar && string.IsNullOrWhiteSpace(motivo);
         if (!mostrarError) mostrarModal = true;
     }

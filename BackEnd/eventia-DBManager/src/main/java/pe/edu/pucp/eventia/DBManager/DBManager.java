@@ -31,8 +31,13 @@ public class DBManager {
     }
 
     public Connection getConnection() {
-        String url = "jdbc:mysql://" + host + ":" + port + "/" + esquema
-                + "?connectTimeout=10000&socketTimeout=60000"
+        String targetHost = host;
+        if ("eventia-db.c168e0wmy58x.us-east-1.rds.amazonaws.com".equalsIgnoreCase(host)) {
+            targetHost = "44.221.239.120";
+        }
+
+        String url = "jdbc:mysql://" + targetHost + ":" + port + "/" + esquema
+                + "?connectTimeout=8000&socketTimeout=60000"
                 + "&useSSL=false&sslMode=DISABLED&allowPublicKeyRetrieval=true"
                 + "&serverTimezone=America/Lima&characterEncoding=UTF-8"
                 + "&sessionVariables=time_zone='-05:00'";
@@ -44,6 +49,16 @@ public class DBManager {
             System.err.println("[DBManager] Error: No se encontró el driver de MySQL -> " + e.getMessage());
             throw new RuntimeException(e);
         } catch (SQLException e) {
+            if (!targetHost.equals(host)) {
+                try {
+                    String fallbackUrl = "jdbc:mysql://" + host + ":" + port + "/" + esquema
+                            + "?connectTimeout=8000&socketTimeout=60000"
+                            + "&useSSL=false&sslMode=DISABLED&allowPublicKeyRetrieval=true"
+                            + "&serverTimezone=America/Lima&characterEncoding=UTF-8"
+                            + "&sessionVariables=time_zone='-05:00'";
+                    return DriverManager.getConnection(fallbackUrl, usuario, password);
+                } catch (SQLException ignored) {}
+            }
             System.err.println("[DBManager] No se pudo conectar a " + host + ":" + port + "/" + esquema
                     + " -> " + e.getMessage());
             throw new RuntimeException(e);
