@@ -15,12 +15,10 @@ public partial class IniciarSesion
     private string error = "";
     private bool ingresando;
 
-    // RF-01: la cuenta se valida contra la API REST (POST /login), que a su vez consulta la API real de la PUCP.
     private async Task Ingresar()
     {
-        if (ingresando) return;   // evita el doble envío (Enter repetido o doble clic)
+        if (ingresando) return;
 
-        // Validación previa: no se llama al servidor con datos vacíos o con un formato imposible.
         if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrEmpty(clave))
         {
             error = "Ingrese su código o correo PUCP y su contraseña.";
@@ -43,13 +41,12 @@ public partial class IniciarSesion
                 return;
             }
 
-            clave = "";   // la contraseña no se conserva en memoria del componente
+            clave = "";
             Sesion.IniciarSesion(cuenta);
             Nav.NavigateTo(Rutas.SeleccionRol);
         }
         catch (ServicioException ex)
         {
-            // 403 (cuenta desactivada), 503 (API de la PUCP caída), sin conexión con el backend, timeout...
             error = ex.Message;
         }
         catch (Exception)

@@ -4,12 +4,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Vista de una persona tal como la necesita el inicio de sesion y la gestion
- * de usuarios: datos de ASISTENTE + su categoria + los roles que tiene en
- * Eventia (ADMINISTRADOR, AUTORIDAD, ORGANIZADOR). Se arma con la vista
- * vw_cuenta de la base de datos.
- */
+
 public record CuentaEventia(
         int idAsistente,
         String codigoPUCP,
@@ -18,18 +13,18 @@ public record CuentaEventia(
         String apellidoPaterno,
         String apellidoMaterno,
         String documentoIdentidad,
-        String tipoCuenta,          // PERSONA u ORGANIZACION_ESTUDIANTIL
+        String tipoCuenta,
         String cargo,
-        String categoria,           // nombre de CATEGORIA_USUARIO
+        String categoria,
         int nivelPrioridad,
-        String estado,              // ACTIVO o INACTIVO
-        String organizacion,        // unidad u oficina a la que representa
-        Integer idOficina,          // no nulo si administra una oficina
+        String estado,
+        String organizacion,
+        Integer idOficina,
         String oficina,
         boolean esAutoridad,
         boolean esOrganizador,
         LocalDateTime ultimoAcceso,
-        String rolExterno) {      // rol que declaro la API de la PUCP (ASISTENTE, ORGANIZADOR, AUTORIDAD, ADMINISTRADOR) o null
+        String rolExterno) {
 
     public static final String ORGANIZACION_ESTUDIANTIL = "ORGANIZACION_ESTUDIANTIL";
     public static final String ROL_EXTERNO_ADMINISTRADOR = "ADMINISTRADOR";
@@ -47,39 +42,27 @@ public record CuentaEventia(
         return "ESTUDIANTE".equals(categoria);
     }
 
-    /**
-     * Reglas de roles:
-     *  - Un ESTUDIANTE es solo Asistente (no organiza ni reserva).
-     *  - Una ORGANIZACION estudiantil es solo Organizador (nunca asistente comun).
-     *  - Administradores y Autoridades pueden ser tambien Asistentes y Organizadores.
-     */
+
     public boolean tieneRolAutoridad() {
         return !esEstudiante() && !esOrganizacion()
                 && ("ALTAS_AUTORIDADES".equals(categoria) || "AUTORIDADES_UNIDAD_ACADEMICA".equals(categoria)
                     || ROL_EXTERNO_AUTORIDAD.equals(rolExterno));
     }
 
-    /**
-     * Administrador: tiene una oficina asignada o la API de la PUCP lo declara ADMINISTRADOR. Sin oficina el rol
-     * existe (puede entrar como Administrador) pero no tiene alcance: no aprueba espacios ni edita oficinas
-     * hasta que una Autoridad lo asigne a una oficina.
-     */
+
     public boolean tieneRolAdministrador() {
         return !esEstudiante() && !esOrganizacion()
                 && (administraOficina() || ROL_EXTERNO_ADMINISTRADOR.equals(rolExterno));
     }
 
-    /** Puede inscribirse a eventos como asistente: todos menos las organizaciones estudiantiles. */
     public boolean puedeAsistir() {
         return !esOrganizacion();
     }
 
-    /** Puede organizar eventos y solicitar espacios: todos menos los estudiantes. */
     public boolean puedeOrganizar() {
         return !esEstudiante();
     }
 
-    /** Roles que puede usar la cuenta, de menor a mayor peso. */
     public List<String> roles() {
         List<String> roles = new ArrayList<>();
         if (puedeAsistir()) roles.add("Asistente");
@@ -102,16 +85,8 @@ public record CuentaEventia(
         return (nombres + " " + apellidos()).trim();
     }
 
-    /**
-     * Rol mas alto (ESTUDIANTE siempre es Asistente), con la misma regla que ReglasRoles.RolMasAlto del frontend. Depende de la
-     * CATEGORIA (no de filas sueltas en AUTORIDAD u ORGANIZADOR, que pueden quedar huerfanas):
-     * administra una oficina (o la API de la PUCP lo declara ADMINISTRADOR) > categoria de autoridad
-     * > organizacion estudiantil o categoria que puede reservar (todas menos ESTUDIANTE) > asistente.
-     * Las banderas esAutoridad / esOrganizador solo describen las filas de subtipo y no influyen aqui.
-     */
     public String rolMasAlto() {
-        // Un ESTUDIANTE es solo estudiante: nunca es administrador, autoridad ni organizador,
-        // aunque existan filas sueltas en ADMINISTRADOR/AUTORIDAD/ORGANIZADOR.
+
         if ("ESTUDIANTE".equals(categoria)) return "Asistente";
         if (tieneRolAdministrador()) return "Administrador";
         if (tieneRolAutoridad()) return "Autoridad";

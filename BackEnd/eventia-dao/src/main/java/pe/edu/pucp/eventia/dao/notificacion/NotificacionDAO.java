@@ -7,9 +7,7 @@ import java.util.List;
 
 public interface NotificacionDAO extends BaseDAO<Notificacion, Integer> {
 
-    /** Marca la notificación como leída (sp_marcar_notificacion_leida). */
     boolean marcarLeida(int idNotificacion);
 
-    /** Lista todas las notificaciones de un destinatario (sp_listar_notificaciones_por_usuario). */
     List<Notificacion> listarPorUsuario(int idAsistente);
 }

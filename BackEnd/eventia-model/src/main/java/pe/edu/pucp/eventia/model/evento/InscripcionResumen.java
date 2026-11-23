@@ -20,7 +20,7 @@ public class InscripcionResumen {
     private LocalDateTime fechaInscripcion;
     private String estado;
     private boolean asistioAlEvento;
-    private String estadoEncuesta; // ENVIADA, PENDIENTE, CERRADA
+    private String estadoEncuesta;
     private Integer idEncuesta;
     private LocalDateTime fechaEncuesta;
 

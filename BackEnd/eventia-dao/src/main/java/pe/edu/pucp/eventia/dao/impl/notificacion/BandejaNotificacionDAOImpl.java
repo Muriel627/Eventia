@@ -88,7 +88,6 @@ public class BandejaNotificacionDAOImpl implements BandejaNotificacionDAO {
         }
     }
 
-    /** Igual que enteroDe, para los procedimientos que reciben (identificador, rol). */
     private static int enteroDeRol(String sql, String columna, String identificador, String rol) throws SQLException {
         try (Connection con = conectar();
              CallableStatement cs = con.prepareCall(sql)) {
@@ -100,10 +99,6 @@ public class BandejaNotificacionDAOImpl implements BandejaNotificacionDAO {
         }
     }
 
-    /**
-     * Ejecuta un procedimiento que devuelve un unico numero. Si se pasa
-     * idNotificacion, va como primer parametro y el identificador como segundo.
-     */
     private static int enteroDe(String sql, String columna, String identificador, Integer idNotificacion)
             throws SQLException {
         try (Connection con = conectar();

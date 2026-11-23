@@ -15,7 +15,7 @@ import java.util.Optional;
 public interface EspacioBL {
     Espacio save(Espacio espacio);
     Espacio update(Espacio espacio);
-    boolean remove(Integer id);            // baja logica
+    boolean remove(Integer id);
     Espacio load(Integer id);
     List<Espacio> listAll();
     List<Espacio> listarEspaciosDisponibles();
@@ -31,7 +31,6 @@ public interface EspacioBL {
     List<ConflictoHorario> conflictos(int idEspacio, LocalDate fecha, LocalTime inicio,
                                       LocalTime fin, String idEventoExcluir);
 
-    /** vacio = no hay bloque libre (la Resource responde 204). */
     Optional<LocalTime> horarioSugerido(int idEspacio, LocalDate fecha, LocalTime inicio, LocalTime fin);
 
     BloqueoMantenimiento programarMantenimiento(int idEspacio, String motivo,

@@ -24,11 +24,6 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.List;
 
-/**
- * Si el metodo del recurso espera un cuerpo (un parametro sin @PathParam/@QueryParam/...) y la
- * peticion llega sin cuerpo, responde 400 en vez de dejar que el recurso reciba null y falle con
- * una NullPointerException (500). Aplica a TODOS los recursos: POST, PUT y PATCH con DTO.
- */
 @Provider
 @Priority(Priorities.USER)
 public class FiltroCuerpoRequerido implements ContainerRequestFilter {

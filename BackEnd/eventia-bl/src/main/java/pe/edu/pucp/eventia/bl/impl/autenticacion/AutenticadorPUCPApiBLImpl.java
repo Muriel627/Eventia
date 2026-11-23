@@ -24,23 +24,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
-/**
- * Login real contra la API del curso: POST https://api-login.cr.net.pe/api/login
- * con {"username","password"}.
- *   200 -> {"status":"ok","data":{codigo, correo_electronico, nombres, apellido_paterno,
- *           apellido_materno, categoria, descripcion, ...}}
- *   401 -> credenciales invalidas      400 -> faltan datos
- * La contrasena solo se reenvia a la API: Eventia no la guarda ni la registra.
- */
 public class AutenticadorPUCPApiBLImpl implements AutenticadorExternoBL {
 
-    /** La URL se puede cambiar con -Deventia.login.url=... sin recompilar. */
     private static final String URL_POR_DEFECTO = "https://api-login.cr.net.pe/api/login";
 
-    // El cliente se crea la primera vez que se necesita (no al cargar la clase) y con un SSLContext
-    // propio: algunos servidores (p. ej. GlassFish) definen javax.net.ssl.keyStore sin contrasena y
-    // entonces SSLContext.getDefault() falla. Aqui solo hace falta confiar en los certificados del
-    // servidor (trust store), nunca presentar un certificado de cliente.
     private static volatile HttpClient http;
 
     private static HttpClient cliente() {
@@ -62,8 +49,6 @@ public class AutenticadorPUCPApiBLImpl implements AutenticadorExternoBL {
 
     private static SSLContext contextoSsl() {
         try {
-            // 1) Certificados raiz de la propia JVM. GlassFish redefine javax.net.ssl.trustStore con su
-            //    cacerts.jks (sin las CA publicas), por eso no se usa la propiedad del sistema.
             X509TrustManager[] confianza = null;
             for (String nombre : new String[] {"jssecacerts", "cacerts"}) {
                 java.nio.file.Path ruta = java.nio.file.Path.of(System.getProperty("java.home"), "lib", "security", nombre);
@@ -77,16 +62,14 @@ public class AutenticadorPUCPApiBLImpl implements AutenticadorExternoBL {
                         break;
                     }
                 } catch (IOException | GeneralSecurityException ex) {
-                    // se prueba el siguiente
                 }
             }
-            // 2) Si no se pudo, el trust store por defecto de la JVM.
             if (confianza == null) {
                 X509TrustManager tm = administrador(null);
                 if (tm != null) confianza = new X509TrustManager[] {tm};
             }
             SSLContext ctx = SSLContext.getInstance("TLS");
-            ctx.init(null, confianza, null);   // sin KeyManagers: no se usa keyStore
+            ctx.init(null, confianza, null);
             return ctx;
         } catch (GeneralSecurityException | RuntimeException ex) {
             try {

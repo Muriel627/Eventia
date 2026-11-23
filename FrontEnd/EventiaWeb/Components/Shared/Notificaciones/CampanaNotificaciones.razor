@@ -1,0 +1,139 @@
+@implements IDisposable
+@inject SesionUsuario Sesion
+@inject NavigationManager Nav
+@inject INotificacionService Notificaciones
+
+<div class="position-relative">
+    <button type="button" class="campana-btn" title="Notificaciones"
+            aria-label="@($"Notificaciones, {NoLeidas} sin leer")"
+            @onclick="AlternarCampana">
+        <i class="bi @(NoLeidas > 0 ? "bi-bell-fill" : "bi-bell")"></i>
+        @if (NoLeidas > 0)
+        {
+            <span class="contador-notif"><span class="contador-num">@(NoLeidas > 9 ? "9+" : NoLeidas.ToString())</span></span>
+        }
+    </button>
+
+    @if (campanaAbierta)
+    {
+        <div class="capa-cierre" @onclick="() => campanaAbierta = false"></div>
+        <div class="dropdown-menu show menu-notificaciones shadow">
+            <div class="notif-cabecera">
+                <span class="notif-titulo">Notificaciones</span>
+                @if (NoLeidas > 0)
+                {
+                    <button type="button" class="notif-marcar-todas" @onclick="MarcarTodasDesdeCampana">
+                        Marcar todas como leídas
+                    </button>
+                }
+            </div>
+
+            @if (Ultimas.Count == 0)
+            {
+                <div class="notif-vacio">
+                    <i class="bi bi-bell-slash d-block fs-3 mb-1"></i>No tienes notificaciones.
+                </div>
+            }
+            else
+            {
+                <div class="notif-lista">
+                    @foreach (var n in Ultimas)
+                    {
+                        var notif = n;
+                        <button type="button" class="notif-item @(notif.Estado == "LEIDA" ? "" : "notif-nueva")"
+                                @onclick="() => AbrirNotificacion(notif)">
+                            <span class="notif-icono-mini"><i class="bi @notif.Icono"></i></span>
+                            <span class="notif-cuerpo">
+                                <span class="notif-asunto">@notif.Asunto</span>
+                                <span class="notif-resumen">@notif.Mensaje</span>
+                                <span class="notif-fecha">@notif.FechaEnvio.ToString("dd/MM/yyyy HH:mm")</span>
+                            </span>
+                            @if (notif.Estado != "LEIDA")
+                            {
+                                <span class="punto-no-leida" title="Sin leer"></span>
+                            }
+                        </button>
+                    }
+                </div>
+            }
+
+            <a href="@Rutas.NotificacionesListar" class="notif-ver-todas border-top"
+               @onclick="() => campanaAbierta = false">
+                Ver todas
+            </a>
+        </div>
+    }
+</div>
+
+@code {
+    private bool campanaAbierta;
+    private int NoLeidas;
+    private List<NotificacionVM> Ultimas = new();
+
+    private static readonly TimeSpan CadaCuanto = TimeSpan.FromSeconds(60);
+    private System.Threading.Timer? temporizador;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Notificaciones.Cambiaron += AlCambiar;
+        Nav.LocationChanged += AlNavegar;
+        await Cargar();
+        temporizador = new System.Threading.Timer(_ => AlCambiar(), null, CadaCuanto, CadaCuanto);
+    }
+
+    private async Task Cargar()
+    {
+        if (!Sesion.EstaAutenticada) return;
+        try
+        {
+            var resumen = await Notificaciones.ObtenerResumen(Sesion.Identificador, 5);
+            Ultimas = resumen.Ultimas;
+            NoLeidas = resumen.NoLeidas;
+        }
+        catch (ServicioException)
+        {
+            Ultimas = new();
+            NoLeidas = 0;
+        }
+    }
+
+    private void AlCambiar() => InvokeAsync(async () => { await Cargar(); StateHasChanged(); });
+    private void AlNavegar(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => AlCambiar();
+
+    public void Dispose()
+    {
+        temporizador?.Dispose();
+        Notificaciones.Cambiaron -= AlCambiar;
+        Nav.LocationChanged -= AlNavegar;
+    }
+
+    private async Task AlternarCampana()
+    {
+        campanaAbierta = !campanaAbierta;
+        if (campanaAbierta) await Cargar();
+    }
+
+    private async Task AbrirNotificacion(NotificacionVM n)
+    {
+        campanaAbierta = false;
+        try
+        {
+            if (n.Estado != "LEIDA") await Notificaciones.MarcarLeida(n.IdNotificacion, Sesion.Identificador);
+        }
+        catch (ServicioException)
+        {
+        }
+        Nav.NavigateTo(string.IsNullOrWhiteSpace(n.Enlace) ? Rutas.NotificacionesListar : n.Enlace);
+    }
+
+    private async Task MarcarTodasDesdeCampana()
+    {
+        try
+        {
+            await Notificaciones.MarcarTodasLeidas(Sesion.Identificador);
+        }
+        catch (ServicioException)
+        {
+        }
+    }
+}

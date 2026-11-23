@@ -59,9 +59,6 @@ else
                 </div>
             </div>
 
-            @* ================================================================ *@
-            @* RF-08: PUNTAJE DEL ORGANIZADOR A LA VISTA PARA DECIDIR            *@
-            @* ================================================================ *@
             <div class="card mb-4">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span><i class="bi bi-person-badge me-1"></i>@solicitud.Organizador</span>
@@ -160,7 +157,6 @@ else
             }
             else
             {
-                @* Ya fue evaluada: solo lectura *@
                 <div class="card">
                     <div class="card-header">Decisión registrada</div>
                     <div class="card-body">
@@ -180,9 +176,6 @@ else
                     </div>
                 </div>
 
-                @* ======================================================== *@
-                @* RF-09: ACCIONES SOBRE EL EVENTO YA APROBADO               *@
-                @* ======================================================== *@
                 @if (solicitud.Estado == "APROBADO" && evento.Estado is "APROBADO" or "REPROGRAMADO")
                 {
                     <div class="card mt-4">
@@ -192,7 +185,7 @@ else
                                 Faltan <strong>@HorasRestantes h</strong> para el inicio del evento.
                             </p>
 
-                            @if (HorasRestantes >= 48)   @* RF-09: el administrador solo cancela con 48 h o más *@
+                            @if (HorasRestantes >= 48)
                             {
                                 <a href="@Rutas.EventoCancelar(evento.IdEvento)" class="btn btn-outline-danger w-100">
                                     <i class="bi bi-x-octagon me-1"></i>Cancelar evento (motivo obligatorio)

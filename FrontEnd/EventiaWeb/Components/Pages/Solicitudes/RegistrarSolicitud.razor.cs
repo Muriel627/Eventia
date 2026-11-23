@@ -1,30 +1,19 @@
 using EventiaWeb.Data;
 using EventiaWeb.Models;
 using EventiaWeb.Services;
-using EventiaWeb.Services.Rest;
 using Microsoft.AspNetCore.Components;
 
 namespace EventiaWeb.Components.Pages.Solicitudes;
 
-// =====================================================================
-// RESERVA EN 3 PASOS (RF-05) — Lab 11: conectada a la API REST.
-//   Paso 1: espacio (GET /solicitudes/espacios), horario, capacidad y
-//           conflictos (contrato C1 de I2: /espacios/{id}/conflictos).
-//   Paso 2: título, tipo, modalidad, descripción, requisitos y URL
-//           (título y descripción se validan aquí antes de avanzar).
-//   Paso 3: confirmación → POST /solicitudes o PUT /solicitudes/{id}.
-// =====================================================================
 public partial class RegistrarSolicitud
 {
     [Parameter] public string? Id { get; set; }
 
-    // Datos que llegan desde "Buscar espacios"
     [SupplyParameterFromQuery(Name = "espacio")] public int? EspacioId { get; set; }
     [SupplyParameterFromQuery(Name = "fecha")] public string? FechaQ { get; set; }
     [SupplyParameterFromQuery(Name = "inicio")] public string? InicioQ { get; set; }
     [SupplyParameterFromQuery(Name = "fin")] public string? FinQ { get; set; }
     [SupplyParameterFromQuery(Name = "espera")] public bool Espera { get; set; }
-    // Código de un evento propio del que se copian los datos ("Duplicar como nueva solicitud").
     [SupplyParameterFromQuery(Name = "copiar")] public string? Copiar { get; set; }
 
     [Inject] private NavigationManager Nav { get; set; } = default!;
@@ -45,7 +34,7 @@ public partial class RegistrarSolicitud
     private string avisoCopia = "";
 
     private List<EspacioReservableVM> espacios = new();
-    private DateOnly fechaEspacios;                 // fecha con la que se cargó el mantenimiento
+    private DateOnly fechaEspacios;
     private RevisionConflictosVM revision = new() { Verificado = true };
     private TimeOnly? horarioSugerido;
     private ResultadoSolicitudVM? resultado;
@@ -56,22 +45,16 @@ public partial class RegistrarSolicitud
 
     private List<ConflictoHorarioVM> Conflictos => revision.Conflictos;
     private bool HayConflicto => Conflictos.Count > 0;
-    // Mantenimiento: se mira el horario elegido contra los bloqueos del espacio (no todo el día, como antes).
-    // Si no se pudieron cargar los bloqueos, se usa el aviso del día que trae la lista de espacios.
     private bool BloqueadoPorMantenimiento => bloqueosCargados
         ? bloqueos.Any(b => b.Inicio < Dt(formulario.HoraFin) && Dt(formulario.HoraInicio) < b.Fin)
         : EspacioElegido?.EnMantenimiento == true;
     private TimeOnly? HorarioSugerido => horarioSugerido;
 
-    // Una reserva dura como maximo 4 horas (el backend lo vuelve a comprobar).
     private const int DuracionMaximaHoras = 4;
     private bool DuracionExcedida =>
         formulario.HoraFin > formulario.HoraInicio
         && formulario.HoraFin - formulario.HoraInicio > TimeSpan.FromHours(DuracionMaximaHoras);
 
-    // ------------------------------------------------------------------
-    // Calendario y horas: lo que ya pasó o está en mantenimiento no se puede elegir.
-    // ------------------------------------------------------------------
     private List<BloqueoMantenimientoDTO> bloqueos = new();
     private bool bloqueosCargados;
     private int idEspacioBloqueos;
@@ -93,11 +76,9 @@ public partial class RegistrarSolicitud
         }
         catch (ServicioException)
         {
-            // Sin los bloqueos no se ponen días en gris; el servidor igual rechaza una reserva en mantenimiento.
         }
     }
 
-    // Un día sale en gris entero solo si un bloqueo lo cubre completo; si es parcial, salen en gris sus horas.
     private bool DiaNoDisponible(DateOnly dia) => bloqueos.Any(b =>
         b.Inicio <= dia.ToDateTime(TimeOnly.MinValue) && b.Fin >= dia.AddDays(1).ToDateTime(TimeOnly.MinValue));
 
@@ -121,7 +102,6 @@ public partial class RegistrarSolicitud
         var duracion = formulario.HoraFin > formulario.HoraInicio ? formulario.HoraFin - formulario.HoraInicio : TimeSpan.FromHours(1);
         if (duracion > TimeSpan.FromHours(DuracionMaximaHoras)) duracion = TimeSpan.FromHours(DuracionMaximaHoras);
         formulario.HoraInicio = inicio;
-        // Se conserva la duración; si ya no cabe en el día, el fin queda lo más tarde posible.
         var fin = inicio.ToTimeSpan() + duracion;
         formulario.HoraFin = fin < TimeSpan.FromHours(24)
             ? TimeOnly.FromTimeSpan(fin)
@@ -135,8 +115,6 @@ public partial class RegistrarSolicitud
         await AlCambiarEspacio();
     }
 
-    // Cola de espera: se ordena por prioridad del organizador (1 = la más alta) y, a igual prioridad, por orden de
-    // llegada. Una reserva ya aprobada solo la desplaza una de mayor prioridad con 48 h o más de anticipación.
     private int PosicionEnCola
     {
         get
@@ -167,7 +145,6 @@ public partial class RegistrarSolicitud
         {
             if (EsEdicion)
             {
-                // Solo se editan solicitudes PENDIENTES del propio organizador.
                 var ev = await Solicitudes.Seguimiento(Id!);
                 noExiste = ev is null || ev.Estado != "PENDIENTE" || !ev.EsDe(Sesion.Identificador);
                 if (noExiste || ev is null) return;
@@ -186,14 +163,12 @@ public partial class RegistrarSolicitud
             }
             else
             {
-                // Nueva solicitud: se completan los datos elegidos en "Buscar espacios".
                 formulario.IdEspacio = EspacioId ?? 0;
                 if (DateOnly.TryParseExact(FechaQ, "yyyy-MM-dd", out var fecha)) formulario.Fecha = fecha;
                 if (TimeOnly.TryParseExact(InicioQ, "HH:mm", out var inicio)) formulario.HoraInicio = inicio;
                 if (TimeOnly.TryParseExact(FinQ, "HH:mm", out var fin)) formulario.HoraFin = fin;
                 if (Espera) formulario.AccionConflicto = "ESPERA";
 
-                // Duplicar: se parte de un evento propio; el organizador solo cambia lo que haga falta (la fecha, sobre todo).
                 if (!string.IsNullOrWhiteSpace(Copiar))
                 {
                     var origen = await Solicitudes.Seguimiento(Copiar.Trim());
@@ -209,7 +184,6 @@ public partial class RegistrarSolicitud
                         formulario.HoraInicio = origen.HoraInicio;
                         formulario.HoraFin = origen.HoraFin;
                         formulario.Capacidad = origen.Capacidad;
-                        // Una semana después del original (o dentro de una semana, si ya pasó).
                         var propuesta = origen.Fecha.AddDays(7);
                         var minimo = DateOnly.FromDateTime(DateTime.Today.AddDays(7));
                         formulario.Fecha = propuesta < minimo ? minimo : propuesta;
@@ -241,7 +215,6 @@ public partial class RegistrarSolicitud
         formulario.CapacidadMaximaEspacio = CapacidadDelEspacio;
     }
 
-    // Consulta C1 cada vez que cambia el espacio, la fecha o el horario.
     private async Task RevisarConflictos()
     {
         horarioSugerido = null;
@@ -265,9 +238,7 @@ public partial class RegistrarSolicitud
         error = "";
         try
         {
-            // Los bloqueos son del espacio elegido: se cargan al cambiar de espacio.
             if (formulario.IdEspacio != idEspacioBloqueos) await CargarBloqueos();
-            // El bloqueo por mantenimiento depende de la fecha: se recarga si cambió.
             if (formulario.Fecha != fechaEspacios) await CargarEspacios();
             formulario.CapacidadMaximaEspacio = CapacidadDelEspacio;
 
@@ -310,7 +281,6 @@ public partial class RegistrarSolicitud
         avisoPaso = "";
     }
 
-    // Validación por paso: no se avanza con datos inconsistentes.
     private void Avanzar()
     {
         avisoPaso = error = "";
@@ -335,7 +305,6 @@ public partial class RegistrarSolicitud
         }
         else if (paso == 2)
         {
-            // Título y descripción se validan en este paso (Lab 11).
             var titulo = (formulario.Titulo ?? "").Trim();
             if (titulo.Length == 0) { avisoPaso = "Ingresa el título del evento."; return; }
             if (titulo.Length < 5) { avisoPaso = "El título debe tener al menos 5 caracteres."; return; }
@@ -364,7 +333,6 @@ public partial class RegistrarSolicitud
 
     private async Task Registrar()
     {
-        // Un Enter en los pasos 1 o 2 no debe registrar la solicitud.
         if (enviando || paso < nombresPasos.Length) return;
         enviando = true;
         error = "";

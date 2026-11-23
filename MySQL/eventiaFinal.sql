@@ -1,41 +1,9 @@
--- =====================================================================
--- EVENTIA - eventiaFinal.sql
--- UN SOLO ARCHIVO: esquema base + todos los procedimientos y datos, en orden.
---
--- ATENCION: empieza con DROP DATABASE IF EXISTS eventia; BORRA la base de datos
--- completa (incluidos los datos de todo el equipo si es la RDS compartida) y la
--- crea de nuevo. Ejecutalo solo cuando quieras reiniciar todo.
---
--- Ejecutar completo, de una sola vez (en MySQL Workbench: Query > Execute All).
--- Une el esquema base con los scripts de sql/MySQL (que se conservan como
--- referencia). Si cambias uno de ellos, repite el cambio aqui.
--- =====================================================================
-
-
--- #####################################################################
--- ## Esquema base (CREA la base de datos desde cero)
--- ## (eventiaFinal.sql)
--- #####################################################################
-
-
--- =====================================================================
--- 1. BASE DE DATOS
--- =====================================================================
 DROP DATABASE IF EXISTS eventia;
 CREATE DATABASE eventia CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE eventia;
--- El servidor esta en UTC: la sesion usa hora de Lima para que NOW() y CURDATE() de los datos de prueba coincidan
--- con lo que ve el usuario (el backend hace lo mismo en cada conexion, ver DBManager).
 SET time_zone = '-05:00';
 
 
--- =====================================================================
--- 2. TABLAS
--- =====================================================================
-
--- ---------------------------------------------------------------------
--- Catalogos y personas
--- ---------------------------------------------------------------------
 CREATE TABLE CATEGORIA_USUARIO (
                                    idCategoriaUsuario  TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,
                                    nombre              VARCHAR(40)      NOT NULL,
@@ -64,7 +32,6 @@ CREATE TABLE ASISTENTE (
                            esActivo            ENUM('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO',
                            idCategoriaUsuario  TINYINT UNSIGNED NOT NULL,
                            PRIMARY KEY (idAsistente),
-    -- claves candidatas declaradas: se conservan aunque la PK sea subrogada
                            UNIQUE KEY uq_asistente_documento (documentoIdentidad),
                            UNIQUE KEY uq_asistente_codigo    (codigoPUCP),
                            UNIQUE KEY uq_asistente_correo    (correoElectronico),
@@ -90,9 +57,6 @@ CREATE TABLE AUTORIDAD (
                                REFERENCES ASISTENTE (idAsistente) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Estructura institucional
--- ---------------------------------------------------------------------
 CREATE TABLE DIRECCION (
                            idDireccion INT UNSIGNED NOT NULL AUTO_INCREMENT,
                            nombre      VARCHAR(100) NOT NULL,
@@ -133,13 +97,9 @@ CREATE TABLE DIRECCION_OFICINA (
                                        REFERENCES OFICINA (idOficina) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Espacios
--- ---------------------------------------------------------------------
 CREATE TABLE ESPACIO (
                          idEspacio       INT UNSIGNED      NOT NULL AUTO_INCREMENT,
                          nombre          VARCHAR(100)      NOT NULL,
-    -- RF-03: tipologia alineada con el catalogo de requisitos y con el enum Java TipoEspacio.
                          tipoEspacio     ENUM('SALON','LABORATORIO','AUDITORIO','CANCHA_DEPORTIVA',
                         'SALA_ESTUDIO','SALA_USOS_MULTIPLES','AREA_VERDE') NOT NULL,
                          ubicacion       VARCHAR(150)      NOT NULL,
@@ -181,11 +141,8 @@ CREATE TABLE BLOQUEO_MANTENIMIENTO (
                                            REFERENCES ESPACIO (idEspacio) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Eventos e inscripciones
--- ---------------------------------------------------------------------
 CREATE TABLE EVENTO (
-                        idEvento         VARCHAR(20)  NOT NULL,   -- codigo de negocio, igual que en el Java
+                        idEvento         VARCHAR(20)  NOT NULL,
                         nombre           VARCHAR(150) NOT NULL,
                         descripcion      TEXT         NULL,
                         tipoEvento       ENUM('TALLER','CHARLA','CONGRESO','FERIA','HACKATON') NOT NULL,
@@ -221,7 +178,7 @@ CREATE TABLE INSCRIPCION (
                              fechaInscripcion  DATETIME     NOT NULL,
                              estadoInscripcion ENUM('PENDIENTE','CONFIRMADA','REPROGRAMADA','CANCELADA','EN_ESPERA')
                       NOT NULL DEFAULT 'PENDIENTE',
-                             asistioAlEvento   BOOLEAN      NOT NULL DEFAULT FALSE,  -- sin uso: la asistencia ya no se marca; cuenta la inscripcion CONFIRMADA
+                             asistioAlEvento   BOOLEAN      NOT NULL DEFAULT FALSE,
                              PRIMARY KEY (idInscripcion),
                              KEY idx_inscripcion_evento_estado (idEvento, estadoInscripcion),
                              CONSTRAINT fk_inscripcion_asistente FOREIGN KEY (idAsistente)
@@ -230,9 +187,6 @@ CREATE TABLE INSCRIPCION (
                                  REFERENCES EVENTO (idEvento) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Aprobaciones
--- ---------------------------------------------------------------------
 CREATE TABLE REGISTRO_APROBACION (
                                      idAprobacion     INT UNSIGNED NOT NULL AUTO_INCREMENT,
                                      idEvento         VARCHAR(20)  NOT NULL,
@@ -257,9 +211,6 @@ CREATE TABLE REGISTRO_APROBACION (
                                          )
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Actas
--- ---------------------------------------------------------------------
 CREATE TABLE ACTA (
                       idActa            VARCHAR(30)  NOT NULL,
                       tipoActa          ENUM('RECEPCION','SALIDA') NOT NULL,
@@ -287,8 +238,8 @@ CREATE TABLE ACTA_SALIDA (
                              estadoEquipamientoFinal VARCHAR(100)     NOT NULL,
                              huboDanios              BOOLEAN          NOT NULL DEFAULT FALSE,
                              detalleDanios           TEXT             NULL,
-                             puntaje                 TINYINT UNSIGNED NOT NULL DEFAULT 0,  -- calificacion 0-5 dada por el Admin
-                             vistado                 BOOLEAN          NOT NULL DEFAULT FALSE,  -- visto bueno para futuras aprobaciones
+                             puntaje                 TINYINT UNSIGNED NOT NULL DEFAULT 0,
+                             vistado                 BOOLEAN          NOT NULL DEFAULT FALSE,
                              PRIMARY KEY (idActa),
                              CONSTRAINT fk_actasalida_acta FOREIGN KEY (idActa)
                                  REFERENCES ACTA (idActa) ON DELETE CASCADE,
@@ -299,9 +250,6 @@ CREATE TABLE ACTA_SALIDA (
                              CONSTRAINT chk_salida_puntaje CHECK (puntaje BETWEEN 0 AND 5)
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Notificaciones (el estado LEIDA ya viene incluido en el ENUM)
--- ---------------------------------------------------------------------
 CREATE TABLE NOTIFICACION (
                               idNotificacion     INT UNSIGNED  NOT NULL AUTO_INCREMENT,
                               asunto             VARCHAR(150)  NOT NULL,
@@ -310,7 +258,6 @@ CREATE TABLE NOTIFICACION (
                               estadoNotificacion ENUM('PENDIENTE','ENVIADA','LEIDA','FALLIDA') NOT NULL DEFAULT 'PENDIENTE',
                               idDestinatario     INT UNSIGNED  NOT NULL,
                               idEvento           VARCHAR(20)   NULL,
-    -- Rol para el que se genero el aviso: solo se ve con ese rol activo.
                               rol                ENUM('ASISTENTE','ORGANIZADOR','AUTORIDAD','ADMINISTRADOR') NOT NULL DEFAULT 'ASISTENTE',
                               PRIMARY KEY (idNotificacion),
                               KEY idx_notificacion_destinatario (idDestinatario, estadoNotificacion),
@@ -324,13 +271,10 @@ CREATE TABLE NOTIFICACION (
                                   )
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Usuario (login institucional PUCP: solo se guarda el HASH SHA-256 del token)
--- ---------------------------------------------------------------------
 CREATE TABLE USUARIO (
                          idUsuario             INT UNSIGNED NOT NULL AUTO_INCREMENT,
                          idAsistente           INT UNSIGNED NOT NULL,
-                         tokenSesionHash       CHAR(64)     NULL,   -- SHA-256 en hexadecimal del token de la PUCP
+                         tokenSesionHash       CHAR(64)     NULL,
                          fechaExpiracionSesion DATETIME     NULL,
                          fechaUltimoAcceso     DATETIME     NULL,
                          PRIMARY KEY (idUsuario),
@@ -340,12 +284,9 @@ CREATE TABLE USUARIO (
                              REFERENCES ASISTENTE (idAsistente) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- Auditoria (se crea despues de USUARIO porque la referencia)
--- ---------------------------------------------------------------------
 CREATE TABLE REGISTRO_AUDITORIA (
                                     idRegistro        INT UNSIGNED NOT NULL AUTO_INCREMENT,
-                                    idUsuario         INT UNSIGNED NULL,          -- NULL = accion del sistema
+                                    idUsuario         INT UNSIGNED NULL,
                                     accionRealizada   VARCHAR(100) NOT NULL,
                                     entidadAfectada   VARCHAR(100) NOT NULL,
                                     idEntidadAfectada INT          NULL,
@@ -360,9 +301,6 @@ CREATE TABLE REGISTRO_AUDITORIA (
 ) ENGINE=InnoDB;
 
 
--- =====================================================================
--- 3. DATOS INICIALES
--- =====================================================================
 INSERT INTO CATEGORIA_USUARIO (nombre, nivelPrioridad, puedeReservar) VALUES
                                                                           ('ALTAS_AUTORIDADES',            1, TRUE),
                                                                           ('AUTORIDADES_UNIDAD_ACADEMICA', 2, TRUE),
@@ -373,9 +311,6 @@ INSERT INTO CATEGORIA_USUARIO (nombre, nivelPrioridad, puedeReservar) VALUES
                                                                           ('ESTUDIANTE',                   5, FALSE);
 
 
--- =====================================================================
--- 4. VISTAS
--- =====================================================================
 CREATE OR REPLACE VIEW VW_EVENTO_AFORO AS
 SELECT  e.idEvento,
         e.nombre,
@@ -415,15 +350,8 @@ FROM ACTA a
          JOIN ESPACIO es ON es.idEspacio = e.idEspacio;
 
 
--- =====================================================================
--- 5. PROCEDIMIENTOS ALMACENADOS
--- (no llevan DROP PROCEDURE porque la base se recrea desde cero arriba)
--- =====================================================================
 DELIMITER $$
 
--- ---------------------------------------------------------------------
--- 5.1 DIRECCION
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_direccion(
     OUT p_idDireccion INT,
     IN  p_nombre      VARCHAR(100)
@@ -455,7 +383,6 @@ SET tipoEstado = 'INACTIVO'
 WHERE idDireccion = p_idDireccion;
 END$$
 
--- Lista solo las direcciones activas
 CREATE PROCEDURE sp_listar_direcciones()
 BEGIN
 SELECT idDireccion, nombre, tipoEstado
@@ -464,7 +391,6 @@ WHERE tipoEstado = 'ACTIVO'
 ORDER BY nombre;
 END$$
 
--- Devuelve la direccion aunque este INACTIVA (para poder reactivarla)
 CREATE PROCEDURE sp_obtener_direccion_por_id(
     IN p_idDireccion INT
 )
@@ -474,9 +400,6 @@ FROM DIRECCION
 WHERE idDireccion = p_idDireccion;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.2 OFICINA
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_oficina(
     OUT p_idOficina         INT,
     IN  p_nombre            VARCHAR(100),
@@ -490,7 +413,6 @@ VALUES (p_nombre, p_telefonoAnexo, p_sitioWebUrl, p_correoElectronico, 'ACTIVO')
 SET p_idOficina = LAST_INSERT_ID();
 END$$
 
--- Regla de negocio: no se inactiva una oficina con espacios activos (ver procedimientos-oficinas.sql).
 CREATE PROCEDURE sp_modificar_oficina(
     IN p_idOficina         INT,
     IN p_nombre            VARCHAR(100),
@@ -554,7 +476,6 @@ BEGIN
     COMMIT;
 END$$
 
--- Lista solo las oficinas activas
 CREATE PROCEDURE sp_listar_oficinas()
 BEGIN
 SELECT idOficina, nombre, telefonoAnexo, sitioWebUrl, correoElectronico, tipoEstado
@@ -563,7 +484,6 @@ WHERE tipoEstado = 'ACTIVO'
 ORDER BY nombre;
 END$$
 
--- Devuelve la oficina aunque este INACTIVA (para poder reactivarla)
 CREATE PROCEDURE sp_obtener_oficina_por_id(
     IN p_idOficina INT
 )
@@ -573,15 +493,11 @@ FROM OFICINA
 WHERE idOficina = p_idOficina;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.3 DIRECCION_OFICINA (relacion muchos a muchos)
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_asignar_oficina_a_direccion(
     IN p_idDireccion INT,
     IN p_idOficina   INT
 )
 BEGIN
-    -- INSERT IGNORE: si la relacion ya existe no lanza error
     INSERT IGNORE INTO DIRECCION_OFICINA (idDireccion, idOficina)
     VALUES (p_idDireccion, p_idOficina);
 END$$
@@ -608,9 +524,6 @@ WHERE dof.idDireccion = p_idDireccion
 ORDER BY o.nombre;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.4 ESPACIO
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_espacio(
     OUT p_idEspacio      INT,
     IN  p_nombre         VARCHAR(100),
@@ -646,7 +559,6 @@ SET nombre          = p_nombre,
 WHERE idEspacio = p_idEspacio;
 END$$
 
--- Baja logica
 CREATE PROCEDURE sp_eliminar_espacio(
     IN p_idEspacio INT
 )
@@ -671,9 +583,6 @@ BEGIN
 SELECT * FROM ESPACIO WHERE estado = 'DISPONIBLE';
 END$$
 
--- ---------------------------------------------------------------------
--- 5.5 ITEM_INVENTARIO
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_item_inventario(
     OUT p_idItem   INT,
     IN  p_idEspacio INT,
@@ -683,7 +592,6 @@ CREATE PROCEDURE sp_insertar_item_inventario(
 BEGIN
     DECLARE v_idArticulo INT DEFAULT NULL;
 
-    -- Si el ARTICULO no existe, se crea
 SELECT idArticulo INTO v_idArticulo FROM ARTICULO WHERE nombre = p_nombre;
 
 IF v_idArticulo IS NULL THEN
@@ -734,9 +642,6 @@ FROM ITEM_INVENTARIO i
 WHERE i.idEspacio = p_idEspacio;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.6 BLOQUEO_MANTENIMIENTO
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_bloqueo_mantenimiento(
     OUT p_idBloqueo       INT,
     IN  p_idEspacio       INT,
@@ -759,9 +664,6 @@ SELECT * FROM BLOQUEO_MANTENIMIENTO
 WHERE idEspacio = p_idEspacio AND estado = 'ACTIVO';
 END$$
 
--- ---------------------------------------------------------------------
--- 5.7 ASISTENTE
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_asistente(
     IN p_documentoIdentidad VARCHAR(15),
     IN p_codigoPUCP         VARCHAR(8),
@@ -827,8 +729,6 @@ SET documentoIdentidad = p_documentoIdentidad,
 WHERE idAsistente = p_idAsistente;
 END$$
 
--- Eliminacion logica: desactiva a la persona (y con ella sus roles de Organizador,
--- Autoridad y Administrador, que dependen de ASISTENTE); conserva inscripciones y eventos.
 CREATE PROCEDURE sp_eliminar_asistente(
     IN p_idAsistente INT UNSIGNED
 )
@@ -860,9 +760,6 @@ FROM ASISTENTE a
 WHERE a.idAsistente = p_idAsistente;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.8 ORGANIZADOR (subtipo de Asistente: idAsistente es PK y FK a la vez)
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_organizador(
     IN p_idAsistente      INT UNSIGNED,
     IN p_cargo            VARCHAR(60),
@@ -903,7 +800,6 @@ FROM ORGANIZADOR o
 WHERE o.idAsistente = p_idAsistente;
 END$$
 
--- Solo quita el rol; el Asistente base se conserva
 CREATE PROCEDURE sp_eliminar_organizador(
     IN p_idAsistente INT UNSIGNED
 )
@@ -922,9 +818,6 @@ FROM ORGANIZADOR o
 ORDER BY o.idAsistente;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.9 ADMINISTRADOR (mismo patron de subtipo)
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_administrador(
     IN p_idAsistente INT UNSIGNED,
     IN p_cargo       VARCHAR(60),
@@ -978,9 +871,6 @@ FROM ADMINISTRADOR ad
 ORDER BY ad.idAsistente;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.10 AUTORIDAD
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_autoridad(
     IN p_idAsistente INT UNSIGNED
 )
@@ -1020,9 +910,6 @@ FROM AUTORIDAD au
 ORDER BY au.idAsistente;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.11 EVENTO y REQUISITO_EVENTO
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_evento(
     IN p_idEvento         VARCHAR(20),
     IN p_nombre           VARCHAR(150),
@@ -1184,9 +1071,6 @@ DELETE FROM REQUISITO_EVENTO
 WHERE idEvento = p_idEvento;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.12 INSCRIPCION
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_inscripcion(
     IN p_fechaInscripcion  DATETIME,
     IN p_estadoInscripcion VARCHAR(20),
@@ -1247,9 +1131,6 @@ BEGIN
 DELETE FROM INSCRIPCION WHERE idInscripcion = p_idInscripcion;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.13 NOTIFICACION
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_notificacion(
     IN p_asunto             VARCHAR(150),
     IN p_mensaje            TEXT,
@@ -1257,7 +1138,7 @@ CREATE PROCEDURE sp_insertar_notificacion(
     IN p_estadoNotificacion VARCHAR(20),
     IN p_idDestinatario     INT UNSIGNED,
     IN p_idEvento           VARCHAR(20),
-    IN p_rol                VARCHAR(20)     -- NULL = ASISTENTE
+    IN p_rol                VARCHAR(20)
 )
 BEGIN
 INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, rol)
@@ -1317,13 +1198,6 @@ BEGIN
 DELETE FROM NOTIFICACION WHERE idNotificacion = p_idNotificacion;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.14 ACTAS (RF-11)
--- Los SP que hacen varias escrituras se llaman dentro de una transaccion
--- desde el BL (TransaccionalContext).
--- ---------------------------------------------------------------------
-
--- ACTA DE RECEPCION (ACTA + ACTA_RECEPCION)
 CREATE PROCEDURE sp_insertar_acta_recepcion(
     IN p_idActa               VARCHAR(30),
     IN p_idEvento             VARCHAR(20),
@@ -1349,7 +1223,6 @@ VALUES (p_idActa, p_mobiliarioCompleto, p_observacionesEntrega)
                          observacionesEntrega = p_observacionesEntrega;
 END$$
 
--- Borra el acta; ACTA_RECEPCION se borra sola por ON DELETE CASCADE
 CREATE PROCEDURE sp_eliminar_acta_recepcion(
     IN p_idActa VARCHAR(30)
 )
@@ -1381,7 +1254,6 @@ FROM ACTA a
 WHERE a.idActa = p_idActa;
 END$$
 
--- ACTA DE SALIDA (ACTA + ACTA_SALIDA + ORGANIZADOR.tieneOportunidad)
 CREATE PROCEDURE sp_insertar_acta_salida(
     IN p_idActa                  VARCHAR(30),
     IN p_idEvento                VARCHAR(20),
@@ -1422,7 +1294,6 @@ VALUES (p_idActa, p_estadoEquipamientoFinal, p_huboDanios, v_detalleDanios, p_pu
                          puntaje                 = p_puntaje,
                          vistado                 = p_vistado;
 
--- RF-11: el visto bueno del acta decide si el organizador puede volver a reservar
 UPDATE ORGANIZADOR o
     JOIN EVENTO e ON e.idOrganizador = o.idAsistente
     SET o.tieneOportunidad = p_vistado
@@ -1470,7 +1341,6 @@ UPDATE ORGANIZADOR o
 WHERE a.idActa = p_idActa;
 END$$
 
--- Borra el acta; ACTA_SALIDA se borra sola por ON DELETE CASCADE
 CREATE PROCEDURE sp_eliminar_acta_salida(
     IN p_idActa VARCHAR(30)
 )
@@ -1514,8 +1384,6 @@ FROM ACTA a
 ORDER BY a.fechaHoraRegistro DESC;
 END$$
 
--- Rating del organizador = promedio de puntajes (0-5) de sus actas de salida.
--- Sin actas evaluadas devuelve 5.00 (igual que el valor inicial en Java).
 CREATE PROCEDURE sp_obtener_rating_organizador(
     IN p_idOrganizador INT
 )
@@ -1528,9 +1396,6 @@ FROM EVENTO e
 WHERE e.idOrganizador = p_idOrganizador;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.15 REGISTRO_APROBACION
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_aprobacion(
     OUT p_idAprobacion   INT UNSIGNED,
     IN  p_idEvento       VARCHAR(20),
@@ -1608,9 +1473,6 @@ FROM REGISTRO_APROBACION
 WHERE idAprobacion = p_idAprobacion;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.16 REGISTRO_AUDITORIA (RF-12)
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_auditoria(
     OUT p_idRegistro        INT UNSIGNED,
     IN  p_idUsuario         INT UNSIGNED,
@@ -1649,11 +1511,6 @@ FROM REGISTRO_AUDITORIA
 ORDER BY fechaHora DESC;
 END$$
 
--- ---------------------------------------------------------------------
--- 5.17 USUARIO (login institucional PUCP, RF-01, RNF-04, RNF-07)
--- ---------------------------------------------------------------------
-
--- Crea la cuenta de un asistente ya registrado (uso administrativo)
 CREATE PROCEDURE sp_insertar_usuario(
     OUT p_idUsuario   INT,
     IN  p_idAsistente INT
@@ -1663,8 +1520,6 @@ INSERT INTO USUARIO (idAsistente) VALUES (p_idAsistente);
 SET p_idUsuario = LAST_INSERT_ID();
 END$$
 
--- Primer login: busca al asistente por su correo PUCP y le crea la cuenta si no tiene.
--- Devuelve el idUsuario, o 0 si el correo no pertenece a ningun asistente activo.
 CREATE PROCEDURE sp_registrar_usuario_por_correo(
     OUT p_idUsuario INT,
     IN  p_correo    VARCHAR(100)
@@ -1672,7 +1527,6 @@ CREATE PROCEDURE sp_registrar_usuario_por_correo(
 BEGIN
     DECLARE v_idAsistente INT DEFAULT NULL;
 
-    -- Solo asistentes ACTIVOS: quien fue eliminado (logicamente) ya no puede iniciar sesion.
 SELECT idAsistente INTO v_idAsistente
 FROM ASISTENTE WHERE correoElectronico = p_correo AND esActivo = 'ACTIVO' LIMIT 1;
 
@@ -1684,7 +1538,6 @@ SELECT idUsuario INTO p_idUsuario FROM USUARIO WHERE idAsistente = v_idAsistente
 END IF;
 END$$
 
--- Guarda la sesion al iniciar sesion o la renueva (RNF-07: 15 min de inactividad)
 CREATE PROCEDURE sp_actualizar_sesion_usuario(
     IN p_idUsuario             INT,
     IN p_tokenSesionHash       CHAR(64),
@@ -1708,7 +1561,6 @@ SET tokenSesionHash       = NULL,
 WHERE idUsuario = p_idUsuario;
 END$$
 
--- Borra solo la cuenta de acceso; el ASISTENTE se mantiene
 CREATE PROCEDURE sp_eliminar_usuario(
     IN p_idUsuario INT
 )
@@ -1716,7 +1568,6 @@ BEGIN
 DELETE FROM USUARIO WHERE idUsuario = p_idUsuario;
 END$$
 
--- Todos los SELECT devuelven las mismas columnas para mapear igual en el DAO
 CREATE PROCEDURE sp_listar_usuarios()
 BEGIN
 SELECT u.idUsuario, u.tokenSesionHash, u.fechaExpiracionSesion, u.fechaUltimoAcceso,
@@ -1757,7 +1608,6 @@ FROM USUARIO u
 WHERE a.correoElectronico = p_correo;
 END$$
 
--- Se busca por el HASH del token (el token original nunca se guarda)
 CREATE PROCEDURE sp_obtener_usuario_por_token(
     IN p_tokenSesionHash CHAR(64)
 )
@@ -1774,25 +1624,8 @@ END$$
 
 DELIMITER ;
 
--- =====================================================================
--- EVENTIA - Datos de ejemplo (el mismo escenario de PruebaFlujoEventia)
---
--- Ejecutar DESPUES de todos los scripts (paso 10 del LEEME.txt), sobre la BD
--- recien creada con 01_Eventia_Tablas.sql. Las fechas son relativas a HOY,
--- asi los eventos "futuros" siempre quedan en el futuro.
---
--- Escenario:
---   EV-001  Taller de Java        APROBADO   (autoridad y administrador aprobaron) con inscritos
---   EV-002  Charla de IA          PENDIENTE  (esperando a la AUTORIDAD - paso 1)
---   EV-003  Congreso de Software  PENDIENTE  (autoridad aprobo, esperando al ADMINISTRADOR - paso 2)
---   EV-004  Hackaton nocturna     RECHAZADO  (la autoridad rechazo con motivo)
---   EV-005  Feria de clubes       APROBADO y YA REALIZADO (con acta de recepcion y de salida 4/5)
--- =====================================================================
 USE eventia;
 
--- ---------------------------------------------------------------------
--- 1. Estructura: direcciones, oficinas y espacios
--- ---------------------------------------------------------------------
 INSERT INTO DIRECCION (idDireccion, nombre) VALUES
                                                 (1, 'Direccion de Asuntos Estudiantiles'),
                                                 (2, 'Direccion de Tecnologias de Informacion');
@@ -1814,7 +1647,6 @@ INSERT INTO ESPACIO (idEspacio, nombre, tipoEspacio, ubicacion, capacidadMaxima,
                                                                                                         (6, 'Sala de estudio BC-301',   'SALA_ESTUDIO',        'Biblioteca Central',      35, 'DISPONIBLE', 1),
                                                                                                         (7, 'Explanada de Letras',      'AREA_VERDE',          'Frente a Letras',        500, 'DISPONIBLE', 1);
 
--- Catalogo maestro de equipamiento: alimenta el autocompletado del inventario (RF-03).
 INSERT INTO ARTICULO (idArticulo, nombre) VALUES
                                               (1,  'Proyector multimedia'),   (2,  'Silla apilable'),
                                               (3,  'Computadora de escritorio'), (4, 'Pizarra acrilica'),
@@ -1836,11 +1668,6 @@ INSERT INTO ITEM_INVENTARIO (idEspacio, idArticulo, cantidad) VALUES
                                                                   (6, 13, 8), (6, 4, 2),    (6, 10, 10),
                                                                   (7, 2, 100), (7, 6, 1);
 
--- ---------------------------------------------------------------------
--- 2. Personas y roles
---    Categorias: 2 = AUTORIDADES_UNIDAD_ACADEMICA, 4 = CARGOS_ADMINISTRATIVOS,
---                5 = AGRUPACION_ESTUDIANTIL, 7 = ESTUDIANTE (no puede reservar)
--- ---------------------------------------------------------------------
 INSERT INTO ASISTENTE (idAsistente, documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno,
                        correoElectronico, idCategoriaUsuario) VALUES
                                                                   (1, '70100001', '19950001', 'Rosa',   'Quispe',  'Luna',  'rquispe@pucp.edu.pe',  4),
@@ -1852,24 +1679,16 @@ INSERT INTO ASISTENTE (idAsistente, documentoIdentidad, codigoPUCP, nombres, ape
                                                                   (7, '70100007', '20230007', 'Bruno',  'Diaz',    'Soto',  'a20230007@pucp.edu.pe', 7),
                                                                   (8, '70100008', '20230008', 'Carla',  'Ramos',   'Gil',   'a20230008@pucp.edu.pe', 7);
 
--- Administradores: cada uno encargado de una oficina (dan el 2do visto bueno de sus espacios)
 INSERT INTO ADMINISTRADOR (idAsistente, cargo, idOficina) VALUES
                                                               (1, 'Jefa de Infraestructura',        1),
                                                               (2, 'Coordinador de Laboratorios TI', 2);
 
--- Autoridad: da el 1er visto bueno
 INSERT INTO AUTORIDAD (idAsistente) VALUES (3);
 
--- Organizadores: Lucia (agrupacion, puede reservar) y Diego (estudiante, NO puede reservar)
 INSERT INTO ORGANIZADOR (idAsistente, cargo, telefonoContacto, descripcion, tieneOportunidad) VALUES
                                                                                                   (4, 'Presidenta del Club de Programacion', '987654321', 'Agrupacion estudiantil de la FCI', TRUE),
                                                                                                   (5, 'Estudiante',                          '912345678', 'Estudiante sin permiso de reserva', TRUE);
 
--- USUARIO no se inserta: la cuenta se crea sola en el primer login PUCP (RF-01).
-
--- ---------------------------------------------------------------------
--- 3. Eventos (fechas relativas a hoy)
--- ---------------------------------------------------------------------
 INSERT INTO EVENTO (idEvento, nombre, descripcion, tipoEvento, tipoModalidad, tipoEstadoEvento,
                     fecha, horaInicio, horaFin, idEspacio, idOrganizador) VALUES
                                                                               ('EV-001', 'Taller de Java con BD', 'Taller practico de JDBC y procedimientos almacenados',
@@ -1888,40 +1707,25 @@ INSERT INTO REQUISITO_EVENTO (idEvento, descripcion) VALUES
                                                          ('EV-001', 'Conocimientos basicos de SQL'),
                                                          ('EV-003', 'Inscripcion previa obligatoria');
 
--- ---------------------------------------------------------------------
--- 4. Aprobaciones (RF-08): paso 1 AUTORIDAD (Carlos = 3), paso 2 ADMINISTRADOR del espacio
---    Espacio 2 -> oficina 2 -> Jorge (2) | Espacios 1 y 3 -> oficina 1 -> Rosa (1)
--- ---------------------------------------------------------------------
 INSERT INTO REGISTRO_APROBACION (idEvento, tipoAprobacion, estadoAprobacion, esObligatoria,
                                  fechaEmision, fechaRespuesta, motivoRechazo, idResponsable) VALUES
-                                                                                                 -- EV-001: aprobado en ambos pasos
                                                                                                  ('EV-001', 'AUTORIDAD',             'APROBADO',  TRUE, NOW() - INTERVAL 6 DAY, NOW() - INTERVAL 5 DAY, NULL, 3),
                                                                                                  ('EV-001', 'ADMINISTRADOR_ESPACIO', 'APROBADO',  TRUE, NOW() - INTERVAL 5 DAY, NOW() - INTERVAL 4 DAY, NULL, 2),
-                                                                                                 -- EV-002: esperando a la autoridad
                                                                                                  ('EV-002', 'AUTORIDAD',             'PENDIENTE', TRUE, NOW() - INTERVAL 1 DAY, NULL, NULL, 3),
-                                                                                                 -- EV-003: la autoridad aprobo, falta el administrador del auditorio (Rosa)
                                                                                                  ('EV-003', 'AUTORIDAD',             'APROBADO',  TRUE, NOW() - INTERVAL 3 DAY, NOW() - INTERVAL 2 DAY, NULL, 3),
                                                                                                  ('EV-003', 'ADMINISTRADOR_ESPACIO', 'PENDIENTE', TRUE, NOW() - INTERVAL 2 DAY, NULL, NULL, 1),
-                                                                                                 -- EV-004: rechazado por la autoridad
                                                                                                  ('EV-004', 'AUTORIDAD',             'RECHAZADO', TRUE, NOW() - INTERVAL 4 DAY, NOW() - INTERVAL 3 DAY,
                                                                                                   'El horario excede el permitido en el campus', 3),
-                                                                                                 -- EV-005: aprobado (ya se realizo)
                                                                                                  ('EV-005', 'AUTORIDAD',             'APROBADO',  TRUE, NOW() - INTERVAL 20 DAY, NOW() - INTERVAL 19 DAY, NULL, 3),
                                                                                                  ('EV-005', 'ADMINISTRADOR_ESPACIO', 'APROBADO',  TRUE, NOW() - INTERVAL 19 DAY, NOW() - INTERVAL 18 DAY, NULL, 1);
 
--- ---------------------------------------------------------------------
--- 5. Inscripciones (solo en eventos APROBADOS)
--- ---------------------------------------------------------------------
 INSERT INTO INSCRIPCION (idAsistente, idEvento, fechaInscripcion, estadoInscripcion, asistioAlEvento) VALUES
                                                                                                           (6, 'EV-001', NOW() - INTERVAL 3 DAY,  'CONFIRMADA', FALSE),
                                                                                                           (7, 'EV-001', NOW() - INTERVAL 2 DAY,  'CONFIRMADA', FALSE),
                                                                                                           (8, 'EV-001', NOW() - INTERVAL 1 DAY,  'CANCELADA',  FALSE),
-                                                                                                          (6, 'EV-005', NOW() - INTERVAL 15 DAY, 'CONFIRMADA', TRUE),   -- asistio
-                                                                                                          (8, 'EV-005', NOW() - INTERVAL 14 DAY, 'CONFIRMADA', FALSE);  -- no asistio
+                                                                                                          (6, 'EV-005', NOW() - INTERVAL 15 DAY, 'CONFIRMADA', TRUE),
+                                                                                                          (8, 'EV-005', NOW() - INTERVAL 14 DAY, 'CONFIRMADA', FALSE);
 
--- ---------------------------------------------------------------------
--- 6. Actas del evento ya realizado (EV-005): recepcion y salida con calificacion 4/5
--- ---------------------------------------------------------------------
 INSERT INTO ACTA (idActa, tipoActa, idEvento, estadoEspacio, observaciones, fechaHoraRegistro) VALUES
                                                                                                    ('REC-EV-005', 'RECEPCION', 'EV-005', 'BUENO',   'Se entrega la sala limpia y ordenada',
                                                                                                     TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 5 DAY), '09:45:00')),
@@ -1934,9 +1738,6 @@ INSERT INTO ACTA_RECEPCION (idActa, mobiliarioCompleto, observacionesEntrega) VA
 INSERT INTO ACTA_SALIDA (idActa, estadoEquipamientoFinal, huboDanios, detalleDanios, puntaje, vistado) VALUES
     ('SAL-EV-005', 'Proyector operativo', TRUE, 'Una silla con rayones leves', 4, TRUE);
 
--- ---------------------------------------------------------------------
--- 7. Notificaciones (RF-10) y auditoria (RF-12)
--- ---------------------------------------------------------------------
 INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, rol) VALUES
                                                                                                          ('Evento aprobado',   'Tu evento ''Taller de Java con BD'' fue APROBADO y ya es publico.',
                                                                                                           NOW() - INTERVAL 4 DAY, 'ENVIADA', 4, 'EV-001', 'ORGANIZADOR'),
@@ -1956,12 +1757,6 @@ INSERT INTO REGISTRO_AUDITORIA (idUsuario, accionRealizada, entidadAfectada, idE
                                                                                     (NULL, 'REGISTRAR_ACTA_SALIDA',         'ActaDeSalida',       0, NULL,        'puntaje=4, vistado=true', 'Acta SAL-EV-005 del evento EV-005', NOW() - INTERVAL 5 DAY);
 
 
--- =====================================================================
--- 6. PROCEDIMIENTOS COMPLEMENTARIOS
---    Se agregaron despues de la seccion 5 porque dependen de los datos
---    iniciales ya insertados. Forman parte de ESTE mismo script: no existe
---    ningun otro archivo .sql del proyecto.
--- =====================================================================
 USE eventia;
 
 DROP PROCEDURE IF EXISTS sp_actualizar_estado_evento;
@@ -2012,34 +1807,9 @@ END //
 
 DELIMITER ;
 
--- #####################################################################
--- ## Usuarios, vista de cuentas, reglas de aprobacion
--- ## (procedimientos-usuario.sql)
--- #####################################################################
-
--- =====================================================================
--- EVENTIA - procedimientos-usuario.sql            (Integrante 1: RF-01, RF-02)
--- Ejecutar DESPUES de eventiaFinal.sql. Contiene:
---   1. Cambios de tablas (idempotentes)
---   2. Vista vw_cuenta (persona + categoria + roles)
---   3. Procedimientos de inicio de sesion y gestion de usuarios/asistentes
--- Es IDEMPOTENTE: se puede volver a ejecutar sin errores ni perdida de datos.
--- Las cuentas de prueba estan aparte, en datos-prueba-usuarios.sql.
--- =====================================================================
 USE eventia;
--- Las tildes (Círculo, Ramírez...) se guardan bien aunque el cliente use otra codificación.
 SET NAMES utf8mb4;
 
--- ---------------------------------------------------------------------
--- 1. Cambios de tablas
---    tipoCuenta: las organizaciones estudiantiles ingresan con su correo.
---    rolExterno: rol que declara la API de autenticacion de la PUCP al iniciar sesion
---                (ASISTENTE, ORGANIZADOR, AUTORIDAD o ADMINISTRADOR). NULL = cuenta
---                creada a mano en Eventia.
---    unidad:     nombre con el que el organizador figura en sus eventos
---                (ej. "Facultad de Derecho", "Círculo de IA PUCP").
--- ---------------------------------------------------------------------
--- Ayudante: agrega una columna solo si todavia no existe.
 DROP PROCEDURE IF EXISTS sp_agregar_columna_si_falta;
 DELIMITER $$
 CREATE PROCEDURE sp_agregar_columna_si_falta(
@@ -2064,15 +1834,10 @@ CALL sp_agregar_columna_si_falta('ASISTENTE', 'tipoCuenta',
      "ENUM('PERSONA','ORGANIZACION_ESTUDIANTIL') NOT NULL DEFAULT 'PERSONA'");
 CALL sp_agregar_columna_si_falta('ASISTENTE', 'rolExterno', 'VARCHAR(20) NULL');
 CALL sp_agregar_columna_si_falta('ORGANIZADOR', 'unidad', 'VARCHAR(100) NULL');
--- idAutoridad: la Autoridad de la direccion (una sola por direccion; NULL = aun sin asignar).
 CALL sp_agregar_columna_si_falta('DIRECCION', 'idAutoridad', 'INT UNSIGNED NULL');
 
 DROP PROCEDURE IF EXISTS sp_agregar_columna_si_falta;
 
--- Estructura institucional:
---   * Una DIRECCION tiene UNA sola autoridad (DIRECCION.idAutoridad); una Autoridad puede tener varias direcciones.
---   * Una OFICINA tiene UN solo administrador (UNIQUE idOficina); un Administrador puede tener varias oficinas,
---     por eso la clave de ADMINISTRADOR pasa de (idAsistente) a (idAsistente, idOficina).
 DROP PROCEDURE IF EXISTS sp_ajustar_clave_administrador;
 DELIMITER $$
 CREATE PROCEDURE sp_ajustar_clave_administrador()
@@ -2093,13 +1858,6 @@ DELIMITER ;
 CALL sp_ajustar_clave_administrador();
 DROP PROCEDURE IF EXISTS sp_ajustar_clave_administrador;
 
--- ---------------------------------------------------------------------
--- 2. Vista de cuenta: todo lo que el login y la pantalla de usuarios
---    necesitan, en una sola consulta. UNA fila por persona: la oficina sale de
---    una subconsulta que solo considera oficinas ACTIVAS y, si alguien
---    administrara varias, elige siempre la de menor id; asi el LEFT JOIN
---    nunca duplica filas.
--- ---------------------------------------------------------------------
 CREATE OR REPLACE VIEW vw_cuenta AS
 SELECT a.idAsistente,
        a.codigoPUCP,
@@ -2132,9 +1890,6 @@ SELECT a.idAsistente,
   LEFT JOIN ORGANIZADOR org  ON org.idAsistente = a.idAsistente
   LEFT JOIN USUARIO u        ON u.idAsistente   = a.idAsistente;
 
--- ---------------------------------------------------------------------
--- 3. Procedimientos
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_obtener_cuenta_por_identificador;
 DROP PROCEDURE IF EXISTS sp_obtener_cuenta_por_id;
 DROP PROCEDURE IF EXISTS sp_listar_cuentas;
@@ -2151,11 +1906,6 @@ DROP PROCEDURE IF EXISTS sp_obtener_asistente_por_id;
 
 DELIMITER $$
 
--- RF-01: se ingresa con el codigo PUCP o con el correo institucional.
--- Primero se resuelve el id con busquedas directas por los indices unicos
--- (uq_asistente_codigo / uq_asistente_correo; la collation de la columna ya ignora
--- mayusculas, asi que no se aplica LOWER() a la columna) y luego se lee la vista
--- por clave primaria. Los ORDER BY hacen determinista el LIMIT 1.
 CREATE PROCEDURE sp_obtener_cuenta_por_identificador(
     IN p_identificador VARCHAR(100)
 )
@@ -2194,8 +1944,6 @@ BEGIN
     SELECT * FROM vw_cuenta ORDER BY apellidoPaterno, nombres, idAsistente;
 END$$
 
--- Personas que pueden quedar a cargo de una oficina nueva: activas y que no sean
--- organizaciones ni estudiantes. Un administrador puede tener varias oficinas.
 CREATE PROCEDURE sp_listar_candidatos_administrador()
 BEGIN
     SELECT *
@@ -2206,16 +1954,6 @@ BEGIN
      ORDER BY apellidoPaterno, nombres, idAsistente;
 END$$
 
--- Deja las filas de rol de acuerdo con la categoria y los cargos, en ambos sentidos.
--- Los roles son ACUMULATIVOS: un Administrador o una Autoridad tambien pueden ser
--- Asistentes y Organizadores (organizar y reservar), por eso:
---   * ORGANIZADOR: existe si la categoria puede reservar O la persona es administradora
---     (administra una oficina o la API la declara ADMINISTRADOR) o autoridad.
---   * AUTORIDAD  : existe para las categorias de autoridad; no se quita a un administrador.
--- EXCEPCION: un ESTUDIANTE es solo estudiante. Nunca recibe (y se le quitan) las filas
--- AUTORIDAD y ORGANIZADOR, aunque tenga rolExterno o una fila en ADMINISTRADOR.
--- Lo que ya no corresponde se QUITA, salvo un ORGANIZADOR con eventos (EVENTO.idOrganizador
--- lo referencia), que se conserva para no perder el historial.
 CREATE PROCEDURE sp_sincronizar_roles_asistente(
     IN p_idAsistente INT UNSIGNED
 )
@@ -2262,8 +2000,6 @@ BEGIN
     END IF;
 END$$
 
--- Ultimo acceso: la fila de USUARIO se crea en el primer ingreso (RF-01).
--- Idempotente: si ya existe, solo actualiza la fecha.
 CREATE PROCEDURE sp_registrar_acceso(
     IN p_idAsistente INT UNSIGNED
 )
@@ -2273,7 +2009,6 @@ BEGIN
     ON DUPLICATE KEY UPDATE fechaUltimoAcceso = NOW();
 END$$
 
--- Guarda el rol que informo la API de la PUCP en el ultimo inicio de sesion.
 CREATE PROCEDURE sp_actualizar_rol_externo(
     IN p_idAsistente INT UNSIGNED,
     IN p_rolExterno  VARCHAR(20)
@@ -2282,8 +2017,6 @@ BEGIN
     UPDATE ASISTENTE SET rolExterno = p_rolExterno WHERE idAsistente = p_idAsistente;
 END$$
 
--- Direccion de una Autoridad: la direccion tiene UNA sola autoridad (la anterior deja de serlo) y una
--- Autoridad puede tener varias direcciones. La autoridad anterior no puede quedar sin ninguna direccion.
 CREATE PROCEDURE sp_asignar_autoridad_direccion(
     IN p_idDireccion INT UNSIGNED,
     IN p_idAutoridad INT UNSIGNED
@@ -2309,8 +2042,6 @@ BEGIN
     UPDATE DIRECCION SET idAutoridad = p_idAutoridad WHERE idDireccion = p_idDireccion;
 END$$
 
--- Alta de persona (misma firma que usa AsistenteDAOImpl). Valida categoria y
--- estado (vacio/NULL = ACTIVO) y crea los roles que la categoria exige.
 CREATE PROCEDURE sp_insertar_asistente(
     IN p_documentoIdentidad VARCHAR(15),
     IN p_codigoPUCP         VARCHAR(8),
@@ -2320,7 +2051,7 @@ CREATE PROCEDURE sp_insertar_asistente(
     IN p_correoElectronico  VARCHAR(100),
     IN p_esActivo           VARCHAR(10),
     IN p_categoriaUsuario   VARCHAR(40),
-    IN p_tipoCuenta         VARCHAR(30)     -- NULL = PERSONA
+    IN p_tipoCuenta         VARCHAR(30)
 )
 BEGIN
     DECLARE v_idCategoria TINYINT UNSIGNED DEFAULT NULL;
@@ -2355,7 +2086,6 @@ BEGIN
     SELECT v_id AS idAsistente;
 END$$
 
--- Modificacion de persona: un cambio de categoria reajusta tambien sus roles.
 CREATE PROCEDURE sp_modificar_asistente(
     IN p_idAsistente        INT UNSIGNED,
     IN p_documentoIdentidad VARCHAR(15),
@@ -2366,7 +2096,7 @@ CREATE PROCEDURE sp_modificar_asistente(
     IN p_correoElectronico  VARCHAR(100),
     IN p_esActivo           VARCHAR(10),
     IN p_categoriaUsuario   VARCHAR(40),
-    IN p_tipoCuenta         VARCHAR(30)     -- NULL = conservar el actual
+    IN p_tipoCuenta         VARCHAR(30)
 )
 BEGIN
     DECLARE v_idCategoria TINYINT UNSIGNED DEFAULT NULL;
@@ -2407,7 +2137,6 @@ BEGIN
     CALL sp_sincronizar_roles_asistente(p_idAsistente);
 END$$
 
--- Lecturas de ASISTENTE (las usa AsistenteDAOImpl): ahora incluyen tipoCuenta.
 CREATE PROCEDURE sp_listar_asistentes()
 BEGIN
     SELECT a.idAsistente, a.documentoIdentidad, a.codigoPUCP, a.nombres,
@@ -2432,19 +2161,6 @@ END$$
 
 DELIMITER ;
 
--- ---------------------------------------------------------------------
--- 4. Reglas de aprobacion de espacios (matriz por direccion)
---    Estructura: Direccion 1--1 Autoridad (una autoridad puede tener varias direcciones);
---                Direccion 1--N Oficinas; Oficina 1--1 Administrador (un administrador puede tener
---                varias oficinas); Oficina 1--N Espacios.
---    "Misma direccion": la direccion de la oficina duena del espacio es una de las direcciones de la
---    Autoridad (DIRECCION.idAutoridad) o de las oficinas del Administrador (DIRECCION_OFICINA).
---      Autoridad  -> espacio de SU direccion ........ ADMIN            (1 aprobacion: administrador del espacio)
---      Autoridad  -> espacio de OTRA direccion ...... AUTORIDAD_ADMIN   (2 aprobaciones)
---      Administrador -> espacio de SU direccion ..... AUTORIDAD         (1 aprobacion: autoridad de esa direccion)
---      Administrador -> OTRA direccion, organizador comun u organizacion estudiantil ... AUTORIDAD_ADMIN
---    Si una persona es Administrador y Autoridad, cuenta como Administrador (igual que rolMasAlto).
--- ---------------------------------------------------------------------
 DROP FUNCTION IF EXISTS fn_ruta_aprobacion;
 DROP FUNCTION IF EXISTS fn_autoridad_puede_aprobar;
 DROP FUNCTION IF EXISTS fn_administrador_puede_aprobar;
@@ -2452,8 +2168,6 @@ DROP PROCEDURE IF EXISTS sp_ruta_aprobacion;
 DROP PROCEDURE IF EXISTS sp_autoridad_puede_aprobar;
 DROP PROCEDURE IF EXISTS sp_administrador_puede_aprobar;
 
--- Son PROCEDIMIENTOS con parametro OUT (no funciones): en la RDS con binlog, CREATE FUNCTION exige
--- el privilegio SUPER o log_bin_trust_function_creators (error 1419).
 DELIMITER $$
 
 CREATE PROCEDURE sp_ruta_aprobacion(
@@ -2477,7 +2191,6 @@ ruta: BEGIN
         LEAVE ruta;
     END IF;
 
-    -- Administrador: pertenece a al menos una oficina (ADMINISTRADOR).
     IF EXISTS (SELECT 1 FROM ADMINISTRADOR ad
                  JOIN OFICINA o ON o.idOficina = ad.idOficina AND o.tipoEstado = 'ACTIVO'
                 WHERE ad.idAsistente = p_idOrganizador) THEN
@@ -2501,8 +2214,6 @@ ruta: BEGIN
     END IF;
 END$$
 
--- Visto bueno (paso AUTORIDAD): lo da la Autoridad de la direccion a la que pertenece el espacio.
--- Si esa direccion todavia no tiene autoridad asignada, cualquier Autoridad puede (para no bloquear la solicitud).
 CREATE PROCEDURE sp_autoridad_puede_aprobar(
     IN  p_idResponsable INT UNSIGNED,
     IN  p_idEvento      VARCHAR(20),
@@ -2544,7 +2255,6 @@ autoridad: BEGIN
                            WHERE e.idEspacio = v_idEspacio AND d.idAutoridad = p_idResponsable);
 END$$
 
--- Aprobacion del uso del espacio: solo el administrador de la oficina duena del espacio.
 CREATE PROCEDURE sp_administrador_puede_aprobar(
     IN  p_idResponsable INT UNSIGNED,
     IN  p_idEvento      VARCHAR(20),
@@ -2561,22 +2271,9 @@ END$$
 
 DELIMITER ;
 
--- #####################################################################
--- ## Cuentas de prueba 9 a 12 (las usan los datos de actas y notificaciones)
--- ## (datos-prueba-usuarios.sql)
--- #####################################################################
-
--- =====================================================================
--- EVENTIA - datos-prueba-usuarios.sql   (SOLO datos de prueba; no es estructura)
--- Ejecutar DESPUES de procedimientos-usuario.sql y ANTES de los demas scripts de
--- procedimientos/datos (acta, notificacion...) que usan los ids 9 a 12.
--- No hace UPDATE sobre registros existentes: nunca pisa datos reales. Se puede
--- ejecutar varias veces (INSERT IGNORE). NO ejecutar en produccion.
--- =====================================================================
 USE eventia;
 SET NAMES utf8mb4;
 
--- Cuentas de prueba (ids 9 a 12; otros scripts de datos las referencian).
 INSERT IGNORE INTO ASISTENTE (idAsistente, documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno,
                               correoElectronico, idCategoriaUsuario, tipoCuenta)
 SELECT 9,  '72210958', '20210958', 'Astrid Carolina', 'Serna', 'Garrampie', 'a.serna@pucp.edu.pe',
@@ -2591,31 +2288,18 @@ UNION ALL
 SELECT 12, '42212601', '20212601', 'Antonio Valentino', 'Ramírez', 'Guzmán', 'a.ramirez@pucp.edu.pe',
        idCategoriaUsuario, 'PERSONA' FROM CATEGORIA_USUARIO WHERE nombre = 'AUTORIDADES_UNIDAD_ACADEMICA';
 
--- Roles de las cuentas nuevas (con la unidad con la que figuran en sus eventos).
 INSERT IGNORE INTO ORGANIZADOR (idAsistente, cargo, telefonoContacto, descripcion, tieneOportunidad, unidad) VALUES
     (11, 'Organización estudiantil', NULL, 'Agrupación de IA de Ingeniería Informática', TRUE, 'Círculo de IA PUCP'),
     (12, 'Director de estudios de Derecho', NULL, NULL, TRUE, 'Facultad de Derecho');
 
--- Las filas de rol que pide la categoria de cada cuenta (no toca las ya existentes).
 CALL sp_sincronizar_roles_asistente(9);
 CALL sp_sincronizar_roles_asistente(10);
 CALL sp_sincronizar_roles_asistente(11);
 CALL sp_sincronizar_roles_asistente(12);
 
--- #####################################################################
--- ## Direcciones y oficinas
--- ## (procedimientos-organizacion.sql)
--- #####################################################################
-
--- =====================================================================
--- EVENTIA - procedimientos-organizacion.sql        (Integrante 1: RF-02)
--- Direcciones y oficinas. Ejecutar DESPUES de procedimientos-usuario.sql.
--- =====================================================================
 USE eventia;
--- Las tildes (Círculo, Ramírez...) se guardan bien aunque el cliente use otra codificación.
 SET NAMES utf8mb4;
 
--- Oficina + direccion padre + administrador + espacios activos a su cargo.
 CREATE OR REPLACE VIEW vw_oficina_detalle AS
 SELECT o.idOficina,
        o.nombre,
@@ -2655,10 +2339,6 @@ BEGIN
     SELECT * FROM vw_oficina_detalle WHERE idOficina = p_idOficina LIMIT 1;
 END$$
 
--- Registra la oficina, su direccion padre y (opcional) su administrador en
--- UNA sola transaccion: si algo falla, no queda una oficina a medias.
--- Al editar NO se usa este procedimiento sino sp_modificar_oficina, que no
--- toca la direccion padre ni el administrador: por eso quedan fijos.
 CREATE PROCEDURE sp_registrar_oficina_completa(
     OUT p_idOficina       INT,
     IN  p_nombre          VARCHAR(100),
@@ -2680,8 +2360,6 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La direccion padre no existe o esta inactiva.';
     END IF;
 
-    -- Una oficina tiene UN solo administrador (nueva oficina: ninguno todavia); una persona puede
-    -- administrar varias oficinas. Debe ser una persona activa que no sea estudiante.
     IF p_idAdministrador IS NOT NULL
        AND NOT EXISTS (SELECT 1 FROM ASISTENTE a JOIN CATEGORIA_USUARIO c ON c.idCategoriaUsuario = a.idCategoriaUsuario
                         WHERE a.idAsistente = p_idAdministrador AND a.esActivo = 'ACTIVO'
@@ -2708,32 +2386,13 @@ END$$
 
 DELIMITER ;
 
--- #####################################################################
--- ## Espacios, inventario y bloqueos
--- ## (procedimientos-espacio.sql)
--- #####################################################################
-
--- =====================================================================
--- procedimientos-espacio.sql  (Integrante 2)
--- Se ejecuta DESPUES de eventiaFinal.sql. NO se edita eventiaFinal.sql.
--- Es re-ejecutable: ALTER con MODIFY, columnas con comprobacion previa
--- y todos los procedimientos con DROP IF EXISTS.
--- Errores de negocio:
---   SQLSTATE '45000' -> ValidacionException (HTTP 400)
---   SQLSTATE '45001' -> NoEncontradoException (HTTP 404)
--- =====================================================================
 USE eventia;
 
--- ---------------------------------------------------------------------
--- 1. ALTER (por si la BD de RDS aun tiene el esquema antiguo)
--- ---------------------------------------------------------------------
 ALTER TABLE ESPACIO MODIFY tipoEspacio
     ENUM('SALON','LABORATORIO','AUDITORIO','CANCHA_DEPORTIVA','SALA_ESTUDIO','SALA_USOS_MULTIPLES','AREA_VERDE') NOT NULL;
 ALTER TABLE ESPACIO MODIFY estado
     ENUM('DISPONIBLE','EN_MANTENIMIENTO','DANIADO','DE_BAJA') NOT NULL DEFAULT 'DISPONIBLE';
 
--- Columnas nuevas (la pantalla ya las maneja). ADD COLUMN IF NOT EXISTS no
--- existe en MySQL: este procedimiento temporal lo hace re-ejecutable.
 DROP PROCEDURE IF EXISTS sp_tmp_agregar_columna;
 DELIMITER $$
 CREATE PROCEDURE sp_tmp_agregar_columna(
@@ -2761,9 +2420,6 @@ CALL sp_tmp_agregar_columna('ITEM_INVENTARIO', 'estado',
 
 DROP PROCEDURE sp_tmp_agregar_columna;
 
--- ---------------------------------------------------------------------
--- 2. Limpieza
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_insertar_espacio;
 DROP PROCEDURE IF EXISTS sp_modificar_espacio;
 DROP PROCEDURE IF EXISTS sp_obtener_espacio_por_id;
@@ -2792,9 +2448,6 @@ DROP PROCEDURE IF EXISTS sp_obtener_bloqueo_por_id;
 
 DELIMITER $$
 
--- ---------------------------------------------------------------------
--- ESPACIO
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_espacio(
     OUT p_idEspacio       INT,
     IN  p_nombre          VARCHAR(100),
@@ -2836,9 +2489,6 @@ VALUES (TRIM(p_nombre), p_tipoEspacio, TRIM(p_ubicacion), p_capacidadMaxima, p_i
 SET p_idEspacio = LAST_INSERT_ID();
 END$$
 
--- Modifica los datos del espacio. p_estado se ignora a proposito (se conserva
--- para no cambiar la firma que usa el DAO): el estado solo cambia con
--- sp_cambiar_estado_espacio, que valida la regla de la baja.
 CREATE PROCEDURE sp_modificar_espacio(
     IN p_idEspacio       INT,
     IN p_nombre          VARCHAR(100),
@@ -2884,7 +2534,6 @@ SET nombre          = TRIM(p_nombre),
 WHERE idEspacio = p_idEspacio;
 END$$
 
--- Incluye nombreOficina (antes solo lo devolvia el listado)
 CREATE PROCEDURE sp_obtener_espacio_por_id(IN p_idEspacio INT)
 BEGIN
 SELECT e.*, o.nombre AS nombreOficina
@@ -2893,8 +2542,6 @@ FROM ESPACIO e
 WHERE e.idEspacio = p_idEspacio;
 END$$
 
--- Cambia el estado (habilitar, DANIADO, EN_MANTENIMIENTO, DE_BAJA).
--- Para DE_BAJA exige que no haya eventos futuros activos.
 CREATE PROCEDURE sp_cambiar_estado_espacio(
     IN p_idEspacio INT,
     IN p_estado    VARCHAR(50)
@@ -2917,13 +2564,11 @@ END IF;
 UPDATE ESPACIO SET estado = p_estado WHERE idEspacio = p_idEspacio;
 END$$
 
--- Baja logica (con validacion)
 CREATE PROCEDURE sp_eliminar_espacio(IN p_idEspacio INT)
 BEGIN
 CALL sp_cambiar_estado_espacio(p_idEspacio, 'DE_BAJA');
 END$$
 
--- GET /espacios con filtros opcionales (NULL o '' = sin filtro)
 CREATE PROCEDURE sp_listar_espacios_filtros(
     IN p_texto       VARCHAR(100),
     IN p_tipo        VARCHAR(50),
@@ -2945,7 +2590,6 @@ WHERE (NULLIF(p_texto,'') IS NULL
 ORDER BY e.nombre;
 END$$
 
--- GET /espacios/disponibles  (nombre segun la guia)
 CREATE PROCEDURE sp_buscar_espacios_disponibles(
     IN p_fecha     DATE,
     IN p_inicio    TIME,
@@ -2957,7 +2601,6 @@ BEGIN
 SELECT e.*, o.nombre AS nombreOficina
 FROM ESPACIO e
          INNER JOIN OFICINA o ON o.idOficina = e.idOficina
--- EN_MANTENIMIENTO no excluye el espacio: el mantenimiento se evalua por fecha con los bloqueos (abajo).
 WHERE e.estado IN ('DISPONIBLE', 'EN_MANTENIMIENTO')
   AND (p_idOficina IS NULL OR e.idOficina = p_idOficina)
   AND (p_aforo IS NULL OR e.capacidadMaxima >= p_aforo)
@@ -2968,7 +2611,6 @@ WHERE e.estado IN ('DISPONIBLE', 'EN_MANTENIMIENTO')
       AND ev.tipoEstadoEvento NOT IN ('RECHAZADO','CANCELADO')
       AND ev.horaInicio < p_fin AND p_inicio < ev.horaFin)
   AND NOT EXISTS (
-    -- se compara con DATETIME completo: soporta bloqueos de varios dias
     SELECT 1 FROM BLOQUEO_MANTENIMIENTO bm
     WHERE bm.idEspacio = e.idEspacio
       AND bm.estado = 'ACTIVO'
@@ -2977,11 +2619,6 @@ WHERE e.estado IN ('DISPONIBLE', 'EN_MANTENIMIENTO')
 ORDER BY e.nombre;
 END$$
 
--- C1: reservas vigentes que se cruzan con el horario pedido en un espacio.
--- Devuelve una fila por reserva: idEvento, nombre, organizador, horaInicio, horaFin, estado y la
--- prioridad (nivelPrioridad) de su organizador: 1 = la mas alta. Con eso la pantalla calcula en que
--- posicion de la cola quedaria quien pide el mismo horario. p_excluir deja fuera un evento (el propio, al
--- reprogramar). Sin cruces => 0 filas.
 CREATE PROCEDURE sp_conflictos_espacio(
     IN p_idEspacio INT,
     IN p_fecha     DATE,
@@ -3010,10 +2647,6 @@ BEGIN
 END$$
 
 
--- C1: primer bloque libre del mismo tamano a partir de p_inicio.
--- Los candidatos son: la hora pedida, el fin de cada evento y el fin de cada
--- bloqueo de mantenimiento de ese dia.
--- Sin resultado (0 filas) => el backend responde 204.
 CREATE PROCEDURE sp_horario_sugerido(
     IN p_idEspacio INT,
     IN p_fecha     DATE,
@@ -3055,9 +2688,6 @@ ORDER BY c.horaInicio
     LIMIT 1;
 END$$
 
--- ---------------------------------------------------------------------
--- ITEM_INVENTARIO (con estado por item)
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_item_inventario(
     OUT p_idItem    INT,
     IN  p_idEspacio INT,
@@ -3098,7 +2728,6 @@ SELECT idItem INTO v_idItem FROM ITEM_INVENTARIO
 WHERE idEspacio = p_idEspacio AND idArticulo = v_idArticulo;
 
 IF v_idItem IS NOT NULL THEN
-        -- si ya estaba en el espacio, solo suma la cantidad (el estado no cambia)
 IF (SELECT cantidad FROM ITEM_INVENTARIO WHERE idItem = v_idItem) + p_cantidad > 65535 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La cantidad total del articulo en el espacio no puede superar 65535';
 END IF;
@@ -3149,7 +2778,6 @@ IF v_idArticulo IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El articulo esta inactivo en el catalogo';
 END IF;
 
-    -- evita violar uq_item_espacio_articulo al renombrar a un articulo ya presente
     IF EXISTS (SELECT 1 FROM ITEM_INVENTARIO
                WHERE idEspacio = v_idEspacio AND idArticulo = v_idArticulo AND idItem <> p_idItem) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ese articulo ya esta registrado en el espacio';
@@ -3187,15 +2815,7 @@ WHERE i.idEspacio = p_idEspacio
 ORDER BY a.nombre;
 END$$
 
--- ---------------------------------------------------------------------
--- BLOQUEO_MANTENIMIENTO
--- (no cambia ESPACIO.estado: la disponibilidad ya consulta los bloqueos por fecha)
--- sp_listar_bloqueos_por_espacio de eventiaFinal.sql se conserva (solo ACTIVOS).
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_cancelar_eventos_por_mantenimiento$$
--- Un mantenimiento programado cancela las reservas que se cruzan con el, siempre que falten 48 h o mas
--- para que empiecen (con menos tiempo no se permite: hay que resolverlo a mano). Cada organizador recibe
--- una notificacion con el enlace para reprogramar su evento; los inscritos tambien reciben un aviso.
 CREATE PROCEDURE sp_cancelar_eventos_por_mantenimiento(
     IN p_idEspacio INT,
     IN p_inicio    DATETIME,
@@ -3222,7 +2842,6 @@ BEGIN
            AND p_inicio < TIMESTAMP(ev.fecha, ev.horaFin);
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_fin = 1;
 
-    -- Con menos de 48 h de anticipacion no se cancela: se rechaza el mantenimiento.
     SELECT COUNT(*), MIN(CONCAT(ev.nombre, ' (', DATE_FORMAT(ev.fecha, '%d/%m/%Y'), ')'))
       INTO v_cerca, v_primerEvento
       FROM EVENTO ev
@@ -3245,7 +2864,6 @@ BEGIN
         FETCH cur INTO v_idEvento, v_nombre, v_idOrganizador, v_fechaTxt;
         IF v_fin = 1 THEN LEAVE leer; END IF;
 
-        -- Aviso a los inscritos antes de cancelar sus inscripciones.
         INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
         SELECT 'Evento cancelado por mantenimiento',
                CONCAT('«', v_nombre, '» (', v_fechaTxt, ') se canceló porque el espacio ', v_espacio, ' entra en mantenimiento.'),
@@ -3263,7 +2881,6 @@ BEGIN
          WHERE idEvento = v_idEvento AND estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA', 'REPROGRAMADA', 'EN_ESPERA');
         DELETE FROM REGISTRO_APROBACION WHERE idEvento = v_idEvento AND estadoAprobacion = 'PENDIENTE';
 
-        -- Aviso al organizador, con el enlace para reprogramar.
         CALL sp_notificar(v_idOrganizador, 'Tu evento fue cancelado por mantenimiento',
             CONCAT('«', v_nombre, '» (', v_fechaTxt, ') se canceló porque el espacio ', v_espacio,
                    ' entra en mantenimiento. Puedes reprogramarlo en otra fecha u otro espacio.'),
@@ -3294,8 +2911,6 @@ END IF;
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha fin debe ser posterior a la fecha inicio';
 END IF;
 
-    -- Las reservas que se cruzan se cancelan (si faltan 48 h o mas) y sus organizadores reciben aviso
-    -- para reprogramar; con menos de 48 h se rechaza el mantenimiento.
     IF COALESCE(p_estado,'ACTIVO') = 'ACTIVO' THEN
         CALL sp_cancelar_eventos_por_mantenimiento(p_idEspacio, p_fechaHoraInicio, p_fechaHoraFin, p_motivo);
     END IF;
@@ -3335,7 +2950,6 @@ END IF;
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La fecha fin debe ser posterior a la fecha inicio';
 END IF;
 
-    -- Igual que al programar: se cancelan las reservas que se cruzan (48 h o mas) y se avisa a sus organizadores.
     CALL sp_cancelar_eventos_por_mantenimiento(v_idEspacio, p_fechaHoraInicio, p_fechaHoraFin, p_motivo);
 
 UPDATE BLOQUEO_MANTENIMIENTO
@@ -3358,10 +2972,6 @@ FROM BLOQUEO_MANTENIMIENTO
 WHERE idBloqueo = p_idBloqueo;
 END$$
 
--- ---------------------------------------------------------------------
--- ARTICULO (catalogo; nombre unico, categoria y estado).
--- Las tres consultas devuelven las mismas 5 columnas: un solo mapeo en el DAO.
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_insertar_articulo(
     OUT p_idArticulo INT,
     IN  p_nombre     VARCHAR(80),
@@ -3441,7 +3051,6 @@ FROM ARTICULO a
 WHERE a.idArticulo = p_idArticulo;
 END$$
 
--- Autocompletado del inventario: solo articulos ACTIVOS
 CREATE PROCEDURE sp_buscar_articulos(IN p_texto VARCHAR(80))
 BEGIN
 SELECT a.idArticulo, a.nombre, a.categoria, a.estado,
@@ -3456,11 +3065,6 @@ END$$
 
 DELIMITER ;
 
--- ---------------------------------------------------------------------
--- Datos: categorias de los articulos que ya existian (quedaron en '').
--- Se puede ejecutar varias veces. Al consolidar, pasa a insertar-datos.sql.
--- Ajusta las categorias a las que usaba la pantalla.
--- ---------------------------------------------------------------------
 UPDATE ARTICULO SET categoria = CASE
                                     WHEN nombre IN ('Proyector multimedia','Microfono inalambrico','Sistema de sonido','Pantalla LED','Ecran de proyeccion') THEN 'Audiovisual'
                                     WHEN nombre IN ('Computadora de escritorio','Laptop de apoyo','Punto de red cableado') THEN 'Tecnologia'
@@ -3471,37 +3075,9 @@ UPDATE ARTICULO SET categoria = CASE
                                     ELSE categoria END
 WHERE categoria = '';
 
--- #####################################################################
--- ## Eventos
--- ## (procedimientos-evento.sql)
--- #####################################################################
-
--- =====================================================================
--- EVENTIA - procedimientos-evento.sql        (Integrante 3: RF-05, RF-09)
--- Ejecutar DESPUES de eventiaFinal.sql y de procedimientos-usuario.sql.
--- Se puede volver a ejecutar: los ALTER revisan si el cambio ya existe.
---
--- Contiene:
---   1. Cambios de tablas
---      - EVENTO.tipoEstadoEvento incluye TERMINADO.
---      - EVENTO.urlTransmision     (eventos virtuales o híbridos).
---      - EVENTO.motivoCancelacion  (se muestra en el seguimiento).
---      - Tabla PONENTE con idEvento y foto (MEDIUMBLOB).
---   2. Funciones de apoyo (resolver el identificador de sesión).
---   3. Cancelar evento (regla de 48 h si cancela el administrador).
---   4. Reprogramar evento (vuelve a PENDIENTE y reinicia aprobaciones).
---   5. Destinatarios de los avisos de un evento (para NotificacionDAO, C5).
---   6. CRUD de ponentes por evento.
--- =====================================================================
 USE eventia;
 SET NAMES utf8mb4;
 
--- ---------------------------------------------------------------------
--- 1. Cambios de tablas
--- ---------------------------------------------------------------------
-
--- TERMINADO: el evento ya se realizó (I6 lo usa para encuestas). Repetir
--- este MODIFY es inofensivo: deja la columna exactamente igual.
 ALTER TABLE EVENTO
     MODIFY COLUMN tipoEstadoEvento ENUM('PENDIENTE','APROBADO','RECHAZADO','CANCELADO','REPROGRAMADO','TERMINADO')
     NOT NULL DEFAULT 'PENDIENTE';
@@ -3520,8 +3096,6 @@ BEGIN
 END$$
 DELIMITER ;
 
--- Contrato C2: EVENTO.capacidad es la capacidad personalizada del evento.
--- (I6 ya la crea; se repite por si este script corre primero.)
 CALL _tmp_i3_agregar_columna('EVENTO', 'capacidad',         'INT UNSIGNED NOT NULL DEFAULT 50');
 CALL _tmp_i3_agregar_columna('EVENTO', 'urlTransmision',    'VARCHAR(255) NULL');
 CALL _tmp_i3_agregar_columna('EVENTO', 'motivoCancelacion', 'TEXT NULL');
@@ -3533,32 +3107,17 @@ CREATE TABLE IF NOT EXISTS PONENTE (
     nombre     VARCHAR(120) NOT NULL,
     afiliacion VARCHAR(150) NULL,
     biografia  TEXT         NULL,
-    foto       MEDIUMBLOB   NULL,          -- hasta 16 MB; la web limita a 2 MB
-    fotoTipo   VARCHAR(40)  NULL,          -- image/png, image/jpeg...
+    foto       MEDIUMBLOB   NULL,
+    fotoTipo   VARCHAR(40)  NULL,
     PRIMARY KEY (idPonente),
     KEY idx_ponente_evento (idEvento),
     CONSTRAINT fk_ponente_evento FOREIGN KEY (idEvento)
         REFERENCES EVENTO (idEvento) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- 2. Funciones de apoyo
---    La web identifica al usuario con Sesion.Identificador (código PUCP
---    o correo, contrato C6). Estas funciones lo convierten en idAsistente.
--- ---------------------------------------------------------------------
 DROP FUNCTION IF EXISTS fn_id_asistente;
 DROP FUNCTION IF EXISTS fn_id_administrador_espacio;
 
--- (RDS no permite CREATE FUNCTION sin SUPER: las búsquedas van en línea como subconsultas.)
-
--- ---------------------------------------------------------------------
--- 3. Cancelar evento
---    - Puede cancelar el organizador dueño (si está PENDIENTE equivale a
---      retirar la solicitud) o el administrador de la oficina del espacio.
---    - Si cancela el administrador: solo con 48 h o más de anticipación.
---    - Cancela las inscripciones vigentes y retira las aprobaciones pendientes.
---    Devuelve: estadoAnterior, inscripcionesCanceladas, aprobacionesRetiradas.
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_cancelar_evento;
 DELIMITER $$
 CREATE PROCEDURE sp_cancelar_evento(
@@ -3606,7 +3165,6 @@ BEGIN
         IF v_idUsuario IS NULL OR v_idUsuario <> IFNULL((SELECT ad_x.idAsistente FROM ESPACIO e_x JOIN ADMINISTRADOR ad_x ON ad_x.idOficina = e_x.idOficina JOIN ASISTENTE as_x ON as_x.idAsistente = ad_x.idAsistente AND as_x.esActivo = 'ACTIVO' WHERE e_x.idEspacio = v_idEspacio ORDER BY ad_x.idAsistente LIMIT 1), 0) THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Solo el administrador de la oficina dueña del espacio puede cancelar este evento.';
         END IF;
-        -- Regla de 48 h: el administrador no puede cancelar a última hora.
         IF v_inicio < NOW() + INTERVAL 48 HOUR THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El administrador solo puede cancelar con al menos 48 horas de anticipación.';
         END IF;
@@ -3639,13 +3197,6 @@ BEGIN
 END$$
 DELIMITER ;
 
--- ---------------------------------------------------------------------
--- 4. Reprogramar evento
---    El evento vuelve a PENDIENTE y el flujo de aprobación empieza de nuevo
---    con la misma regla que una solicitud nueva (matriz por dirección: sp_ruta_aprobacion).
---    Puede reprogramar el organizador dueño o el administrador del espacio.
---    Devuelve: estadoAnterior y tipoAprobacion (primer paso nuevo).
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_reprogramar_evento;
 DELIMITER $$
 CREATE PROCEDURE sp_reprogramar_evento(
@@ -3704,8 +3255,6 @@ BEGIN
     IF v_estado IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'No existe el evento indicado.';
     END IF;
-    -- PENDIENTE no se reprograma: se edita la solicitud. CANCELADO sí, porque la
-    -- administración puede cancelar ofreciendo reprogramar (RF-09).
     IF v_estado NOT IN ('APROBADO', 'REPROGRAMADO', 'CANCELADO') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Solo se reprograman eventos aprobados, reprogramados o cancelados. Si sigue pendiente, edita la solicitud.';
     END IF;
@@ -3719,7 +3268,6 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Solo el organizador del evento puede reprogramarlo.';
     END IF;
 
-    -- Nuevo espacio: debe existir, estar disponible y no tener mantenimiento ese día.
     SELECT estado, capacidadMaxima INTO v_estadoEsp, v_capMax
       FROM ESPACIO WHERE idEspacio = p_idEspacio;
     IF v_estadoEsp IS NULL THEN
@@ -3735,7 +3283,6 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El espacio elegido está bloqueado por mantenimiento en ese horario.';
     END IF;
 
-    -- C2: la capacidad del evento no puede pasar la del nuevo espacio.
     SELECT COUNT(*) INTO v_inscritos
       FROM INSCRIPCION WHERE idEvento = p_idEvento AND estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA');
     IF v_inscritos > v_capMax THEN
@@ -3761,7 +3308,6 @@ BEGIN
            motivoCancelacion = NULL
      WHERE idEvento = p_idEvento;
 
-    -- El flujo de aprobación empieza de nuevo (UNIQUE idEvento + tipo).
     DELETE FROM REGISTRO_APROBACION WHERE idEvento = p_idEvento;
     CALL sp_ruta_aprobacion(v_idOrganizador, p_idEspacio, v_ruta);
     SET v_tipo = IF(v_ruta = 'ADMIN', 'ADMINISTRADOR_ESPACIO', 'AUTORIDAD');
@@ -3774,8 +3320,6 @@ BEGIN
 END$$
 DELIMITER ;
 
--- Cambio de horario sin reglas: lo usa EventoDAO.reprogramar (codigo anterior).
--- Mismo comportamiento que el sp_reprogramar_evento original de eventiaFinal.sql.
 DROP PROCEDURE IF EXISTS sp_cambiar_horario_evento;
 DELIMITER $$
 CREATE PROCEDURE sp_cambiar_horario_evento(
@@ -3794,12 +3338,6 @@ BEGIN
 END$$
 DELIMITER ;
 
--- ---------------------------------------------------------------------
--- 5. Destinatarios de los avisos de un evento (contrato C5)
---    La BL los consulta y envía cada aviso con el NotificacionDAO de I5.
---    rol: ORGANIZADOR, INSCRITO (inscripción vigente), ADMINISTRADOR
---    (de la oficina del espacio) o AUTORIDAD.
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_destinatarios_evento;
 DELIMITER $$
 CREATE PROCEDURE sp_destinatarios_evento(IN p_idEvento VARCHAR(20))
@@ -3814,8 +3352,6 @@ BEGIN
     SELECT (SELECT ad_x.idAsistente FROM ESPACIO e_x JOIN ADMINISTRADOR ad_x ON ad_x.idOficina = e_x.idOficina JOIN ASISTENTE as_x ON as_x.idAsistente = ad_x.idAsistente AND as_x.esActivo = 'ACTIVO' WHERE e_x.idEspacio = e.idEspacio ORDER BY ad_x.idAsistente LIMIT 1), 'ADMINISTRADOR'
       FROM EVENTO e WHERE e.idEvento = p_idEvento AND (SELECT ad_x.idAsistente FROM ESPACIO e_x JOIN ADMINISTRADOR ad_x ON ad_x.idOficina = e_x.idOficina JOIN ASISTENTE as_x ON as_x.idAsistente = ad_x.idAsistente AND as_x.esActivo = 'ACTIVO' WHERE e_x.idEspacio = e.idEspacio ORDER BY ad_x.idAsistente LIMIT 1) IS NOT NULL
     UNION
-    -- Solo la Autoridad que puede dar el visto bueno (la de la dirección del espacio; si la dirección
-    -- no tiene autoridad asignada, cualquiera): igual que sp_autoridad_puede_aprobar. Antes avisaba a TODAS.
     SELECT au.idAsistente, 'AUTORIDAD'
       FROM AUTORIDAD au JOIN ASISTENTE a ON a.idAsistente = au.idAsistente AND a.esActivo = 'ACTIVO'
      WHERE NOT EXISTS (SELECT 1
@@ -3831,9 +3367,6 @@ BEGIN
 END$$
 DELIMITER ;
 
--- ---------------------------------------------------------------------
--- 6. Ponentes por evento
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_listar_ponentes_evento;
 DROP PROCEDURE IF EXISTS sp_obtener_ponente;
 DROP PROCEDURE IF EXISTS sp_insertar_ponente;
@@ -3888,7 +3421,6 @@ BEGIN
     SELECT LAST_INSERT_ID() AS idPonente;
 END$$
 
--- p_quitarFoto = TRUE borra la foto; si p_foto es NULL y no se pide quitarla, se conserva la actual.
 CREATE PROCEDURE sp_actualizar_ponente(
     IN p_idPonente  INT UNSIGNED,
     IN p_nombre     VARCHAR(120),
@@ -3925,31 +3457,6 @@ END$$
 
 DELIMITER ;
 
--- #####################################################################
--- ## Solicitudes de reserva
--- ## (procedimientos-solicitud.sql)
--- #####################################################################
-
--- =====================================================================
--- EVENTIA - procedimientos-solicitud.sql     (Integrante 3: RF-05)
--- Ejecutar DESPUES de procedimientos-evento.sql (usa sus columnas y
--- funciones). Se puede volver a ejecutar.
---
--- Contiene:
---   1. Espacios que se pueden reservar (paso 1 del formulario).
---   2. Registrar solicitud: EVENTO (PENDIENTE) + requisitos + primer
---      REGISTRO_APROBACION, todo en UNA transacción.
---   3. Actualizar solicitud (solo si el evento sigue PENDIENTE).
---   4. Mis solicitudes / mis eventos.
---   5. Detalle de la solicitud (edición, comprobante y seguimiento).
---   6. Pasos de aprobación del evento (línea de tiempo del seguimiento).
---
--- Regla del primer paso de aprobación (RF-08): la matriz por dirección de sp_ruta_aprobacion
--- (procedimientos-usuario.sql, sección 4):
---   Autoridad en espacio de SU dirección ............ ADMINISTRADOR_ESPACIO (única aprobación)
---   Administrador en espacio de SU dirección ........ AUTORIDAD (única aprobación)
---   cualquier otro caso (organizador común, otra dirección) ... AUTORIDAD y luego ADMINISTRADOR_ESPACIO
--- =====================================================================
 USE eventia;
 SET NAMES utf8mb4;
 
@@ -3964,10 +3471,6 @@ DROP PROCEDURE IF EXISTS _sp_i3_guardar_requisitos;
 
 DELIMITER $$
 
--- ---------------------------------------------------------------------
--- 1. Espacios reservables. Si llega p_fecha, marca los que tienen un
---    bloqueo de mantenimiento ese día. El inventario va resumido en texto.
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_listar_espacios_reservables(IN p_fecha DATE)
 BEGIN
     SELECT e.idEspacio, e.nombre, e.tipoEspacio, e.ubicacion, e.capacidadMaxima, e.estado,
@@ -3984,9 +3487,6 @@ BEGIN
      ORDER BY e.nombre;
 END$$
 
--- ---------------------------------------------------------------------
--- Validaciones comunes de registrar y actualizar (uso interno).
--- ---------------------------------------------------------------------
 CREATE PROCEDURE _sp_i3_validar_reserva(
     IN p_idEspacio  INT UNSIGNED,
     IN p_fecha      DATE,
@@ -4039,7 +3539,6 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El espacio está bloqueado por mantenimiento en ese horario. Elige otra fecha u otro espacio.';
     END IF;
 
-    -- Contrato C2: capacidad del evento <= capacidad máxima del espacio.
     IF p_capacidad IS NULL OR p_capacidad < 1 THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La capacidad del evento debe ser mayor que cero.';
     END IF;
@@ -4049,7 +3548,6 @@ BEGIN
     END IF;
 END$$
 
--- Reemplaza los requisitos del evento. Vienen en un texto, uno por línea.
 CREATE PROCEDURE _sp_i3_guardar_requisitos(IN p_idEvento VARCHAR(20), IN p_requisitos TEXT)
 BEGIN
     DECLARE v_resto TEXT;
@@ -4074,11 +3572,6 @@ BEGIN
     END WHILE;
 END$$
 
--- ---------------------------------------------------------------------
--- 2. Registrar solicitud (RF-05). Una sola transacción:
---    EVENTO en PENDIENTE + requisitos + primer REGISTRO_APROBACION.
---    Devuelve: idEvento, tipoAprobacion, idResponsable, enConflicto.
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_registrar_solicitud(
     IN p_identificador VARCHAR(100),
     IN p_idEspacio     INT UNSIGNED,
@@ -4113,7 +3606,6 @@ BEGIN
         RESIGNAL;
     END;
 
-    -- Quién solicita: debe ser organizador activo, con categoría que reserve y con oportunidad.
     SET v_idOrganizador = (SELECT a_x.idAsistente FROM ASISTENTE a_x WHERE a_x.codigoPUCP = TRIM(p_identificador) OR a_x.correoElectronico = TRIM(p_identificador) LIMIT 1);
     SELECT (o.idAsistente IS NOT NULL), c.puedeReservar, IFNULL(o.tieneOportunidad, FALSE), a.esActivo, c.nivelPrioridad
       INTO v_esOrganizador, v_puedeReservar, v_oportunidad, v_activo, v_nivel
@@ -4132,7 +3624,6 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tu categoría de usuario no permite reservar espacios.';
     END IF;
 
-    -- El espacio debe estar operativo; el mantenimiento solo bloquea las fechas y horas programadas.
     IF EXISTS (SELECT 1 FROM ESPACIO WHERE idEspacio = p_idEspacio AND estado IN ('DANIADO', 'DE_BAJA')) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El espacio elegido no está disponible (dañado o dado de baja).';
     END IF;
@@ -4158,7 +3649,6 @@ BEGIN
 
     START TRANSACTION;
 
-    -- Código de negocio EV-### (el siguiente número libre).
     SELECT IFNULL(MAX(CAST(SUBSTRING(idEvento, 4) AS UNSIGNED)), 0) + 1 INTO v_siguiente
       FROM EVENTO WHERE idEvento REGEXP '^EV-[0-9]+$'
        FOR UPDATE;
@@ -4176,7 +3666,6 @@ BEGIN
 
     COMMIT;
 
-    -- Cruces con otras reservas vigentes (mismo criterio que el contrato C1).
     SELECT COUNT(*) INTO v_conflictos
       FROM EVENTO e
      WHERE e.idEspacio = p_idEspacio AND e.fecha = p_fecha AND e.idEvento <> v_idEvento
@@ -4188,10 +3677,6 @@ BEGIN
            v_conflictos AS enConflicto;
 END$$
 
--- ---------------------------------------------------------------------
--- 3. Actualizar solicitud: solo el organizador dueño y solo si el evento
---    sigue PENDIENTE. Las aprobaciones pendientes no cambian.
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_actualizar_solicitud(
     IN p_idEvento      VARCHAR(20),
     IN p_identificador VARCHAR(100),
@@ -4259,7 +3744,6 @@ BEGIN
 
     CALL _sp_i3_guardar_requisitos(p_idEvento, p_requisitos);
 
-    -- Si cambió el espacio y eso cambia la ruta de aprobación (otra dirección), el flujo se reinicia.
     CALL sp_ruta_aprobacion(v_idOrganizador, p_idEspacio, v_rutaNueva);
     CALL sp_ruta_aprobacion(v_idOrganizador, v_idEspacioAnt, v_rutaAnt);
     IF p_idEspacio <> v_idEspacioAnt AND v_rutaNueva <> v_rutaAnt THEN
@@ -4267,7 +3751,6 @@ BEGIN
         DELETE FROM REGISTRO_APROBACION WHERE idEvento = p_idEvento;
         INSERT INTO REGISTRO_APROBACION (idEvento, tipoAprobacion, estadoAprobacion, esObligatoria, fechaEmision, idResponsable)
         VALUES (p_idEvento, v_tipoNuevo, 'PENDIENTE', TRUE, NOW(), IF(v_tipoNuevo = 'AUTORIDAD', NULL, v_idAdmin));
-    -- Si cambió el espacio (misma ruta), el paso del administrador pasa al de la nueva oficina.
     ELSEIF p_idEspacio <> v_idEspacioAnt THEN
         UPDATE REGISTRO_APROBACION
            SET idResponsable = v_idAdmin
@@ -4279,10 +3762,6 @@ BEGIN
     SELECT p_idEvento AS idEvento;
 END$$
 
--- ---------------------------------------------------------------------
--- 4. Mis eventos: todas las solicitudes del organizador.
---    enConflicto: cuántas reservas vigentes se cruzan con este horario.
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_listar_solicitudes_organizador(IN p_identificador VARCHAR(100))
 BEGIN
     DECLARE v_id INT UNSIGNED;
@@ -4307,10 +3786,6 @@ BEGIN
      ORDER BY e.fecha DESC, e.horaInicio DESC;
 END$$
 
--- ---------------------------------------------------------------------
--- 5. Detalle de la solicitud: datos del evento, del espacio, del
---    organizador y un resumen de sus actas (para el seguimiento).
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_obtener_solicitud(IN p_idEvento VARCHAR(20))
 BEGIN
     SELECT e.idEvento, e.nombre, e.descripcion, e.tipoEvento, e.tipoModalidad, e.tipoEstadoEvento,
@@ -4341,9 +3816,6 @@ BEGIN
      WHERE e.idEvento = p_idEvento;
 END$$
 
--- ---------------------------------------------------------------------
--- 6. Pasos de aprobación del evento, en orden (línea de tiempo).
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_listar_pasos_aprobacion(IN p_idEvento VARCHAR(20))
 BEGIN
     SELECT r.idAprobacion, r.tipoAprobacion, r.estadoAprobacion, r.fechaEmision, r.fechaRespuesta,
@@ -4357,28 +3829,13 @@ END$$
 
 DELIMITER ;
 
--- #####################################################################
--- ## Aprobaciones
--- ## (procedimientos-aprobacion.sql)
--- #####################################################################
-
--- =====================================================================
--- EVENTIA - procedimientos-aprobacion.sql       (Integrante 4: RF-08, RF-12)
--- Aprobaciones, evaluacion de organizador, bitacora e indices.
--- =====================================================================
 USE eventia;
 
--- ---------------------------------------------------------------------
--- Indices en aprobaciones y bitacora para optimizar busquedas
--- ---------------------------------------------------------------------
 CREATE INDEX idx_aprobacion_tipo_estado ON REGISTRO_APROBACION (tipoAprobacion, estadoAprobacion);
 CREATE INDEX idx_aprobacion_evento ON REGISTRO_APROBACION (idEvento);
 CREATE INDEX idx_auditoria_entidad ON REGISTRO_AUDITORIA (entidadAfectada, fechaHora);
 CREATE INDEX idx_auditoria_usuario_fecha ON REGISTRO_AUDITORIA (idUsuario, fechaHora);
 
--- ---------------------------------------------------------------------
--- Procedimientos de Aprobaciones
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_listar_aprobaciones;
 DROP PROCEDURE IF EXISTS sp_obtener_aprobacion;
 DROP PROCEDURE IF EXISTS sp_registrar_decision;
@@ -4386,8 +3843,6 @@ DROP PROCEDURE IF EXISTS sp_historial_organizador;
 
 DELIMITER $$
 
--- RF-08: Lista las solicitudes de aprobacion filtradas por tipo y estado,
--- incluyendo el puntaje actual del organizador para permitir ordenar por el.
 CREATE PROCEDURE sp_listar_aprobaciones(
     IN p_tipo   VARCHAR(30),
     IN p_estado VARCHAR(30)
@@ -4450,7 +3905,6 @@ BEGIN
     ORDER BY c.nivelPrioridad ASC, ra.fechaEmision ASC;
 END$$
 
--- Obtiene el detalle completo de una aprobacion por su id.
 CREATE PROCEDURE sp_obtener_aprobacion(
     IN p_idAprobacion INT UNSIGNED
 )
@@ -4511,15 +3965,9 @@ BEGIN
     LIMIT 1;
 END$$
 
--- RF-08: Registra la decision de una solicitud de aprobacion en una transaccion.
--- Si la Autoridad aprueba, crea el paso ADMINISTRADOR_ESPACIO (salvo que la ruta sea de una sola
--- aprobación: Administrador que reserva en su propia dirección; entonces el evento queda APROBADO).
--- Solo la Autoridad de la dirección del espacio puede dar el visto bueno (sp_autoridad_puede_aprobar).
--- Si el Administrador aprueba, el evento pasa a APROBADO.
--- Si cualquiera rechaza, el evento pasa a RECHAZADO (motivo obligatorio).
 CREATE PROCEDURE sp_registrar_decision(
     IN p_idAprobacion INT UNSIGNED,
-    IN p_decision     VARCHAR(20),     -- 'APROBADO' o 'RECHAZADO'
+    IN p_decision     VARCHAR(20),
     IN p_motivo       TEXT,
     IN p_responsable  INT UNSIGNED
 )
@@ -4577,10 +4025,8 @@ BEGIN
 
         CALL sp_ruta_aprobacion(v_idOrganizador, v_idEspacio, v_ruta);
         IF v_tipo = 'AUTORIDAD' AND v_ruta = 'AUTORIDAD' THEN
-            -- Administrador que reserva en SU dirección: la Autoridad es la única aprobación.
             UPDATE EVENTO SET tipoEstadoEvento = 'APROBADO' WHERE idEvento = v_idEvento;
         ELSEIF v_tipo = 'AUTORIDAD' THEN
-            -- Crear el paso de ADMINISTRADOR_ESPACIO si no existe ya
             INSERT INTO REGISTRO_APROBACION (idEvento, tipoAprobacion, estadoAprobacion, esObligatoria, fechaEmision)
             VALUES (v_idEvento, 'ADMINISTRADOR_ESPACIO', 'PENDIENTE', TRUE, NOW())
             ON DUPLICATE KEY UPDATE
@@ -4589,7 +4035,6 @@ BEGIN
                 fechaRespuesta   = NULL,
                 idResponsable    = NULL;
         ELSEIF v_tipo = 'ADMINISTRADOR_ESPACIO' THEN
-            -- Administrador aprueba: evento pasa a APROBADO
             UPDATE EVENTO
             SET tipoEstadoEvento = 'APROBADO'
             WHERE idEvento = v_idEvento;
@@ -4607,7 +4052,6 @@ BEGIN
             motivoRechazo    = TRIM(p_motivo)
         WHERE idAprobacion = p_idAprobacion;
 
-        -- Cualquiera rechaza: evento pasa a RECHAZADO
         UPDATE EVENTO
         SET tipoEstadoEvento = 'RECHAZADO'
         WHERE idEvento = v_idEvento;
@@ -4618,13 +4062,10 @@ BEGIN
     COMMIT;
 END$$
 
--- C4 / RF-08: Historial del organizador: todos sus eventos (en cualquier estado),
--- con puntaje de cada acta de salida, idActa y rating total.
 CREATE PROCEDURE sp_historial_organizador(
     IN p_idOrganizador INT UNSIGNED
 )
 BEGIN
-    -- Primer conjunto de resultados: datos de cabecera y metricas del organizador
     SELECT a.idAsistente                                                          AS idOrganizador,
            COALESCE(NULLIF(org.unidad, ''), CONCAT(a.nombres, ' ', a.apellidoPaterno)) AS nombre,
            org.cargo,
@@ -4658,7 +4099,6 @@ BEGIN
     WHERE a.idAsistente = p_idOrganizador
     LIMIT 1;
 
-    -- Segundo conjunto de resultados: lista de todos sus eventos con su acta de salida
     SELECT e.idEvento,
            e.nombre                                                               AS nombreEvento,
            e.tipoEvento,
@@ -4684,35 +4124,12 @@ END$$
 
 DELIMITER ;
 
--- #####################################################################
--- ## Inscripciones
--- ## (procedimientos-inscripcion.sql)
--- #####################################################################
-
--- =====================================================================
--- EVENTIA - procedimientos-inscripcion.sql       (Integrante 6: RF-06, RF-07, RF-13)
--- Ejecutar DESPUES de eventiaFinal.sql y procedimientos-usuario.sql.
--- Contiene:
---   1. ALTER de tablas: EVENTO (capacidad, TERMINADO), INSCRIPCION y ENCUESTA.
---   2. Procedimientos de Catálogo de Eventos (RF-06).
---   3. Procedimientos de Inscripción y Anulación (RF-07).
---   4. Procedimientos de Mis Inscripciones y Eventos Asistidos.
---   5. Procedimientos de Encuesta de Satisfacción (RF-07).
---   6. Datos de prueba sembrados para asistente/estudiante.
--- =====================================================================
 USE eventia;
 
--- ---------------------------------------------------------------------
--- 1. Modificaciones de tablas y restricciones
--- ---------------------------------------------------------------------
-
--- Ampliar estado del evento para incluir TERMINADO (para encuestas y reportes)
 ALTER TABLE EVENTO
     MODIFY COLUMN tipoEstadoEvento ENUM('PENDIENTE','APROBADO','RECHAZADO','CANCELADO','REPROGRAMADO','TERMINADO')
     NOT NULL DEFAULT 'PENDIENTE';
 
--- Contrato C2: EVENTO.capacidad como capacidad personalizada del evento
--- (I3 garantiza capacidad <= ESPACIO.capacidadMaxima; I6 valida vacantes).
 DROP PROCEDURE IF EXISTS _tmp_agregar_capacidad;
 DELIMITER $$
 CREATE PROCEDURE _tmp_agregar_capacidad()
@@ -4728,7 +4145,6 @@ DELIMITER ;
 CALL _tmp_agregar_capacidad();
 DROP PROCEDURE IF EXISTS _tmp_agregar_capacidad;
 
--- Tabla ENCUESTA (idInscripcion único, 1 a 5 por concepto, comentario y fecha)
 CREATE TABLE IF NOT EXISTS ENCUESTA (
     idEncuesta          INT UNSIGNED NOT NULL AUTO_INCREMENT,
     idInscripcion       INT UNSIGNED NOT NULL,
@@ -4748,7 +4164,6 @@ CREATE TABLE IF NOT EXISTS ENCUESTA (
     CONSTRAINT chk_encuesta_espacio CHECK (puntajeEspacio BETWEEN 1 AND 5)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Restricción única en INSCRIPCION (una sola inscripción por persona y evento)
 DROP PROCEDURE IF EXISTS _tmp_agregar_uq_inscripcion;
 DELIMITER $$
 CREATE PROCEDURE _tmp_agregar_uq_inscripcion()
@@ -4765,11 +4180,6 @@ CALL _tmp_agregar_uq_inscripcion();
 DROP PROCEDURE IF EXISTS _tmp_agregar_uq_inscripcion;
 
 
--- ---------------------------------------------------------------------
--- 2. Procedimientos de Catálogo (RF-06, RF-07)
--- ---------------------------------------------------------------------
-
--- Panel de control del administrador: eventos de TODOS los estados (el catalogo solo publica los aprobados).
 DROP PROCEDURE IF EXISTS sp_panel_eventos;
 DELIMITER $$
 CREATE PROCEDURE sp_panel_eventos(
@@ -4809,7 +4219,6 @@ BEGIN
     JOIN ESPACIO esp ON esp.idEspacio = e.idEspacio
     JOIN ORGANIZADOR org ON org.idAsistente = e.idOrganizador
     JOIN ASISTENTE a ON a.idAsistente = org.idAsistente
-    -- Un administrador puede tener varias oficinas: se toma una sola para no duplicar el evento.
     LEFT JOIN OFICINA o ON o.idOficina = (SELECT MIN(ad.idOficina) FROM ADMINISTRADOR ad WHERE ad.idAsistente = a.idAsistente)
     WHERE (p_estado IS NULL OR p_estado = '' OR e.tipoEstadoEvento = p_estado)
     ORDER BY e.fecha DESC, e.idEvento;
@@ -4860,10 +4269,8 @@ BEGIN
     JOIN ESPACIO esp ON esp.idEspacio = e.idEspacio
     JOIN ORGANIZADOR org ON org.idAsistente = e.idOrganizador
     JOIN ASISTENTE a ON a.idAsistente = org.idAsistente
-    -- Un administrador puede tener varias oficinas: se toma una sola para no duplicar el evento.
     LEFT JOIN OFICINA o ON o.idOficina = (SELECT MIN(ad.idOficina) FROM ADMINISTRADOR ad WHERE ad.idAsistente = a.idAsistente)
     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-      -- Solo eventos que aun no comienzan (mismo criterio que sp_inscribir_evento).
       AND TIMESTAMP(e.fecha, e.horaInicio) > NOW()
       AND (p_organizador IS NULL OR p_organizador = '' OR
            LOWER(COALESCE(org.unidad, '')) LIKE LOWER(CONCAT('%', p_organizador, '%')) OR
@@ -4924,17 +4331,12 @@ BEGIN
     JOIN ESPACIO esp ON esp.idEspacio = e.idEspacio
     JOIN ORGANIZADOR org ON org.idAsistente = e.idOrganizador
     JOIN ASISTENTE a ON a.idAsistente = org.idAsistente
-    -- Un administrador puede tener varias oficinas: se toma una sola para no duplicar el evento.
     LEFT JOIN OFICINA o ON o.idOficina = (SELECT MIN(ad.idOficina) FROM ADMINISTRADOR ad WHERE ad.idAsistente = a.idAsistente)
     WHERE e.idEvento = p_idEvento
       AND e.tipoEstadoEvento NOT IN ('PENDIENTE', 'RECHAZADO');
 END$$
 DELIMITER ;
 
-
--- ---------------------------------------------------------------------
--- 3. Procedimientos de Inscripción y Anulación (RF-07)
--- ---------------------------------------------------------------------
 
 DROP PROCEDURE IF EXISTS sp_resolver_asistente;
 DELIMITER $$
@@ -4979,7 +4381,6 @@ BEGIN
     DECLARE v_nombreEvento VARCHAR(150);
     DECLARE v_enEspera TINYINT DEFAULT 0;
 
-    -- Cualquier error (incluido SIGNAL) deshace la transaccion y libera el bloqueo del evento.
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
@@ -4988,19 +4389,14 @@ BEGIN
 
     SET p_mensajeAviso = NULL;
 
-    -- 1. Resolver asistente
     CALL sp_resolver_asistente(p_identificador, v_idAsistente);
     IF v_idAsistente IS NULL THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Usuario o asistente no encontrado en el sistema.';
     END IF;
 
-    -- Concurrencia: toda la secuencia validar-cupo + insertar es atomica y se serializa por evento.
-    -- FOR UPDATE bloquea la fila del EVENTO: una segunda inscripcion al mismo evento espera aqui hasta
-    -- que la primera haga COMMIT, y entonces cuenta los inscritos ya actualizados (no se pasa del aforo).
     START TRANSACTION;
 
-    -- 2. Validar que el evento exista, este aprobado/reprogramado y aun no haya comenzado
     SELECT COALESCE(capacidad, 50), fecha, horaInicio, horaFin, nombre
     INTO v_capacidad, v_fecha, v_horaInicio, v_horaFin, v_nombreEvento
     FROM EVENTO
@@ -5019,7 +4415,6 @@ BEGIN
             SET MESSAGE_TEXT = 'El evento ya comenzó o finalizó: las inscripciones están cerradas.';
     END IF;
 
-    -- 3. Validar duplicado (FOR UPDATE: si hay una inscripcion previa, nadie mas la modifica a la vez)
     SELECT idInscripcion, estadoInscripcion
     INTO v_idExistente, v_estadoExistente
     FROM INSCRIPCION
@@ -5037,18 +4432,14 @@ BEGIN
             SET MESSAGE_TEXT = 'Ya estás en la lista de espera de este evento.';
     END IF;
 
-    -- 4. Validar vacantes contra EVENTO.capacidad (Contrato C2), con el evento ya bloqueado
     SELECT COUNT(*) INTO v_inscritos
     FROM INSCRIPCION
     WHERE idEvento = p_idEvento AND estadoInscripcion IN ('PENDIENTE', 'CONFIRMADA');
 
-    -- Sin vacantes: en vez de rechazar, se anota en la lista de espera (pasa solo si alguien anula).
     IF v_inscritos >= v_capacidad THEN
         SET v_enEspera = 1;
     END IF;
 
-    -- 5. Validar cruce de horario con otros eventos inscritos
-    -- Condicion de cruce: fecha igual y (horaInicio < horaFinExistente AND horaInicioExistente < horaFin)
     SELECT ev2.nombre INTO v_eventoCruce
     FROM INSCRIPCION i2
     JOIN EVENTO ev2 ON ev2.idEvento = i2.idEvento
@@ -5064,7 +4455,6 @@ BEGIN
         SET p_mensajeAviso = CONCAT('Aviso: Este evento se cruza con tu inscripción en el evento "', v_eventoCruce, '".');
     END IF;
 
-    -- 6. Insertar o reactivar inscripción
     IF v_idExistente IS NOT NULL THEN
         UPDATE INSCRIPCION
         SET estadoInscripcion = IF(v_enEspera = 1, 'EN_ESPERA', 'CONFIRMADA'),
@@ -5078,7 +4468,6 @@ BEGIN
         SET p_idInscripcion = LAST_INSERT_ID();
     END IF;
 
-    -- Aviso para el asistente (dentro de la transacción: si algo falla, no queda avisado).
     IF v_enEspera = 1 THEN
         SET p_mensajeAviso = CONCAT('El evento está lleno: quedaste en la lista de espera (puesto ',
             (SELECT COUNT(*) FROM INSCRIPCION w WHERE w.idEvento = p_idEvento AND w.estadoInscripcion = 'EN_ESPERA'),
@@ -5113,7 +4502,6 @@ BEGIN
     DECLARE v_asistenteSiguiente INT UNSIGNED DEFAULT NULL;
     DECLARE v_nombreEvento VARCHAR(150) DEFAULT NULL;
 
-    -- Solo el titular puede anular: el identificador es obligatorio y debe corresponder a un asistente real.
     IF p_identificador IS NOT NULL AND p_identificador <> '' THEN
         CALL sp_resolver_asistente(p_identificador, v_idAsistente);
     END IF;
@@ -5140,13 +4528,11 @@ BEGIN
     SET estadoInscripcion = 'CANCELADA'
     WHERE idInscripcion = p_idInscripcion;
 
-    -- Aviso a quien anuló: confirma que su inscripción quedó cancelada.
     SELECT nombre INTO v_nombreEvento FROM EVENTO WHERE idEvento = v_idEvento;
     CALL sp_notificar(v_idAsistente, 'Inscripción cancelada',
         CONCAT('Cancelaste tu inscripción a «', v_nombreEvento, '».'),
         v_idEvento, CONCAT('eventos/ver/', v_idEvento), 'bi-x-circle', 'ASISTENTE');
 
-    -- Se liberó un cupo real: pasa el primero de la lista de espera (si el evento aún no empieza).
     IF v_estadoPrevio IN ('PENDIENTE', 'CONFIRMADA')
        AND EXISTS (SELECT 1 FROM EVENTO
                     WHERE idEvento = v_idEvento
@@ -5169,10 +4555,6 @@ BEGIN
 END$$
 DELIMITER ;
 
-
--- ---------------------------------------------------------------------
--- 4. Procedimientos de Mis Inscripciones y Eventos Asistidos
--- ---------------------------------------------------------------------
 
 DROP PROCEDURE IF EXISTS sp_listar_mis_inscripciones;
 DELIMITER $$
@@ -5230,8 +4612,7 @@ BEGIN
         e.horaFin,
         esp.nombre AS espacio,
         COALESCE(NULLIF(org.unidad, ''), CONCAT(a.nombres, ' ', a.apellidoPaterno)) AS organizador,
-        TRUE AS asistioAlEvento,   -- inscripcion confirmada: la asistencia ya no se marca con QR
-        -- Estado de la encuesta: ENVIADA, PENDIENTE o CERRADA (> 7 dias)
+        TRUE AS asistioAlEvento,
         CASE 
             WHEN enc.idEncuesta IS NOT NULL THEN 'ENVIADA'
             WHEN DATEDIFF(CURDATE(), e.fecha) > 7 THEN 'CERRADA'
@@ -5246,7 +4627,6 @@ BEGIN
     JOIN ASISTENTE a ON a.idAsistente = org.idAsistente
     LEFT JOIN ENCUESTA enc ON enc.idInscripcion = i.idInscripcion
     WHERE i.idAsistente = v_idAsistente
-      -- Cuenta como asistido cuando la persona confirmo su inscripcion y el evento ya concluyo (no depende de QR).
       AND i.estadoInscripcion = 'CONFIRMADA'
       AND (
           e.tipoEstadoEvento = 'TERMINADO'
@@ -5257,10 +4637,6 @@ BEGIN
 END$$
 DELIMITER ;
 
-
--- ---------------------------------------------------------------------
--- 5. Procedimientos de Encuesta de Satisfacción (RF-07)
--- ---------------------------------------------------------------------
 
 DROP PROCEDURE IF EXISTS sp_registrar_encuesta;
 DELIMITER $$
@@ -5284,7 +4660,6 @@ BEGIN
     DECLARE v_horaFin TIME;
     DECLARE v_estadoEvento VARCHAR(20);
 
-    -- 1. Validar que exista la inscripción
     SELECT i.idAsistente, i.asistioAlEvento, i.estadoInscripcion, i.idEvento,
            e.fecha, e.horaFin, e.tipoEstadoEvento
     INTO v_idAsistenteInscrito, v_asistioAlEvento, v_estadoInscripcion, v_idEvento,
@@ -5299,7 +4674,6 @@ BEGIN
             SET MESSAGE_TEXT = 'No se encontró la inscripción para registrar la encuesta.';
     END IF;
 
-    -- 2. Validar que la persona que responde sea el titular (si se proporcionó identificador)
     IF p_identificador IS NOT NULL AND p_identificador <> '' THEN
         CALL sp_resolver_asistente(p_identificador, v_idAsistente);
         IF v_idAsistente IS NOT NULL AND v_idAsistente <> v_idAsistenteInscrito THEN
@@ -5308,31 +4682,26 @@ BEGIN
         END IF;
     END IF;
 
-    -- 3. Validar que la inscripcion este confirmada (la asistencia no se marca con QR)
     IF v_estadoInscripcion <> 'CONFIRMADA' THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Solo los participantes con inscripción confirmada pueden responder la encuesta.';
     END IF;
 
-    -- 4. Validar que el evento ya concluyó
     IF NOT (v_fechaEvento < CURDATE() OR (v_fechaEvento = CURDATE() AND v_horaFin <= CURTIME()) OR v_estadoEvento = 'TERMINADO') THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'No se puede responder la encuesta de un evento que aún no ha concluido.';
     END IF;
 
-    -- 5. Validar plazo de 7 días
     IF DATEDIFF(CURDATE(), v_fechaEvento) > 7 THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'El plazo de 7 días para responder la encuesta ha expirado.';
     END IF;
 
-    -- 6. Validar que no la haya respondido antes
     IF EXISTS (SELECT 1 FROM ENCUESTA WHERE idInscripcion = p_idInscripcion) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Ya has respondido la encuesta de satisfacción para este evento.';
     END IF;
 
-    -- 7. Validar mínimo 1 estrella por concepto (1 a 5)
     IF p_puntajeContenido < 1 OR p_puntajeContenido > 5 OR
        p_puntajePonentes < 1 OR p_puntajePonentes > 5 OR
        p_puntajeOrganizacion < 1 OR p_puntajeOrganizacion > 5 OR
@@ -5341,7 +4710,6 @@ BEGIN
             SET MESSAGE_TEXT = 'Debes asignar al menos 1 estrella (entre 1 y 5) en cada uno de los conceptos evaluados.';
     END IF;
 
-    -- 8. Insertar encuesta
     INSERT INTO ENCUESTA (idInscripcion, puntajeContenido, puntajePonentes, puntajeOrganizacion, puntajeEspacio, comentario, fechaRegistro)
     VALUES (p_idInscripcion, p_puntajeContenido, p_puntajePonentes, p_puntajeOrganizacion, p_puntajeEspacio, p_comentario, NOW());
 
@@ -5350,10 +4718,6 @@ END$$
 DELIMITER ;
 
 
--- ---------------------------------------------------------------------
--- 6. Datos de prueba sembrados para asistente / estudiante
--- ---------------------------------------------------------------------
--- Asegurar que los eventos publicados tengan capacidad asignada
 UPDATE EVENTO SET capacidad = 40 WHERE idEvento = 'EV-001' AND (capacidad IS NULL OR capacidad = 0);
 UPDATE EVENTO SET capacidad = 250 WHERE idEvento = 'EV-002' AND (capacidad IS NULL OR capacidad = 0);
 UPDATE EVENTO SET capacidad = 300 WHERE idEvento = 'EV-003' AND (capacidad IS NULL OR capacidad = 0);
@@ -5361,29 +4725,9 @@ UPDATE EVENTO SET capacidad = 60 WHERE idEvento = 'EV-004' AND (capacidad IS NUL
 UPDATE EVENTO SET capacidad = 80 WHERE idEvento = 'EV-005' AND (capacidad IS NULL OR capacidad = 0);
 UPDATE EVENTO SET capacidad = 50 WHERE capacidad IS NULL OR capacidad = 0;
 
--- #####################################################################
--- ## Actas
--- ## (procedimientos-acta.sql)
--- #####################################################################
-
--- =====================================================================
--- EVENTIA - procedimientos-acta.sql               (Integrante 5: RF-11)
--- Actas de entrega (recepcion) y devolucion (salida), con conteo de
--- inventario y firma digital del Administrador y del Organizador.
---
--- Ejecutar DESPUES de procedimientos-usuario.sql (usa ORGANIZADOR.unidad).
--- No depende de codigo de otros integrantes: lee EVENTO, ESPACIO e
--- ITEM_INVENTARIO directamente, que ya existen en el script base.
--- =====================================================================
 USE eventia;
--- Las tildes (Círculo, Ramírez...) se guardan bien aunque el cliente use otra codificación.
 SET NAMES utf8mb4;
 
--- ---------------------------------------------------------------------
--- 1. Tablas nuevas (se pueden ejecutar varias veces)
--- ---------------------------------------------------------------------
-
--- Conteo del inventario de cada acta: lo que se esperaba y lo que se verifico.
 CREATE TABLE IF NOT EXISTS ACTA_ITEM (
     idActaItem         INT UNSIGNED      NOT NULL AUTO_INCREMENT,
     idActa             VARCHAR(30)       NOT NULL,
@@ -5401,8 +4745,6 @@ CREATE TABLE IF NOT EXISTS ACTA_ITEM (
         REFERENCES ARTICULO (idArticulo)
 ) ENGINE=InnoDB;
 
--- Firma digital: una por rol y por acta. La observacion del organizador
--- (su descargo sobre la entrega o la devolucion) viaja con su firma.
 CREATE TABLE IF NOT EXISTS FIRMA_ACTA (
     idFirma            INT UNSIGNED  NOT NULL AUTO_INCREMENT,
     idActa             VARCHAR(30)   NOT NULL,
@@ -5421,12 +4763,6 @@ CREATE TABLE IF NOT EXISTS FIRMA_ACTA (
         REFERENCES ASISTENTE (idAsistente)
 ) ENGINE=InnoDB;
 
--- ---------------------------------------------------------------------
--- 2. Vistas
--- ---------------------------------------------------------------------
-
--- Eventos aprobados con el estado de sus actas (para "Nueva acta" y
--- "Registrar salida"). idOficina = oficina duena del espacio.
 CREATE OR REPLACE VIEW vw_evento_acta AS
 SELECT e.idEvento,
        e.nombre,
@@ -5455,11 +4791,9 @@ SELECT e.idEvento,
   LEFT JOIN ACTA ar     ON ar.idEvento = e.idEvento AND ar.tipoActa = 'RECEPCION'
   LEFT JOIN FIRMA_ACTA fro ON fro.idActa = ar.idActa AND fro.rolFirmante = 'ORGANIZADOR'
   LEFT JOIN ACTA sa     ON sa.idEvento = e.idEvento AND sa.tipoActa = 'SALIDA'
-  -- Un acta sin la firma del administrador es un BORRADOR (lo crea el sistema): aun no cuenta como registrada.
   LEFT JOIN FIRMA_ACTA fra ON fra.idActa = ar.idActa AND fra.rolFirmante = 'ADMINISTRADOR'
   LEFT JOIN FIRMA_ACTA fsa ON fsa.idActa = sa.idActa AND fsa.rolFirmante = 'ADMINISTRADOR';
 
--- Acta completa: datos del acta + evento + espacio + organizador + las dos firmas.
 CREATE OR REPLACE VIEW vw_acta AS
 SELECT ac.idActa,
        ac.tipoActa,
@@ -5500,8 +4834,6 @@ SELECT ac.idActa,
   LEFT JOIN FIRMA_ACTA fa      ON fa.idActa = ac.idActa AND fa.rolFirmante = 'ADMINISTRADOR'
   LEFT JOIN FIRMA_ACTA fo      ON fo.idActa = ac.idActa AND fo.rolFirmante = 'ORGANIZADOR';
 
--- Reputacion del organizador (RF-11): promedio de los puntajes de sus actas
--- de salida. La puede usar I4 en la evaluacion de solicitudes (RF-08).
 CREATE OR REPLACE VIEW vw_rating_organizador AS
 SELECT o.idAsistente                         AS idOrganizador,
        ROUND(COALESCE(AVG(s.puntaje), 5), 2) AS rating,
@@ -5514,9 +4846,6 @@ SELECT o.idAsistente                         AS idOrganizador,
   LEFT JOIN ACTA_SALIDA s ON s.idActa = a.idActa
  GROUP BY o.idAsistente, o.tieneOportunidad;
 
--- ---------------------------------------------------------------------
--- 3. Procedimientos
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_listar_eventos_para_acta;
 DROP PROCEDURE IF EXISTS sp_obtener_evento_para_acta;
 DROP PROCEDURE IF EXISTS sp_listar_inventario_de_evento;
@@ -5542,7 +4871,6 @@ BEGIN
     SELECT * FROM vw_evento_acta WHERE idEvento = p_idEvento;
 END$$
 
--- Inventario registrado del espacio del evento: base para el conteo.
 CREATE PROCEDURE sp_listar_inventario_de_evento(
     IN p_idEvento VARCHAR(20)
 )
@@ -5592,10 +4920,6 @@ BEGIN
             p_estado, NULLIF(TRIM(p_observacion), ''));
 END$$
 
--- Firma de un acta. Reglas que se cumplen aqui mismo, en la base de datos:
---  - cada rol firma una sola vez;
---  - el organizador firma DESPUES del administrador;
---  - solo firma como organizador quien organiza el evento.
 CREATE PROCEDURE sp_firmar_acta(
     IN p_idActa             VARCHAR(30),
     IN p_rol                VARCHAR(20),
@@ -5636,22 +4960,12 @@ END$$
 
 DELIMITER ;
 
--- ---------------------------------------------------------------------
--- 4. Datos de prueba de actas
---    Usan las cuentas de prueba de I1 (docs/usuarios-de-prueba.md):
---      Jorge Paredes (id 2) administra la oficina 2 -> espacio 2
---      Rosa Quispe   (id 1) administra la oficina 1 -> espacios 1, 3 a 7
---      Circulo de IA (id 11) y Valentino Ramirez (id 12) organizan
--- ---------------------------------------------------------------------
-
--- 4.1 Firmas de las actas que ya existian (EV-005): quedan cerradas.
 INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, cargo, fechaHora, codigoVerificacion) VALUES
     ('REC-EV-005', 'ADMINISTRADOR', 1, 'Rosa Elena Quispe', 'Administrador del espacio', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 5 DAY), '09:45:00'), 'A1B2C3D4E5F6'),
     ('REC-EV-005', 'ORGANIZADOR',   4, 'Lucia Torres',      'Organizador responsable',   TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 5 DAY), '10:05:00'), 'B2C3D4E5F6A1'),
     ('SAL-EV-005', 'ADMINISTRADOR', 1, 'Rosa Elena Quispe', 'Administrador del espacio', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 5 DAY), '14:20:00'), 'C3D4E5F6A1B2'),
     ('SAL-EV-005', 'ORGANIZADOR',   4, 'Lucia Torres',      'Organizador responsable',   TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 5 DAY), '14:40:00'), 'D4E5F6A1B2C3');
 
--- 4.2 Eventos aprobados de las cuentas de prueba (para poder demostrar el flujo).
 INSERT IGNORE INTO EVENTO (idEvento, nombre, descripcion, tipoEvento, tipoModalidad, tipoEstadoEvento,
                            fecha, horaInicio, horaFin, idEspacio, idOrganizador) VALUES
     ('EV-501', 'Taller de Inteligencia Artificial Generativa', 'Taller practico de IA generativa.',
@@ -5661,8 +4975,6 @@ INSERT IGNORE INTO EVENTO (idEvento, nombre, descripcion, tipoEvento, tipoModali
     ('EV-503', 'Congreso de Derecho Constitucional 2026', 'Ponencias sobre reforma constitucional.',
         'CONGRESO', 'PRESENCIAL', 'APROBADO', DATE_ADD(CURDATE(), INTERVAL 2 DAY), '09:00', '13:00', 1, 12);
 
--- 4.3 EV-501 (ya realizado): entrada firmada por ambos; salida firmada por
---     el administrador y PENDIENTE de la firma del Circulo de IA.
 CALL sp_insertar_acta_recepcion('REC-EV-501', 'EV-501', 'BUENO', 'Laboratorio limpio y ordenado.',
      TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 3 DAY), '14:40:00'), TRUE, 'Se entregan las 30 computadoras operativas.');
 CALL sp_insertar_acta_salida('SAL-EV-501', 'EV-501', 'BUENO', 'Devuelto a tiempo.',
@@ -5679,28 +4991,12 @@ INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, 
     ('REC-EV-501', 'ORGANIZADOR',   11, 'Círculo de IA PUCP', 'Organizador responsable',   TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 3 DAY), '14:55:00'), 'F6A1B2C3D4E5'),
     ('SAL-EV-501', 'ADMINISTRADOR', 2,  'Jorge Luis Paredes', 'Administrador del espacio', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 3 DAY), '18:20:00'), 'A2B3C4D5E6F1');
 
--- 4.4 EV-503 (Facultad de Derecho): entrada firmada por el administrador y
---     PENDIENTE de la firma de Valentino Ramirez (rol Autoridad).
 CALL sp_insertar_acta_recepcion('REC-EV-503', 'EV-503', 'BUENO', 'Auditorio listo para el congreso.',
      NOW(), TRUE, 'Se entrega con sistema de sonido y proyector.');
 
 INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, cargo, fechaHora, codigoVerificacion) VALUES
     ('REC-EV-503', 'ADMINISTRADOR', 1, 'Rosa Elena Quispe', 'Administrador del espacio', NOW(), 'B3C4D5E6F1A2');
 
--- EV-502 no tiene actas: sirve para probar "Nueva acta de entrada" con Jorge Paredes.
-
--- 4.5 CASOS PARA LA DEMO DEL ADMINISTRADOR (Jorge Paredes, id 2, oficina 2 -> Laboratorio V-201)
---     El administrador firma AL REGISTRAR el acta (su firma sale sola), asi que
---     "firmar" para el es registrar la entrada o la salida. Estos eventos dejan
---     cada accion lista para mostrarse con la cuenta de Jorge:
---       EV-504, EV-505, EV-510, EV-511 ... aprobados por ambos SIN actas
---                          -> aparecen en "Nueva Acta de Entrada" (firma de Jorge)
---       EV-506, EV-507 ... entrada firmada por ambos, evento ya realizado, SIN salida
---                          -> boton "Registrar Salida" (firma de Jorge)
---       EV-508 ........... entrada firmada por Jorge, FALTA el organizador (Circulo de IA)
---       EV-509 ........... salida con danos firmada por Jorge, FALTA el organizador (Circulo de IA)
---     Con el Circulo de IA (id 11) se muestra el panel de firma en EV-508 y EV-509.
---     Con Valentino Ramirez (id 12, Autoridad) se muestra en REC-EV-503.
 INSERT IGNORE INTO EVENTO (idEvento, nombre, descripcion, tipoEvento, tipoModalidad, tipoEstadoEvento,
                            fecha, horaInicio, horaFin, idEspacio, idOrganizador) VALUES
     ('EV-504', 'Charla de Ciberseguridad para Estudiantes', 'Buenas practicas de seguridad digital.',
@@ -5720,9 +5016,6 @@ INSERT IGNORE INTO EVENTO (idEvento, nombre, descripcion, tipoEvento, tipoModali
     ('EV-511', 'Taller de Diseno de Bases de Datos', 'Modelado relacional y buenas practicas con MySQL.',
         'TALLER',   'PRESENCIAL', 'APROBADO', DATE_ADD(CURDATE(), INTERVAL 8 DAY), '14:00', '16:00', 2, 12);
 
--- Aprobados por AMBOS pasos (como si ya hubieran pasado por Aprobaciones): Carlos Mendoza (id 3, Autoridad)
--- da el visto bueno y Jorge Paredes (id 2, administrador del espacio) aprueba. Un evento solo llega a
--- APROBADO cuando el administrador aprueba, y desde ese momento aparece en "Nueva Acta de Entrada".
 INSERT IGNORE INTO REGISTRO_APROBACION (idEvento, tipoAprobacion, estadoAprobacion, esObligatoria,
                                         fechaEmision, fechaRespuesta, motivoRechazo, idResponsable) VALUES
     ('EV-504', 'AUTORIDAD', 'APROBADO', TRUE, NOW() - INTERVAL 9 DAY, NOW() - INTERVAL 8 DAY, NULL, 3),
@@ -5742,9 +5035,6 @@ INSERT IGNORE INTO REGISTRO_APROBACION (idEvento, tipoAprobacion, estadoAprobaci
     ('EV-511', 'AUTORIDAD', 'APROBADO', TRUE, NOW() - INTERVAL 5 DAY, NOW() - INTERVAL 4 DAY, NULL, 3),
     ('EV-511', 'ADMINISTRADOR_ESPACIO', 'APROBADO', TRUE, NOW() - INTERVAL 4 DAY, NOW() - INTERVAL 3 DAY, NULL, 2);
 
--- EV-504, EV-505, EV-510 y EV-511: sin actas a proposito (para registrar la ENTRADA desde la pantalla).
-
--- EV-506 (Circulo de IA, hace 2 dias): entrada firmada por ambos -> listo para "Registrar Salida".
 CALL sp_insertar_acta_recepcion('REC-EV-506', 'EV-506', 'BUENO', 'Laboratorio listo para el taller.',
      TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 2 DAY), '13:40:00'), TRUE,
      'Se entregan las 30 computadoras y el proyector operativos.');
@@ -5756,7 +5046,6 @@ INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, 
     ('REC-EV-506', 'ADMINISTRADOR', 2,  'Jorge Luis Paredes', 'Administrador del espacio', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 2 DAY), '13:40:00'), '1A2B3C4D5E6F'),
     ('REC-EV-506', 'ORGANIZADOR',   11, 'Círculo de IA PUCP', 'Organizador responsable',   TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 2 DAY), '13:55:00'), '2B3C4D5E6F1A');
 
--- EV-507 (Facultad de Derecho, ayer): entrada firmada por ambos; la Autoridad firma como responsable de su unidad.
 CALL sp_insertar_acta_recepcion('REC-EV-507', 'EV-507', 'BUENO', 'Laboratorio ordenado para el seminario.',
      TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '08:40:00'), TRUE,
      'Se entrega con proyector y computadoras operativas.');
@@ -5767,7 +5056,6 @@ INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, 
     ('REC-EV-507', 'ADMINISTRADOR', 2,  'Jorge Luis Paredes', 'Administrador del espacio', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '08:40:00'), '3C4D5E6F1A2B'),
     ('REC-EV-507', 'ORGANIZADOR',   12, 'Valentino Ramírez',  'Autoridad responsable (Facultad de Derecho)', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '08:55:00'), '4D5E6F1A2B3C');
 
--- EV-508 (Circulo de IA, en 4 dias): entrada firmada por Jorge, FALTA el organizador.
 CALL sp_insertar_acta_recepcion('REC-EV-508', 'EV-508', 'BUENO', 'Laboratorio listo para el workshop.',
      NOW(), TRUE, 'Se entregan las computadoras y las pizarras operativas.');
 INSERT IGNORE INTO ACTA_ITEM (idActa, idArticulo, nombreArticulo, cantidadEsperada, cantidadVerificada, estado) VALUES
@@ -5776,10 +5064,6 @@ INSERT IGNORE INTO ACTA_ITEM (idActa, idArticulo, nombreArticulo, cantidadEspera
 INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, cargo, fechaHora, codigoVerificacion) VALUES
     ('REC-EV-508', 'ADMINISTRADOR', 2, 'Jorge Luis Paredes', 'Administrador del espacio', NOW(), '5E6F1A2B3C4D');
 
--- EV-509 (Circulo de IA, hace 6 dias): entrada firmada por ambos y salida CON DANOS firmada por Jorge,
---     FALTA el organizador. Vistado = TRUE a proposito: un visto bueno denegado (FALSE) le quita al
---     organizador la posibilidad de reservar y afectaria las demos de las otras pantallas.
---     Si quieres mostrar "Denegado", cambia ese TRUE por FALSE antes de ejecutar.
 CALL sp_insertar_acta_recepcion('REC-EV-509', 'EV-509', 'BUENO', 'Laboratorio listo para la feria.',
      TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 6 DAY), '09:40:00'), TRUE, 'Equipos completos y operativos.');
 CALL sp_insertar_acta_salida('SAL-EV-509', 'EV-509', 'REGULAR', 'Devolucion con observaciones.',
@@ -5795,35 +5079,9 @@ INSERT IGNORE INTO FIRMA_ACTA (idActa, rolFirmante, idFirmante, nombreFirmante, 
     ('REC-EV-509', 'ORGANIZADOR',   11, 'Círculo de IA PUCP', 'Organizador responsable',   TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 6 DAY), '09:55:00'), 'A7B8C9D0E1F2'),
     ('SAL-EV-509', 'ADMINISTRADOR', 2,  'Jorge Luis Paredes', 'Administrador del espacio', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 6 DAY), '14:30:00'), 'B8C9D0E1F2A7');
 
--- PARA REPETIR LA DEMO desde cero (quita las actas creadas desde la pantalla y vuelve a ejecutar este script):
--- DELETE FROM ACTA WHERE idEvento IN ('EV-504','EV-505','EV-506','EV-507','EV-508','EV-509','EV-510','EV-511');
--- DELETE FROM NOTIFICACION WHERE idEvento IN ('EV-504','EV-505','EV-506','EV-507','EV-508','EV-509','EV-510','EV-511');
--- EV-502 tambien nace sin actas; si ya registraste su entrada desde la pantalla:
--- DELETE FROM ACTA WHERE idEvento = 'EV-502';
-
--- #####################################################################
--- ## Notificaciones
--- ## (procedimientos-notificacion.sql)
--- #####################################################################
-
--- =====================================================================
--- EVENTIA - procedimientos-notificacion.sql       (Integrante 5: RF-10)
--- Bandeja de notificaciones de cada usuario: listar, contar no leidas,
--- marcar como leida, marcar todas y eliminar.
---
--- Las notificaciones son POR PERSONA (idDestinatario). El usuario se
--- identifica con su codigo PUCP o su correo (vw_cuenta de I1).
--- Ejecutar DESPUES de procedimientos-usuario.sql.
--- =====================================================================
 USE eventia;
--- Las tildes (Círculo, Ramírez...) se guardan bien aunque el cliente use otra codificación.
 SET NAMES utf8mb4;
 
--- ---------------------------------------------------------------------
--- 1. Columnas nuevas (se pueden ejecutar varias veces)
---    fechaLectura: cuando se leyo.  enlace / icono: para la campana.
---    "Leida" ya existe como estadoNotificacion = 'LEIDA'.
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_tmp_agregar_columna;
 DELIMITER $$
 CREATE PROCEDURE sp_tmp_agregar_columna(
@@ -5850,9 +5108,6 @@ CALL sp_tmp_agregar_columna('NOTIFICACION', 'icono',        'VARCHAR(40) NULL');
 CALL sp_tmp_agregar_columna('NOTIFICACION', 'rol',          "ENUM('ASISTENTE','ORGANIZADOR','AUTORIDAD','ADMINISTRADOR') NOT NULL DEFAULT 'ASISTENTE'");
 DROP PROCEDURE IF EXISTS sp_tmp_agregar_columna;
 
--- ---------------------------------------------------------------------
--- 2. Procedimientos
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_listar_notificaciones_de;
 DROP PROCEDURE IF EXISTS sp_listar_notificaciones_recientes;
 DROP PROCEDURE IF EXISTS sp_contar_notificaciones_no_leidas;
@@ -5863,7 +5118,6 @@ DROP PROCEDURE IF EXISTS sp_notificar;
 
 DELIMITER $$
 
--- Bandeja completa del usuario, mas recientes primero.
 CREATE PROCEDURE sp_listar_notificaciones_de(
     IN p_identificador VARCHAR(100),
     IN p_rol           VARCHAR(20)
@@ -5879,7 +5133,6 @@ BEGIN
      ORDER BY n.fechaEnvio DESC, n.idNotificacion DESC;
 END$$
 
--- Solo las ultimas N (la campana muestra 5): evita traer toda la bandeja en cada pagina.
 CREATE PROCEDURE sp_listar_notificaciones_recientes(
     IN p_identificador VARCHAR(100),
     IN p_rol           VARCHAR(20),
@@ -5910,8 +5163,6 @@ BEGIN
        AND n.rol = p_rol;
 END$$
 
--- Solo el destinatario puede marcar o eliminar su notificacion:
--- por eso todas las operaciones reciben tambien el identificador.
 CREATE PROCEDURE sp_marcar_notificacion_leida_de(
     IN p_idNotificacion INT UNSIGNED,
     IN p_identificador  VARCHAR(100)
@@ -5928,7 +5179,6 @@ BEGIN
      WHERE idNotificacion = p_idNotificacion
        AND idDestinatario = v_id;
 
-    -- Se cuenta por EXISTENCIA: marcar dos veces la misma no es un error.
     SELECT COUNT(*) AS filas
       FROM NOTIFICACION
      WHERE idNotificacion = p_idNotificacion
@@ -5970,8 +5220,6 @@ BEGIN
     SELECT ROW_COUNT() AS filas;
 END$$
 
--- Envia una notificacion a una persona. Pensado para que TODOS los
--- integrantes avisen desde su BL (aprobaciones, cancelaciones, etc.).
 CREATE PROCEDURE sp_notificar(
     IN p_idDestinatario INT UNSIGNED,
     IN p_asunto         VARCHAR(150),
@@ -5979,7 +5227,7 @@ CREATE PROCEDURE sp_notificar(
     IN p_idEvento       VARCHAR(20),
     IN p_enlace         VARCHAR(200),
     IN p_icono          VARCHAR(40),
-    IN p_rol            VARCHAR(20)     -- rol para el que es el aviso (NULL = ASISTENTE)
+    IN p_rol            VARCHAR(20)
 )
 BEGIN
     INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
@@ -5988,10 +5236,6 @@ END$$
 
 DELIMITER ;
 
--- ---------------------------------------------------------------------
--- 3. Notificaciones de prueba para las actas pendientes de firma
--- ---------------------------------------------------------------------
--- Cada aviso se inserta solo si aun no existe, para poder repetir el script.
 INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
 SELECT 'Acta de salida pendiente de tu firma',
        'El administrador registró la devolución del Laboratorio V-201 (Taller de Inteligencia Artificial Generativa). Revísala y fírmala digitalmente.',
@@ -6016,14 +5260,6 @@ SELECT 'Bienvenido a la bandeja de notificaciones',
  WHERE NOT EXISTS (SELECT 1 FROM NOTIFICACION
                     WHERE idDestinatario = 2 AND asunto = 'Bienvenido a la bandeja de notificaciones');
 
--- ---------------------------------------------------------------------
--- 4. Mas notificaciones de prueba: casos para la campana y el historial
---    Ejecutar DESPUES de procedimientos-acta.sql (usa los eventos EV-504 a EV-509).
---    Cubre: no leidas y leidas, con enlace y sin enlace, de distintos iconos.
---      Jorge Paredes (2): 4 no leidas (con la de bienvenida) y 1 leida
---      Circulo de IA (11): 2 no leidas (firmas pendientes) y 1 leida
---      Valentino Ramirez (12): 1 no leida sin enlace y 1 leida
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_tmp_sembrar_notificacion;
 DELIMITER $$
 CREATE PROCEDURE sp_tmp_sembrar_notificacion(
@@ -6038,7 +5274,6 @@ CREATE PROCEDURE sp_tmp_sembrar_notificacion(
     IN p_rol            VARCHAR(20)
 )
 BEGIN
-    -- Solo se inserta si aun no existe: el script se puede repetir.
     IF NOT EXISTS (SELECT 1 FROM NOTIFICACION
                     WHERE idDestinatario = p_idDestinatario
                       AND asunto = p_asunto
@@ -6053,7 +5288,6 @@ BEGIN
 END$$
 DELIMITER ;
 
--- Jorge Paredes (Administrador): acciones que le tocan y una ya leida.
 CALL sp_tmp_sembrar_notificacion(2, 'Nueva acta de entrada por registrar',
      'El evento Charla de Ciberseguridad para Estudiantes fue aprobado. Registra el acta de entrada de Laboratorio V-201 y fírmala como administrador.',
      'EV-504', 'actas/recepcion/registrar/EV-504', 'bi-box-arrow-in-right', FALSE, 2, 'ADMINISTRADOR');
@@ -6067,7 +5301,6 @@ CALL sp_tmp_sembrar_notificacion(2, 'Acta firmada por el organizador',
      'Círculo de IA PUCP firmó el acta de entrada del Taller de Inteligencia Artificial Generativa en conformidad.',
      'EV-501', 'actas/ver/REC-EV-501', 'bi-pen', TRUE, 72, 'ADMINISTRADOR');
 
--- Circulo de IA (Organizador): dos firmas pendientes y una confirmacion ya leida.
 CALL sp_tmp_sembrar_notificacion(11, 'Acta de entrada pendiente de tu firma',
      'El administrador generó el acta de entrada de Laboratorio V-201 para el Workshop de Robótica Educativa. Revísala y fírmala digitalmente.',
      'EV-508', 'actas/ver/REC-EV-508', 'bi-pen', FALSE, 3, 'ORGANIZADOR');
@@ -6078,7 +5311,6 @@ CALL sp_tmp_sembrar_notificacion(11, 'Acta de entrada firmada correctamente',
      'Tu firma quedó registrada en el acta de entrada del Taller de Python para Ciencia de Datos.',
      'EV-506', 'actas/ver/REC-EV-506', 'bi-patch-check', TRUE, 48, 'ORGANIZADOR');
 
--- Valentino Ramirez (Autoridad): un aviso informativo SIN enlace y una confirmacion leida.
 CALL sp_tmp_sembrar_notificacion(12, 'Tu evento fue aprobado',
      'La Hackaton de Datos Abiertos fue aprobada. El administrador del espacio generará el acta de entrada antes del evento.',
      'EV-505', NULL, 'bi-calendar-check', FALSE, 6, 'ORGANIZADOR');
@@ -6088,16 +5320,6 @@ CALL sp_tmp_sembrar_notificacion(12, 'Acta de entrada firmada correctamente',
 
 DROP PROCEDURE IF EXISTS sp_tmp_sembrar_notificacion;
 
--- #####################################################################
--- ## Reportes
--- ## (procedimientos-reportes.sql)
--- #####################################################################
-
--- =====================================================================
--- EVENTIA - procedimientos-reportes.sql         (Integrante 4: RF-12)
--- Reportes estadisticos de asistencia, ocupacion de espacios y volumen mensual.
--- Bitacora de auditoria filtrada y persistente.
--- =====================================================================
 USE eventia;
 
 DROP PROCEDURE IF EXISTS sp_reporte_asistencia;
@@ -6107,16 +5329,12 @@ DROP PROCEDURE IF EXISTS sp_listar_auditorias_filtro;
 
 DELIMITER $$
 
--- ---------------------------------------------------------------------
--- 1. Reporte de Asistencia (por tipo de evento y detalle de eventos)
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_reporte_asistencia(
     IN p_desde   DATE,
     IN p_hasta   DATE,
     IN p_oficina VARCHAR(100)
 )
 BEGIN
-    -- Conjunto 1: Agrupado por tipo de evento
     SELECT e.tipoEvento,
            COUNT(DISTINCT e.idEvento)                                     AS totalEventos,
            COUNT(i.idInscripcion)                                         AS totalInscritos,
@@ -6129,14 +5347,13 @@ BEGIN
     LEFT JOIN OFICINA o ON o.idOficina = esp.idOficina
     LEFT JOIN INSCRIPCION i ON i.idEvento = e.idEvento AND i.estadoInscripcion <> 'CANCELADA'
     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-      AND e.fecha <= CURDATE()   -- solo eventos ya realizados
+      AND e.fecha <= CURDATE()
       AND (p_desde IS NULL OR e.fecha >= p_desde)
       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
       AND (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
     GROUP BY e.tipoEvento
     ORDER BY totalEventos DESC;
 
-    -- Conjunto 2: Detalle por evento realizado
     SELECT e.idEvento,
            e.nombre                                                       AS nombreEvento,
            e.tipoEvento,
@@ -6156,7 +5373,7 @@ BEGIN
     LEFT JOIN OFICINA o ON o.idOficina = esp.idOficina
     LEFT JOIN INSCRIPCION i ON i.idEvento = e.idEvento AND i.estadoInscripcion <> 'CANCELADA'
     WHERE e.tipoEstadoEvento IN ('APROBADO', 'REPROGRAMADO')
-      AND e.fecha <= CURDATE()   -- solo eventos ya realizados
+      AND e.fecha <= CURDATE()
       AND (p_desde IS NULL OR e.fecha >= p_desde)
       AND (p_hasta IS NULL OR e.fecha <= p_hasta)
       AND (p_oficina IS NULL OR p_oficina = '' OR o.nombre = p_oficina)
@@ -6164,16 +5381,12 @@ BEGIN
     ORDER BY e.fecha DESC;
 END$$
 
--- ---------------------------------------------------------------------
--- 2. Reporte de Ocupacion de Espacios y Uso por Oficina
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_reporte_ocupacion(
     IN p_desde   DATE,
     IN p_hasta   DATE,
     IN p_oficina VARCHAR(100)
 )
 BEGIN
-    -- Conjunto 1: Uso agrupado por oficina
     SELECT o.idOficina,
            o.nombre                                                       AS oficina,
            COUNT(DISTINCT esp.idEspacio)                                  AS espacios,
@@ -6190,7 +5403,6 @@ BEGIN
     GROUP BY o.idOficina, o.nombre
     ORDER BY eventos DESC, o.nombre ASC;
 
-    -- Conjunto 2: Ocupacion y frecuencia por espacio
     SELECT esp.idEspacio,
            esp.nombre                                                     AS espacio,
            esp.tipoEspacio,
@@ -6219,16 +5431,12 @@ BEGIN
     ORDER BY usos DESC, esp.nombre ASC;
 END$$
 
--- ---------------------------------------------------------------------
--- 3. Reporte de Volumen de Eventos (Evolucion mensual y por organizacion)
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_reporte_volumen(
     IN p_desde   DATE,
     IN p_hasta   DATE,
     IN p_oficina VARCHAR(100)
 )
 BEGIN
-    -- Conjunto 1: Evolucion mensual de eventos
     SELECT YEAR(e.fecha)                                                  AS anio,
            MONTH(e.fecha)                                                 AS mes,
            COUNT(DISTINCT e.idEvento)                                     AS totalEventos,
@@ -6245,7 +5453,6 @@ BEGIN
     GROUP BY YEAR(e.fecha), MONTH(e.fecha)
     ORDER BY anio ASC, mes ASC;
 
-    -- Conjunto 2: Volumen agrupado por Facultad / Organizacion
     SELECT COALESCE(NULLIF(org.unidad, ''), c.nombre, 'Sin organizacion') AS facultad,
            COUNT(DISTINCT e.idEvento)                                     AS totalEventos,
            COUNT(i.idInscripcion)                                         AS totalInscritos,
@@ -6268,9 +5475,6 @@ BEGIN
     ORDER BY totalEventos DESC;
 END$$
 
--- ---------------------------------------------------------------------
--- 4. Auditoria con filtros
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_listar_auditorias_filtro(
     IN p_texto  VARCHAR(150),
     IN p_accion VARCHAR(100),
@@ -6317,28 +5521,6 @@ END$$
 
 DELIMITER ;
 
--- #####################################################################
--- ## Cuentas de prueba del profesor (hoja LoginPUCP)
--- ## (usuarios-profesor.sql)
--- #####################################################################
-
--- =====================================================================
--- EVENTIA - usuarios-profesor.sql
--- Cuentas de prueba del profesor (hoja LoginPUCP). Ejecutar DESPUES de
--- procedimientos-usuario.sql. Es opcional: si no se ejecuta, cada cuenta se
--- crea sola en Eventia la primera vez que inicia sesion con la API real
--- (https://api-login.cr.net.pe/api/login). Aqui se precargan para que el
--- administrador las vea en "Usuarios" antes de su primer ingreso.
---
--- NO se guardan contrasenas: las valida unicamente la API externa.
--- El documento de identidad no viene en la hoja; se usa el codigo PUCP como
--- valor provisional (el administrador puede corregirlo desde Usuarios).
--- Correspondencia categoria API -> categoria Eventia:
---   ASISTENTE     -> ESTUDIANTE
---   ORGANIZADOR   -> CARGOS_ACADEMICOS
---   AUTORIDAD     -> AUTORIDADES_UNIDAD_ACADEMICA
---   ADMINISTRADOR -> CARGOS_ADMINISTRATIVOS (y rolExterno = ADMINISTRADOR)
--- =====================================================================
 USE eventia;
 SET NAMES utf8mb4;
 
@@ -6442,8 +5624,6 @@ UPDATE ASISTENTE SET rolExterno = 'ADMINISTRADOR' WHERE codigoPUCP = '20057238';
 SET @id = (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20057238');
 CALL sp_sincronizar_roles_asistente(@id);
 
--- Asociación estudiantil AAII: ingresa con su correo institucional de asociación y es SOLO Organizador
--- (tipoCuenta ORGANIZACION_ESTUDIANTIL, categoría AGRUPACION_ESTUDIANTIL; nunca asistente común).
 INSERT IGNORE INTO ASISTENTE (documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno,
                               correoElectronico, idCategoriaUsuario, tipoCuenta, rolExterno)
 SELECT 'ORG-0002', 'ORG00002', 'AAII PUCP', '', NULL,
@@ -6455,35 +5635,9 @@ CALL sp_sincronizar_roles_asistente(@id);
 UPDATE ORGANIZADOR SET cargo = 'Organización estudiantil', unidad = 'AAII PUCP'
  WHERE idAsistente = @id;
 
--- =====================================================================
--- ## (procedimientos-auditoria.sql)
--- =====================================================================
--- =====================================================================
--- EVENTIA - procedimientos-auditoria.sql          (RF-12, bitacora inmutable)
--- Sello de integridad GUARDADO en la base de datos.
---
--- Antes la "cadena de hashes" se calculaba al LEER, sobre lo que hubiera en la
--- tabla: si alguien editaba una fila en MySQL el hash se recalculaba con el
--- dato alterado y la verificacion pasaba igual. Ahora:
---   * cada registro guarda al insertarse hashPrevio y hashRegistro
---     (SHA-256 del registro + hash del anterior);
---   * sp_verificar_auditoria recalcula toda la cadena y la compara con lo
---     guardado: cualquier cambio posterior se detecta;
---   * dos triggers impiden UPDATE y DELETE sobre la bitacora.
---
--- Ejecutar DESPUES de procedimientos-reportes.sql (que define
--- sp_listar_auditorias_filtro). Se puede repetir sin problema.
--- Si CREATE TRIGGER falla por permisos (error 1419), ejecutar con un usuario
--- con SUPER o activar log_bin_trust_function_creators; el resto funciona igual.
--- Ademas conviene quitar al usuario de la aplicacion el permiso de modificar:
---   REVOKE UPDATE, DELETE ON eventia.REGISTRO_AUDITORIA FROM '<usuario_app>'@'%';
--- =====================================================================
 USE eventia;
 SET NAMES utf8mb4;
 
--- ---------------------------------------------------------------------
--- 1. Columnas del sello
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_tmp_agregar_columna;
 DELIMITER $$
 CREATE PROCEDURE sp_tmp_agregar_columna(
@@ -6504,7 +5658,6 @@ BEGIN
 END$$
 DELIMITER ;
 
--- Los triggers se quitan primero: el sellado de registros antiguos (seccion 4) necesita hacer UPDATE.
 DROP TRIGGER IF EXISTS trg_auditoria_no_update;
 DROP TRIGGER IF EXISTS trg_auditoria_no_delete;
 
@@ -6512,10 +5665,6 @@ CALL sp_tmp_agregar_columna('REGISTRO_AUDITORIA', 'hashPrevio',   'CHAR(64) NULL
 CALL sp_tmp_agregar_columna('REGISTRO_AUDITORIA', 'hashRegistro', 'CHAR(64) NULL');
 DROP PROCEDURE IF EXISTS sp_tmp_agregar_columna;
 
--- ---------------------------------------------------------------------
--- 2. Insertar con sello. El hash cubre el contenido del registro y el hash anterior.
---    GET_LOCK serializa las inserciones para que la cadena no se bifurque.
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_insertar_auditoria;
 DROP PROCEDURE IF EXISTS sp_verificar_auditoria;
 DROP PROCEDURE IF EXISTS sp_tmp_sellar_auditoria;
@@ -6572,10 +5721,6 @@ BEGIN
     DO RELEASE_LOCK('eventia_auditoria_cadena');
 END$$
 
--- ---------------------------------------------------------------------
--- 3. Verificar la cadena completa: devuelve una fila
---    (integra, revisados, sinSello, primerAlterado)
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_verificar_auditoria()
 BEGIN
     DECLARE v_fin      INT DEFAULT 0;
@@ -6612,7 +5757,7 @@ BEGIN
         SET v_n = v_n + 1;
 
         IF r_hash IS NULL THEN
-            SET v_sinsello = v_sinsello + 1;     -- registro anterior al sello (ver seccion 4)
+            SET v_sinsello = v_sinsello + 1;
         ELSE
             IF IFNULL(r_prev, '') <> v_prev
                OR r_hash <> SHA2(CONCAT_WS('|', v_prev,
@@ -6631,9 +5776,6 @@ BEGIN
     SELECT (v_mal IS NULL) AS integra, v_n AS revisados, v_sinsello AS sinSello, v_mal AS primerAlterado;
 END$$
 
--- ---------------------------------------------------------------------
--- 4. Sellar los registros que ya existian (sin hash). Solo la primera vez.
--- ---------------------------------------------------------------------
 CREATE PROCEDURE sp_tmp_sellar_auditoria()
 BEGIN
     DECLARE v_id   INT UNSIGNED DEFAULT 0;
@@ -6667,12 +5809,6 @@ DELIMITER ;
 CALL sp_tmp_sellar_auditoria();
 DROP PROCEDURE IF EXISTS sp_tmp_sellar_auditoria;
 
--- ---------------------------------------------------------------------
--- 5. La bitacora no se modifica ni se borra (las claves foraneas no activan triggers,
---    asi que ON DELETE SET NULL de USUARIO sigue funcionando; ver nota abajo).
---    Nota: si se borra un USUARIO, su idUsuario pasa a NULL en sus registros y el sello
---    de esos registros deja de coincidir. Por eso las cuentas se dan de baja, no se borran.
--- ---------------------------------------------------------------------
 DELIMITER $$
 
 CREATE TRIGGER trg_auditoria_no_update
@@ -6693,27 +5829,8 @@ END$$
 
 DELIMITER ;
 
--- =====================================================================
--- EVENTIA - procedimientos-automatizacion.sql
--- Tareas que el sistema hace solo para ahorrar clics:
---   1. Borrador del ACTA DE ENTRADA al aprobarse la reserva (y de SALIDA al terminar el evento).
---   2. Recordatorios y escalamientos (24 h antes, acta sin firmar, salida por registrar, encuesta).
---   3. Los danos y faltantes del acta de salida ajustan el inventario y avisan a la Autoridad.
---   4. Lista de espera: ver sp_inscribir_evento / sp_anular_inscripcion (procedimientos-inscripcion.sql).
---
--- Un acta en BORRADOR es un ACTA sin la firma del administrador (FIRMA_ACTA ADMINISTRADOR).
--- El administrador la revisa, la completa y la firma desde la pantalla de siempre; los
--- borradores no cuentan como "acta registrada" (ver vw_evento_acta).
---
--- Ejecutar DESPUES de procedimientos-acta.sql, procedimientos-notificacion.sql y
--- procedimientos-inscripcion.sql. Se puede ejecutar varias veces.
--- El backend llama a sp_ejecutar_automatizaciones() cada pocos minutos (TareasProgramadas).
--- =====================================================================
 SET NAMES utf8mb4;
 
--- ---------------------------------------------------------------------
--- 1. Avisos automaticos ya enviados (evita repetirlos)
--- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS AUTO_AVISO (
     tipo           VARCHAR(30)  NOT NULL,
     referencia     VARCHAR(60)  NOT NULL,
@@ -6724,24 +5841,16 @@ CREATE TABLE IF NOT EXISTS AUTO_AVISO (
         REFERENCES ASISTENTE (idAsistente) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Lista de espera de los eventos llenos.
 ALTER TABLE INSCRIPCION
     MODIFY COLUMN estadoInscripcion ENUM('PENDIENTE','CONFIRMADA','REPROGRAMADA','CANCELADA','EN_ESPERA')
         NOT NULL DEFAULT 'PENDIENTE';
 
--- ---------------------------------------------------------------------
--- 2. Vistas de apoyo
--- ---------------------------------------------------------------------
-
--- Administrador responsable de cada oficina (el mismo que usa sp_destinatarios_evento).
 CREATE OR REPLACE VIEW vw_administrador_de_oficina AS
 SELECT ad.idOficina, MIN(ad.idAsistente) AS idAdministrador
   FROM ADMINISTRADOR ad
   JOIN ASISTENTE a ON a.idAsistente = ad.idAsistente AND a.esActivo = 'ACTIVO'
  GROUP BY ad.idOficina;
 
--- Autoridad que supervisa cada espacio: la de la direccion de su oficina (si la direccion no
--- tiene autoridad asignada, cualquiera). Misma regla que sp_autoridad_puede_aprobar.
 CREATE OR REPLACE VIEW vw_autoridad_de_espacio AS
 SELECT es.idEspacio, au.idAsistente AS idAutoridad
   FROM ESPACIO es
@@ -6752,9 +5861,6 @@ SELECT es.idEspacio, au.idAsistente AS idAutoridad
     OR EXISTS (SELECT 1 FROM DIRECCION_OFICINA dof JOIN DIRECCION d ON d.idDireccion = dof.idDireccion
                 WHERE dof.idOficina = es.idOficina AND d.idAutoridad = au.idAsistente);
 
--- ---------------------------------------------------------------------
--- 3. Procedimientos
--- ---------------------------------------------------------------------
 DROP PROCEDURE IF EXISTS sp_generar_borradores_actas;
 DROP PROCEDURE IF EXISTS sp_aplicar_salida_a_inventario;
 DROP PROCEDURE IF EXISTS sp_publicar_avisos_automaticos;
@@ -6762,17 +5868,10 @@ DROP PROCEDURE IF EXISTS sp_ejecutar_automatizaciones;
 
 DELIMITER $$
 
--- Crea los borradores que falten. p_idEvento = NULL revisa todos los eventos.
---   ENTRADA: evento aprobado que todavia no ocurre y no tiene acta de entrada.
---            Inventario del espacio ya cargado (esperado = contado) y estado BUENO.
---   SALIDA:  evento aprobado que ya termino, con la entrada firmada por el organizador y sin acta
---            de salida. Inventario = lo verificado en la entrada. NO se crea ACTA_SALIDA: el puntaje,
---            los danos y el visto bueno los decide el administrador al completarla.
 CREATE PROCEDURE sp_generar_borradores_actas(
     IN p_idEvento VARCHAR(20)
 )
 BEGIN
-    -- ENTRADA
     INSERT IGNORE INTO ACTA (idActa, tipoActa, idEvento, estadoEspacio, observaciones, fechaHoraRegistro)
     SELECT CONCAT('REC-', e.idEvento), 'RECEPCION', e.idEvento, 'BUENO', '', NOW()
       FROM EVENTO e
@@ -6800,7 +5899,6 @@ BEGIN
        AND NOT EXISTS (SELECT 1 FROM FIRMA_ACTA f WHERE f.idActa = a.idActa)
        AND NOT EXISTS (SELECT 1 FROM ACTA_ITEM x WHERE x.idActa = a.idActa);
 
-    -- SALIDA
     INSERT IGNORE INTO ACTA (idActa, tipoActa, idEvento, estadoEspacio, observaciones, fechaHoraRegistro)
     SELECT CONCAT('SAL-', e.idEvento), 'SALIDA', e.idEvento, 'BUENO', '', NOW()
       FROM EVENTO e
@@ -6822,7 +5920,6 @@ BEGIN
        AND NOT EXISTS (SELECT 1 FROM FIRMA_ACTA f WHERE f.idActa = s.idActa)
        AND NOT EXISTS (SELECT 1 FROM ACTA_ITEM x WHERE x.idActa = s.idActa);
 
-    -- Un borrador de un evento cancelado o rechazado ya no sirve.
     DELETE a FROM ACTA a
       JOIN EVENTO e ON e.idEvento = a.idEvento
      WHERE e.tipoEstadoEvento IN ('CANCELADO', 'RECHAZADO')
@@ -6830,8 +5927,6 @@ BEGIN
        AND NOT EXISTS (SELECT 1 FROM FIRMA_ACTA f WHERE f.idActa = a.idActa);
 END$$
 
--- Al firmarse un acta de salida: lo que falto o se danio sale del inventario disponible del espacio
--- (queda lo contado) y se avisa a la Autoridad del espacio.
 CREATE PROCEDURE sp_aplicar_salida_a_inventario(
     IN p_idActa VARCHAR(30)
 )
@@ -6864,7 +5959,6 @@ BEGIN
     END IF;
 END$$
 
--- Publica lo que haya en la tabla temporal tmp_avisos, una sola vez por (tipo, referencia, destinatario).
 CREATE PROCEDURE sp_publicar_avisos_automaticos()
 BEGIN
     INSERT INTO NOTIFICACION (asunto, mensaje, fechaEnvio, estadoNotificacion, idDestinatario, idEvento, enlace, icono, rol)
@@ -6879,7 +5973,6 @@ BEGIN
     DELETE FROM tmp_avisos;
 END$$
 
--- Lo que corre el backend cada pocos minutos.
 CREATE PROCEDURE sp_ejecutar_automatizaciones()
 BEGIN
     CREATE TEMPORARY TABLE IF NOT EXISTS tmp_avisos (
@@ -6895,10 +5988,8 @@ BEGIN
     );
     DELETE FROM tmp_avisos;
 
-    -- 1. Borradores de actas.
     CALL sp_generar_borradores_actas(NULL);
 
-    -- 2. Recordatorio a inscritos y organizador: el evento empieza en menos de 24 horas.
     INSERT INTO tmp_avisos
     SELECT 'REC24', CONCAT(e.idEvento, '|', e.fecha, '|', e.horaInicio), i.idAsistente,
            'Recordatorio: tu evento empieza pronto',
@@ -6925,10 +6016,6 @@ BEGIN
        AND TIMESTAMP(e.fecha, e.horaInicio) > NOW()
        AND TIMESTAMP(e.fecha, e.horaInicio) <= NOW() + INTERVAL 24 HOUR;
 
-    -- 3. (Retirado) Aviso "Acta de entrada por firmar" al administrador 24 h antes del evento: repetia el de
-    --    "Acta de entrada lista para firmar", que ya recibe cuando se aprueba la reserva (RegistroAprobacionBLImpl).
-
-    -- 4. Al organizador: acta firmada por el administrador que lleva mas de 48 horas esperandolo.
     INSERT INTO tmp_avisos
     SELECT 'FIRMA48', ac.idActa, e.idOrganizador,
            'Tienes un acta sin firmar',
@@ -6941,7 +6028,6 @@ BEGIN
        AND e.tipoEstadoEvento NOT IN ('CANCELADO', 'RECHAZADO')
        AND NOT EXISTS (SELECT 1 FROM FIRMA_ACTA fo WHERE fo.idActa = ac.idActa AND fo.rolFirmante = 'ORGANIZADOR');
 
-    -- 5. Al administrador: el evento ya termino y falta el acta de salida (el borrador ya esta listo).
     INSERT INTO tmp_avisos
     SELECT 'ADM_SALIDA', e.idEvento, va.idAdministrador,
            'Acta de salida por registrar',
@@ -6959,7 +6045,6 @@ BEGIN
        AND NOT EXISTS (SELECT 1 FROM ACTA s JOIN FIRMA_ACTA fa ON fa.idActa = s.idActa AND fa.rolFirmante = 'ADMINISTRADOR'
                         WHERE s.idEvento = e.idEvento AND s.tipoActa = 'SALIDA');
 
-    -- 6. A quienes asistieron: el evento termino, ya pueden responder la encuesta (plazo de 7 dias).
     INSERT INTO tmp_avisos
     SELECT 'ENCUESTA', e.idEvento, i.idAsistente,
            'Cuéntanos cómo estuvo el evento',
@@ -6979,19 +6064,10 @@ END$$
 DELIMITER ;
 
 
--- #####################################################################
--- ## Estructura institucional: direcciones, oficinas, espacios, autoridades y administradores
--- ## (SOLO datos; va al final porque usa la clave (idAsistente, idOficina) de ADMINISTRADOR,
--- ##  que cambia mas arriba, y los procedimientos de usuarios).
--- ## Se puede volver a ejecutar sin duplicar filas.
--- #####################################################################
 USE eventia;
 SET NAMES utf8mb4;
-SET SQL_SAFE_UPDATES = 0;   -- Workbench bloquea UPDATE/DELETE sin clave en el WHERE
+SET SQL_SAFE_UPDATES = 0;
 
--- ---------------------------------------------------------------------
--- 1. Direcciones (1 y 2 ya existen) y oficinas (1 y 2 ya existen)
--- ---------------------------------------------------------------------
 INSERT IGNORE INTO DIRECCION (nombre) VALUES
     ('Direccion de Infraestructura y Servicios Generales'),
     ('Direccion de Biblioteca y Recursos de Informacion'),
@@ -7005,13 +6081,6 @@ INSERT IGNORE INTO OFICINA (nombre) VALUES
     ('Oficina de Mantenimiento y Areas Verdes'),
     ('Oficina de Laboratorios de Ciencias');
 
--- Cada oficina pertenece a una sola direccion.
---   Dir 1 Asuntos Estudiantiles ........ Of Deportes
---   Dir 2 Tecnologias de Informacion ... Of Servicios Informaticos
---   Dir 3 Infraestructura y Serv. Gen. . Of Infraestructura, Of Mantenimiento y Areas Verdes
---   Dir 4 Biblioteca y Rec. de Inform. . Of Biblioteca
---   Dir 5 Academica .................... Of Laboratorios de Ciencias
---   Dir 6 Comunicaciones e Imagen ...... Of Eventos y Protocolo
 DELETE dof FROM DIRECCION_OFICINA dof
   JOIN OFICINA o ON o.idOficina = dof.idOficina
  WHERE o.nombre IN ('Oficina de Infraestructura', 'Oficina de Servicios Informaticos', 'Oficina de Eventos y Protocolo',
@@ -7030,9 +6099,6 @@ SELECT d.idDireccion, o.idOficina
   JOIN OFICINA o   ON o.nombre = m.ofi
   JOIN DIRECCION d ON d.nombre = m.dir;
 
--- ---------------------------------------------------------------------
--- 2. Espacios: los 7 existentes pasan a su oficina; se agregan 23 mas (30 en total)
--- ---------------------------------------------------------------------
 UPDATE ESPACIO SET ubicacion = 'Facultad de Ciencias e Ingenieria'
  WHERE nombre = 'Auditorio de Ingenieria' AND ubicacion = 'Pabellon V - 1er piso';
 
@@ -7072,7 +6138,6 @@ SELECT m.nombre, m.tipo, m.ubicacion, m.capacidad, o.idOficina
        ) m
   JOIN OFICINA o ON o.nombre = m.ofi;
 
--- Los espacios que ya existian cambian de oficina (los nuevos ya entran en la suya).
 UPDATE ESPACIO e
   JOIN (SELECT 'Auditorio de Ingenieria' AS nombre, 'Oficina de Eventos y Protocolo' AS ofi
   UNION ALL SELECT 'Laboratorio V-201',        'Oficina de Laboratorios de Ciencias'
@@ -7083,7 +6148,6 @@ UPDATE ESPACIO e
   JOIN OFICINA o ON o.nombre = m.ofi
    SET e.idOficina = o.idOficina;
 
--- Inventario de ejemplo de los espacios nuevos (usa articulos del catalogo existente).
 INSERT IGNORE INTO ITEM_INVENTARIO (idEspacio, idArticulo, cantidad)
 SELECT e.idEspacio, a.idArticulo, v.cantidad
   FROM (
@@ -7136,11 +6200,6 @@ SELECT e.idEspacio, a.idArticulo, v.cantidad
   JOIN ESPACIO e  ON e.nombre = v.espacio
   JOIN ARTICULO a ON a.nombre = v.articulo;
 
--- ---------------------------------------------------------------------
--- 3. Cuentas reales de la PUCP (3 autoridades y 3 administradores)
---    No se guardan contrasenas: las valida siempre la API de login de la PUCP.
---    El documento de identidad es provisional (el codigo); se corrige luego en Usuarios.
--- ---------------------------------------------------------------------
 INSERT IGNORE INTO ASISTENTE (documentoIdentidad, codigoPUCP, nombres, apellidoPaterno, apellidoMaterno,
                               correoElectronico, idCategoriaUsuario, tipoCuenta, rolExterno)
 SELECT '20205831', '20205831', 'Carlos Eduardo', 'Vargas', 'Reyes', 'a20205831@pucp.edu.pe',
@@ -7161,7 +6220,6 @@ UNION ALL
 SELECT '20057238', '20057238', 'César Augusto', 'Ruiz', 'Vergara', 'a20057238@pucp.edu.pe',
        idCategoriaUsuario, 'PERSONA', 'ADMINISTRADOR' FROM CATEGORIA_USUARIO WHERE nombre = 'CARGOS_ADMINISTRATIVOS';
 
--- Filas de rol (AUTORIDAD / ORGANIZADOR) que pide la categoria de cada cuenta.
 SET @id := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20205831');
 CALL sp_sincronizar_roles_asistente(@id);
 SET @id := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20214725');
@@ -7169,12 +6227,6 @@ CALL sp_sincronizar_roles_asistente(@id);
 SET @id := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '19800401');
 CALL sp_sincronizar_roles_asistente(@id);
 
--- ---------------------------------------------------------------------
--- 4. Autoridades: una por direccion; una autoridad puede tener varias
---    Carlos Vargas ...... Dir Academica, Dir de Tecnologias de Informacion
---    Ana Castillo ....... Dir de Asuntos Estudiantiles, Dir de Infraestructura y Servicios Generales
---    Baptiste Masseline . Dir de Comunicaciones e Imagen Institucional, Dir de Biblioteca y Recursos de Informacion
--- ---------------------------------------------------------------------
 SET @dir := (SELECT idDireccion FROM DIRECCION WHERE nombre = 'Direccion Academica');
 SET @aut := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20205831');
 CALL sp_asignar_autoridad_direccion(@dir, @aut);
@@ -7194,14 +6246,6 @@ SET @dir := (SELECT idDireccion FROM DIRECCION WHERE nombre = 'Direccion de Bibl
 SET @aut := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '19800401');
 CALL sp_asignar_autoridad_direccion(@dir, @aut);
 
--- ---------------------------------------------------------------------
--- 5. Administradores: una oficina tiene UN administrador; una persona puede tener varias oficinas
---    Sebastian Torres ... Of Infraestructura, Of Mantenimiento y Areas Verdes, Of Biblioteca
---    Gabriel Herrera .... Of Servicios Informaticos, Of Laboratorios de Ciencias
---    Cesar Ruiz ......... Of Eventos y Protocolo, Of Deportes
--- ---------------------------------------------------------------------
--- Rosa Quispe y Jorge Paredes (datos de prueba) dejan las oficinas 1 y 2 a los administradores reales.
--- Siguen existiendo como usuarios; solo pierden su fila de administrador.
 DELETE ad FROM ADMINISTRADOR ad
   JOIN ASISTENTE a ON a.idAsistente = ad.idAsistente
  WHERE a.codigoPUCP IN ('19950001', '19950002');
@@ -7225,10 +6269,6 @@ CALL sp_sincronizar_roles_asistente(@id);
 SET @id := (SELECT idAsistente FROM ASISTENTE WHERE codigoPUCP = '20057238');
 CALL sp_sincronizar_roles_asistente(@id);
 
--- ---------------------------------------------------------------------
--- 6. Aprobaciones pendientes de los eventos de prueba: pasan a quienes ahora corresponden
---    (administrador de la oficina del espacio y autoridad de su direccion).
--- ---------------------------------------------------------------------
 UPDATE REGISTRO_APROBACION ra
   JOIN EVENTO ev        ON ev.idEvento = ra.idEvento
   JOIN ESPACIO es       ON es.idEspacio = ev.idEspacio

@@ -3,11 +3,6 @@ package pe.edu.pucp.eventia.model.acta;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-/**
- * Evento aprobado con el estado de sus actas (vista vw_evento_acta).
- * idOficina es la oficina duena del espacio: solo su administrador
- * puede registrar las actas de ese evento.
- */
 public record EventoParaActa(
         String idEvento,
         String nombre,

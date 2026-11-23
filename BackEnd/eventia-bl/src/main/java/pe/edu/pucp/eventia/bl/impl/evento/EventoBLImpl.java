@@ -3,7 +3,7 @@ package pe.edu.pucp.eventia.bl.impl.evento;
 import pe.edu.pucp.eventia.service.TransaccionalContext;
 
 import pe.edu.pucp.eventia.bl.evento.EventoBL;
-import pe.edu.pucp.eventia.bl.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.error.BusinessLogicException;
 import pe.edu.pucp.eventia.dao.evento.EventoDAO;
 import pe.edu.pucp.eventia.dao.impl.evento.EventoDAOImpl;
 import pe.edu.pucp.eventia.model.evento.Evento;
@@ -17,7 +17,6 @@ import java.util.List;
 
 public class EventoBLImpl implements EventoBL {
 
-    // Conexioooon con la capa de persistencia
     private final EventoDAO eventoDAO;
 
     public EventoBLImpl() {
@@ -28,7 +27,6 @@ public class EventoBLImpl implements EventoBL {
     public void registrarEvento(Evento evento) throws BusinessLogicException {
         validarEvento(evento);
 
-        // El organizador debe tener el visto bueno
         if (evento.getOrganizador() != null && !evento.getOrganizador().isTieneOportunidad()) {
             throw new BusinessLogicException("El organizador está penalizado y no tiene oportunidad de reservar.");
         }
@@ -38,11 +36,10 @@ public class EventoBLImpl implements EventoBL {
         TransaccionalContext tx = new TransaccionalContext();
         try {
             tx.iniciarTransaccion();
-            eventoDAO.save(evento, tx.getConexion());   // EVENTO + REQUISITO_EVENTO
-            // aqui irian las demas escrituras del mismo flujo (aprobaciones, auditoria...)
-            tx.confirmarTransaccion();                  // commit: se guarda todo
+            eventoDAO.save(evento, tx.getConexion());
+            tx.confirmarTransaccion();
         } catch (Exception e) {
-            tx.deshacerTransaccion();                   // rollback: no se guarda nada
+            tx.deshacerTransaccion();
             throw new BusinessLogicException("No se pudo registrar el evento: " + e.getMessage(), e);
         } finally {
             tx.cerrarConexion();
@@ -93,13 +90,10 @@ public class EventoBLImpl implements EventoBL {
         return eventoDAO.listByEstado(estado);
     }
 
-    // REGLASSSSS MASS
-
     @Override
     public void cancelarEvento(String idEvento) throws BusinessLogicException {
         Evento evento = obtenerEventoPorId(idEvento);
 
-        // REGLA ESTRICTA DE LAS 48 HORAS
         LocalDateTime fechaHoraInicioEvento = LocalDateTime.of(evento.getFecha(), evento.getHoraInicio());
         long horasRestantes = ChronoUnit.HOURS.between(LocalDateTime.now(), fechaHoraInicioEvento);
 
@@ -132,29 +126,23 @@ public class EventoBLImpl implements EventoBL {
             throw new BusinessLogicException("Se requieren dos eventos para resolver un conflicto.");
         }
 
-        // Desempate por Jerarquía
         int prioridad1 = ev1.getOrganizador().getCategoriaUsuario().getNivelPrioridad();
         int prioridad2 = ev2.getOrganizador().getCategoriaUsuario().getNivelPrioridad();
 
         if (prioridad1 < prioridad2) return ev1;
         if (prioridad2 < prioridad1) return ev2;
 
-        // Desempate por Rating
         double rating1 = ev1.getOrganizador().getRating();
         double rating2 = ev2.getOrganizador().getRating();
 
         if (rating1 > rating2) return ev1;
         if (rating2 > rating1) return ev2;
 
-        // Desempate por Timestamp (El que solicitó} primero gana)
-        // Asumiendo que el ID se genera de forma secuencial
         if (ev1.getIdEvento().compareTo(ev2.getIdEvento()) < 0) {
             return ev1;
         }
         return ev2;
     }
-
-    // AUXILIARES XD
 
     private void validarEvento(Evento evento) throws BusinessLogicException {
         if (evento == null) {

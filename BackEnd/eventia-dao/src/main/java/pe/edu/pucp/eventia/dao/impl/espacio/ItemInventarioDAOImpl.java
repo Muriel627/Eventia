@@ -24,7 +24,6 @@ public class ItemInventarioDAOImpl implements ItemInventarioDAO {
         return item;
     }
 
-    /** El procedimiento necesita el espacio: usar saveEnEspacio. */
     @Override
     public ItemInventario save(ItemInventario item) {
         throw new UnsupportedOperationException("Use saveEnEspacio(idEspacio, item)");
@@ -48,7 +47,6 @@ public class ItemInventarioDAOImpl implements ItemInventarioDAO {
         } catch (SQLException ex) {
             throw new RuntimeException(ex.getMessage(), ex);
         }
-        // si el articulo ya estaba en el espacio, el SQL sumo la cantidad: se relee el item final
         return load(idItem);
     }
 
@@ -105,7 +103,6 @@ public class ItemInventarioDAOImpl implements ItemInventarioDAO {
         return item;
     }
 
-    /** El inventario siempre se consulta por espacio: usar listarItemsPorEspacio. */
     @Override
     public List<ItemInventario> listAll() {
         throw new UnsupportedOperationException("Use listarItemsPorEspacio(idEspacio)");

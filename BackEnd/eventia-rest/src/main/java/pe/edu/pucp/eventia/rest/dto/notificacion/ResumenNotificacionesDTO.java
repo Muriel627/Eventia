@@ -1,0 +1,25 @@
+package pe.edu.pucp.eventia.rest.dto.notificacion;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class ResumenNotificacionesDTO {
+    private int noLeidas;
+    private List<NotificacionDTO> ultimas = new ArrayList<>();
+
+    public int getNoLeidas() {
+        return noLeidas;
+    }
+
+    public void setNoLeidas(int noLeidas) {
+        this.noLeidas = noLeidas;
+    }
+
+    public List<NotificacionDTO> getUltimas() {
+        return ultimas;
+    }
+
+    public void setUltimas(List<NotificacionDTO> ultimas) {
+        this.ultimas = ultimas;
+    }
+}

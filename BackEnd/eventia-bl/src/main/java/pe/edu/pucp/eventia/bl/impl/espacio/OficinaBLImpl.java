@@ -66,7 +66,6 @@ public class OficinaBLImpl implements OficinaBL {
             throw new IllegalArgumentException("La oficina con ID " + idOficina + " ya esta desactivada.");
         }
 
-        // Regla de negocio: no se da de baja una oficina con espacios activos a su cargo.
         try {
             OficinaDetalle detalle = oficinaDAO.obtenerDetalle(idOficina);
             if (detalle != null && detalle.cantidadEspacios() > 0) {
@@ -76,7 +75,6 @@ public class OficinaBLImpl implements OficinaBL {
         } catch (java.sql.SQLException ex) {
             throw new IllegalStateException("No se pudo verificar los espacios de la oficina.", ex);
         }
-        // El SQL repite la regla dentro de una transaccion (cubre el caso de un espacio creado en paralelo).
         boolean baja = TraducirErrores.ejecutar(() -> oficinaDAO.remove(idOficina));
         if (!baja) {
             throw new IllegalStateException("No se pudo dar de baja la oficina en la base de datos.");
@@ -109,9 +107,6 @@ public class OficinaBLImpl implements OficinaBL {
     }
 
 
-    // ------------------------------------------------------------------
-    // Usados por la API REST (RF-02)
-    // ------------------------------------------------------------------
     @Override
     public List<OficinaDetalle> listarDetalle() throws BLException {
         try {
@@ -150,7 +145,6 @@ public class OficinaBLImpl implements OficinaBL {
             int id = oficinaDAO.registrarCompleta(oficina, idDireccion, idAdministrador, cargoAdministrador);
             return obtenerDetalle(id);
         } catch (java.sql.SQLException ex) {
-            // Los SIGNAL del procedimiento traen un mensaje pensado para el usuario.
             if ("45000".equals(ex.getSQLState())) {
                 throw new ValidacionException(ex.getMessage());
             }
@@ -158,9 +152,6 @@ public class OficinaBLImpl implements OficinaBL {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Validaciones
-    // ------------------------------------------------------------------
     private void validar(Oficina oficina) {
         if (oficina == null) {
             throw new IllegalArgumentException("La oficina no puede ser nula.");
@@ -200,7 +191,6 @@ public class OficinaBLImpl implements OficinaBL {
         }
     }
 
-    /** El nombre es UNIQUE en la BD; se valida antes para dar un mensaje claro. */
     private void validarNombreUnico(String nombre, int idPropio) {
         for (Oficina o : oficinaDAO.listAll()) {
             if (o.getIdOficina() != idPropio && o.getNombre().equalsIgnoreCase(nombre)) {

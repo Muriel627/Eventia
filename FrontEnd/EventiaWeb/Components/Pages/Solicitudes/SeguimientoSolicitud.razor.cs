@@ -5,10 +5,6 @@ using Microsoft.AspNetCore.Components;
 
 namespace EventiaWeb.Components.Pages.Solicitudes;
 
-// Seguimiento de la solicitud (RF-05) — Lab 11: GET /solicitudes/{id}/seguimiento.
-// La línea de tiempo sale de REGISTRO_APROBACION (pasos) y del resumen de actas.
-// Si el primer paso fue ADMINISTRADOR_ESPACIO (nivel 1 a 3) no se muestra la etapa
-// de la autoridad, porque esa solicitud no la necesita.
 public partial class SeguimientoSolicitud
 {
     [Parameter] public string Id { get; set; } = "";
@@ -32,7 +28,6 @@ public partial class SeguimientoSolicitud
         try
         {
             var ev = await Solicitudes.Seguimiento(Id);
-            // El organizador solo ve los suyos; administrador y autoridad pueden consultarlo.
             noExiste = ev is null || (Sesion.Es("Organizador") && !ev.EsDe(Sesion.Identificador));
             if (!noExiste && ev is not null)
             {
@@ -57,7 +52,6 @@ public partial class SeguimientoSolicitud
         var necesitaAutoridad = aut is not null;
         var lista = new List<Etapa>();
 
-        // 1. Solicitud enviada
         lista.Add(new Etapa("Solicitud enviada",
             $"{Fecha(evento.FechaSolicitud ?? evento.Pasos.FirstOrDefault()?.FechaEmision)} · {evento.Organizador}", "hecho",
             evento.EnConflicto && evento.Estado == "PENDIENTE" ? "Registrada como solicitud en conflicto de horario." : ""));
@@ -69,7 +63,6 @@ public partial class SeguimientoSolicitud
             return lista;
         }
 
-        // 2. Visto bueno de la autoridad (solo nivel de prioridad 4)
         var estadoAut = aut?.Estado ?? "APROBADO";
         if (necesitaAutoridad)
         {
@@ -81,7 +74,6 @@ public partial class SeguimientoSolicitud
             });
         }
 
-        // 3. Aprobación del administrador del espacio
         if (estadoAut == "RECHAZADO")
             lista.Add(new Etapa("Aprobación del espacio", "No aplica: la solicitud fue rechazada", "pendiente"));
         else if (adm is null)
@@ -97,7 +89,6 @@ public partial class SeguimientoSolicitud
                                "en-curso")
             });
 
-        // 4. Publicado
         var publicado = adm?.Estado == "APROBADO" && evento.Estado is "APROBADO" or "REPROGRAMADO" or "TERMINADO";
         var nota = evento.Estado switch
         {
@@ -109,7 +100,6 @@ public partial class SeguimientoSolicitud
             publicado ? "Visible para la comunidad PUCP" : evento.Estado == "CANCELADO" ? "Retirado del catálogo" : "Pendiente",
             publicado ? "hecho" : evento.Estado == "CANCELADO" ? "rechazado" : "pendiente", nota));
 
-        // 5. Entrega física del espacio (Acta de Recepción, tabla de I5)
         if (!string.IsNullOrEmpty(evento.IdActaRecepcion))
             lista.Add(new Etapa("Acta de Entrega (Recepción)",
                 $"{Fecha(evento.FechaRecepcion)} · Espacio entregado ({TextosSolicitud.Etiqueta(evento.EstadoEspacioRecepcion)}) · Acta {evento.IdActaRecepcion}",
@@ -118,7 +108,6 @@ public partial class SeguimientoSolicitud
             lista.Add(new Etapa("Acta de Entrega (Recepción)",
                 "Se verificará el inventario e instalaciones antes de iniciar la actividad", "en-curso"));
 
-        // 6. Devolución del espacio (Acta de Salida)
         if (!string.IsNullOrEmpty(evento.IdActaSalida))
         {
             var vistado = evento.Vistado == true;

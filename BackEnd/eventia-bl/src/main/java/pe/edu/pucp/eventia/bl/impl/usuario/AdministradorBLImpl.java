@@ -2,7 +2,7 @@ package pe.edu.pucp.eventia.bl.impl.usuario;
 
 import pe.edu.pucp.eventia.bl.usuario.AdministradorBL;
 import pe.edu.pucp.eventia.bl.usuario.AsistenteBL;
-import pe.edu.pucp.eventia.bl.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.error.BusinessLogicException;
 import pe.edu.pucp.eventia.dao.usuario.AdministradorDAO;
 import pe.edu.pucp.eventia.dao.impl.usuario.AdministradorDAOImpl;
 import pe.edu.pucp.eventia.model.enums.TipoEstado;
@@ -18,10 +18,9 @@ public class AdministradorBLImpl implements AdministradorBL {
     @Override
     public Administrador crear(Administrador ad) throws BusinessLogicException {
         validarRol(ad);
-        asistenteService.crear(ad);                       // le asigna el idAsistente a ad
+        asistenteService.crear(ad);
 
         administradorDAO.save(ad);
-        // El DAO de administrador no avisa si falla, asi que se comprueba buscandolo
         if (administradorDAO.load(ad.getIdAsistente()) == null) {
             asistenteService.deshacerCreacion(ad.getIdAsistente());
             throw new BusinessLogicException("No se pudo registrar al administrador (revise que la oficina exista)");
@@ -34,8 +33,8 @@ public class AdministradorBLImpl implements AdministradorBL {
         validarRol(ad);
         obtenerPorId(ad.getIdAsistente());
 
-        asistenteService.modificar(ad);                   // datos personales
-        administradorDAO.update(ad);                      // cargo y oficina
+        asistenteService.modificar(ad);
+        administradorDAO.update(ad);
         return ad;
     }
 

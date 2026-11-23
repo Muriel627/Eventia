@@ -32,7 +32,6 @@ else
     var firmaOrg = esRecepcion ? actaRecepcion!.FirmaOrganizador : actaSalida!.FirmaOrganizador;
     var puedeFirmar = Sesion.ActuaComoOrganizador(idOrganizador)
                       && firmaAdmin is not null && firmaOrg is null;
-    // Sin la firma del administrador es un borrador que creó el sistema.
     var esBorrador = firmaAdmin is null;
 
     @if (!Sesion.Es("Administrador", "Autoridad") && (!Sesion.Es("Organizador") || !Sesion.EsMiOrganizacion(idOrganizador)))
@@ -79,9 +78,7 @@ else
         </div>
     }
 
-    @* Documento Oficial en formato Constancia PUCP *@
     <div class="card border shadow-sm p-4 p-md-5 bg-white mx-auto" style="max-width: 900px;">
-        @* Encabezado Institucional *@
         <div class="border-bottom pb-4 mb-4">
             <div class="row align-items-center">
                 <div class="col-8">
@@ -101,7 +98,6 @@ else
             </div>
         </div>
 
-        @* Datos del Evento y Espacio *@
         <div class="mb-4">
             <h6 class="fw-bold text-uppercase text-secondary small border-bottom pb-1 mb-3">1. Datos Generales de la Reserva</h6>
             <div class="row g-3">
@@ -124,7 +120,6 @@ else
             </div>
         </div>
 
-        @* Intervinientes *@
         <div class="mb-4">
             <h6 class="fw-bold text-uppercase text-secondary small border-bottom pb-1 mb-3">2. Representantes Intervinientes</h6>
             <div class="row g-3">
@@ -145,7 +140,6 @@ else
             </div>
         </div>
 
-        @* Estado de la Entrega / Devolución *@
         <div class="mb-4">
             <h6 class="fw-bold text-uppercase text-secondary small border-bottom pb-1 mb-3">3. Evaluación de Estado y Condiciones</h6>
             <div class="row g-3 mb-3">
@@ -249,7 +243,6 @@ else
             }
         </div>
 
-        @* Inventario Físico *@
         <div class="mb-4">
             <h6 class="fw-bold text-uppercase text-secondary small border-bottom pb-1 mb-3">4. Inventario Físico de Bienes y Equipos</h6>
             @if (inventario.Count == 0)
@@ -293,7 +286,6 @@ else
             }
         </div>
 
-        @* Cláusula y Firmas Digitales (RF-10 y RF-11) *@
         <div class="mt-5 pt-4 border-top">
             <p class="small text-muted text-center mb-4">
                 Las partes firman en señal de conformidad respecto a la inspección física efectuada en las instalaciones
@@ -324,9 +316,6 @@ else
         </div>
     </div>
 
-    @* ====================================================================== *@
-    @* FIRMA DEL ORGANIZADOR                                                  *@
-    @* ====================================================================== *@
     @if (puedeFirmar)
     {
         <div class="card border-warning shadow-sm mx-auto mt-4 d-print-none" style="max-width: 900px;">
@@ -361,9 +350,6 @@ else
 
                 @if (Sesion.EsOrganizacion)
                 {
-                    @* Cuenta de asociación estudiantil (ingresó con el correo de la
-                       asociación): no tiene código PUCP, así que la firma toma
-                       automáticamente el nombre de la asociación. *@
                     <div class="mb-3" style="max-width: 420px;">
                         <label for="firmante" class="form-label small fw-semibold">Firmará como</label>
                         <input id="firmante" class="form-control" value="@Sesion.Nombre" readonly />
@@ -416,14 +402,9 @@ else
     private bool firmando;
     private string errorCarga = "";
 
-    // En la entrada el administrador "entrega"; en la salida "recibe".
     private string responsableAdministrador(bool esRecepcion) =>
         esRecepcion ? actaRecepcion!.ResponsableEntrega : actaSalida!.ResponsableRecepcion;
 
-    // La firma se registra en la BD. El backend verifica que quien firma sea
-    // el organizador del evento (o la Autoridad que lo organiza), que el
-    // administrador haya firmado antes y que no se firme dos veces; genera el
-    // código de verificación y avisa al administrador.
     private async Task FirmarComoOrganizador(bool esRecepcion)
     {
         errorFirma = "";
@@ -435,7 +416,6 @@ else
             return;
         }
 
-        // Las cuentas de asociación no tienen código PUCP: firman con su nombre.
         if (!Sesion.EsOrganizacion &&
             !string.Equals(codigoConfirmacion.Trim(), Sesion.Codigo, StringComparison.OrdinalIgnoreCase))
         {
@@ -448,19 +428,17 @@ else
         {
             await ActaService.FirmarComoOrganizador(IdActa, Sesion.Identificador, observacionFirma,
                 Sesion.EsOrganizacion ? null : codigoConfirmacion);
-            await Cargar();   // trae la firma con su código de verificación
+            await Cargar();
 
             var idEvento = esRecepcion ? actaRecepcion?.IdEvento : actaSalida?.IdEvento;
             var firma = esRecepcion ? actaRecepcion?.FirmaOrganizador : actaSalida?.FirmaOrganizador;
-
-            // La auditoría de esta acción la registra el servidor (con la cuenta de la sesión).
 
             mensajeFirma = $"Firmaste el acta {IdActa}. Código de verificación: {firma?.CodigoVerificacion}. " +
                            "El acta quedó cerrada con la firma de ambas partes.";
         }
         catch (ServicioException ex)
         {
-            errorFirma = ex.Message;   // ej. "Solo Círculo de IA PUCP puede firmar esta acta como organizador."
+            errorFirma = ex.Message;
         }
         finally
         {
@@ -468,7 +446,6 @@ else
         }
     }
 
-    // Recuadro de firma: verificado si existe, pendiente si no.
     private static RenderFragment FirmaRecuadro(FirmaDigitalVM? firma, string nombrePorDefecto, string cargo) => __builder =>
     {
         <div class="border-top border-dark mx-auto pt-2" style="max-width: 300px;">

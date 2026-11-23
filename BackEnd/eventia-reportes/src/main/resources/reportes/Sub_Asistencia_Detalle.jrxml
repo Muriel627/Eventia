@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport name="Sub_Asistencia_Detalle" language="java" pageWidth="595" pageHeight="842" columnWidth="539" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" whenNoDataType="NoDataSection">
+  <style name="Base" default="true" fontName="DejaVu Sans" fontSize="9.0" forecolor="#1f2937" vTextAlign="Middle"/>
+  <style name="Tasa" forecolor="#1f2937" bold="true">
+    <conditionalStyle forecolor="#2f6b3a">
+<conditionExpression><![CDATA[$V{TASA} >= 80]]></conditionExpression>
+</conditionalStyle>
+    <conditionalStyle forecolor="#a32a2a">
+<conditionExpression><![CDATA[$V{TASA} < 50]]></conditionExpression>
+</conditionalStyle>
+    <conditionalStyle forecolor="#9a5b00">
+<conditionExpression><![CDATA[$V{TASA} >= 50 && $V{TASA} < 80]]></conditionExpression>
+</conditionalStyle>
+  </style>
+  <field name="nombreEvento" class="java.lang.String"/>
+  <field name="tipoEvento" class="java.lang.String"/>
+  <field name="fecha" class="java.lang.String"/>
+  <field name="espacio" class="java.lang.String"/>
+  <field name="oficina" class="java.lang.String"/>
+  <field name="inscritos" class="java.lang.Integer"/>
+  <field name="asistentes" class="java.lang.Integer"/>
+  <variable name="TASA" class="java.lang.Double"><expression><![CDATA[$F{inscritos} == 0 ? 0d : $F{asistentes} * 100d / $F{inscritos}]]></expression></variable>
+  <columnHeader height="24">
+    <element kind="rectangle" x="0" y="0" width="539" height="21" backcolor="#eef1f6" mode="Opaque"><pen lineWidth="0"/></element>
+    <element kind="staticText" x="0" y="0" width="165" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Left" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Evento]]></text></element>
+    <element kind="staticText" x="165" y="0" width="66" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Left" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Tipo]]></text></element>
+    <element kind="staticText" x="231" y="0" width="60" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Left" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Fecha]]></text></element>
+    <element kind="staticText" x="291" y="0" width="100" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Left" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Espacio / Oficina]]></text></element>
+    <element kind="staticText" x="391" y="0" width="42" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Insc.]]></text></element>
+    <element kind="staticText" x="433" y="0" width="46" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Asist.]]></text></element>
+    <element kind="staticText" x="479" y="0" width="60" height="21" fontSize="7.5" bold="true" forecolor="#042354" hTextAlign="Right" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Tasa]]></text></element>
+    <element kind="line" x="0" y="21" width="539" height="0" forecolor="#042354"><pen lineWidth="0.75" lineColor="#042354"/></element>
+  </columnHeader>
+  <detail>
+    <band height="20" splitType="Prevent">
+      <element kind="textField" x="0" y="0" width="165" height="20" fontSize="8" bold="true" hTextAlign="Left" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight"><box padding="4"></box><expression><![CDATA[$F{nombreEvento}]]></expression></element>
+      <element kind="textField" x="165" y="0" width="66" height="20" fontSize="8" hTextAlign="Left" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight"><box padding="4"></box><expression><![CDATA[$F{tipoEvento}]]></expression></element>
+      <element kind="textField" x="231" y="0" width="60" height="20" fontSize="8" hTextAlign="Left" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight"><box padding="4"></box><expression><![CDATA[$F{fecha} != null && $F{fecha}.length() == 10 ? $F{fecha}.substring(8, 10) + "/" + $F{fecha}.substring(5, 7) + "/" + $F{fecha}.substring(0, 4) : $F{fecha}]]></expression></element>
+      <element kind="textField" x="291" y="0" width="100" height="20" fontSize="8" hTextAlign="Left" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight"><box padding="4"></box><expression><![CDATA[$F{espacio} + "\n" + $F{oficina}]]></expression></element>
+      <element kind="textField" x="391" y="0" width="42" height="20" fontSize="8" hTextAlign="Right" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$F{inscritos}]]></expression></element>
+      <element kind="textField" x="433" y="0" width="46" height="20" fontSize="8" hTextAlign="Right" vTextAlign="Middle" stretchType="ContainerHeight" textAdjust="StretchHeight" pattern="#,##0" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$F{asistentes}]]></expression></element>
+      <element kind="textField" x="479" y="0" width="60" height="20" fontSize="8" hTextAlign="Right" vTextAlign="Middle" stretchType="ContainerHeight" style="Tasa" textAdjust="StretchHeight" pattern="#,##0.0'%'" blankWhenNull="true"><box padding="4"></box><expression><![CDATA[$V{TASA}]]></expression></element>
+      <element kind="line" x="0" y="19" width="539" height="0" forecolor="#cfd6e2" positionType="FixRelativeToBottom"><pen lineWidth="0.5" lineColor="#cfd6e2"/></element>
+    </band>
+  </detail>
+  <noData height="30">
+    <element kind="staticText" x="0" y="4" width="539" height="22" fontSize="9" italic="true" forecolor="#6b7280" hTextAlign="Left" vTextAlign="Middle"><box padding="4"></box><text><![CDATA[Sin registros para los filtros seleccionados.]]></text></element>
+  </noData>
+</jasperReport>

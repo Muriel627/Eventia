@@ -1,6 +1,5 @@
 @page "/espacios/registrar"
 @page "/espacios/editar/{Id:int}"
-@using EventiaWeb.Services.Rest
 @inject IEspacioService EspacioService
 @inject IArticuloService ArticuloService
 @inject IOficinaService OficinaService
@@ -8,7 +7,6 @@
 @inject BitacoraAuditoria Bitacora
 @if (Sesion.Es("Autoridad"))
 {
-    @* La Autoridad solo consulta los espacios (solo lectura). *@
     <AccesoRestringido Roles="@(new[] { "Administrador" })" />
 }
 else if (!Id.HasValue)
@@ -35,7 +33,6 @@ else
 
     <div class="card shadow-sm" style="max-width:900px">
         <div class="card-body">
-            <!-- DATOS PRINCIPALES DEL ESPACIO -->
             <div class="row g-3">
                 <div class="col-md-8">
                     <label for="nombre" class="form-label">Nombre del espacio</label>
@@ -79,7 +76,6 @@ else
                     </select>
                 </div>
 
-                <!-- BLOQUEO POR MANTENIMIENTO (Se muestra al elegir EN_MANTENIMIENTO) -->
                 @if (espacio.Estado == "EN_MANTENIMIENTO")
                 {
                     <div class="col-12 mt-3">
@@ -116,10 +112,6 @@ else
             <hr class="my-4" />
             <h5 class="fw-bold mb-3">Equipamiento del Espacio (Inventario)</h5>
 
-            <!-- INPUTS PARA AÑADIR AL INVENTARIO (RF-03) -->
-            <!-- El campo Artículo usa autocompletado contra el catálogo maestro
-                 ARTICULO, para que el mismo implemento no se escriba de varias
-                 formas distintas y el inventario quede normalizado. -->
             <div class="row g-2 align-items-end mb-2">
                 <div class="col-md-6">
                     <label for="articulo" class="form-label small text-muted">
@@ -159,7 +151,6 @@ else
                 </div>
             </div>
 
-            <!-- ALERTA PREVENTIVA DE DUPLICADOS (RF-03) -->
             @if (duplicado is not null)
             {
                 <div class="alert alert-warning aviso-duplicado d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
@@ -187,7 +178,6 @@ else
                 </div>
             }
 
-            <!-- TABLA DE INVENTARIO EN MEMORIA (AHORA EDITABLE) -->
             @if (inventario.Count > 0)
             {
                 <div class="table-responsive mb-3">
@@ -206,11 +196,9 @@ else
                                 <tr>
                                     <td class="fw-semibold">@item.Nombre</td>
                                     <td>
-                                        <!-- Editable directo en la tabla -->
                                         <input type="number" class="form-control form-control-sm" min="1" max="65535" step="1" @bind="item.Cantidad" />
                                     </td>
                                     <td>
-                                        <!-- Desplegable para cambiar el estado de DANIADO a DISPONIBLE y viceversa -->
                                         <select class="form-select form-select-sm" @bind="item.Estado">
                                             @foreach (var e in Catalogos.EstadosRecurso)
                                             {
@@ -234,7 +222,6 @@ else
                 <div class="small text-muted fst-italic mb-4">No hay equipamiento registrado aún. Usa los campos de arriba para añadir.</div>
             }
 
-            <!-- BOTONES DE ACCIÓN FINAL -->
             <div class="d-flex gap-2 mt-4">
                 <button type="button" class="btn btn-primary" disabled="@guardando" @onclick="Guardar">@(idActual.HasValue ? "Guardar cambios" : "Registrar espacio")</button>
                 <a href="@Rutas.EspaciosListar" class="btn btn-outline-secondary">Regresar</a>
@@ -276,10 +263,10 @@ else
         public string Estado { get; set; } = "DISPONIBLE";
     }
 
-    private const int Maximo = 65535;   // SMALLINT UNSIGNED de ESPACIO.capacidadMaxima e ITEM_INVENTARIO.cantidad
+    private const int Maximo = 65535;
 
     private FormularioEspacio espacio = new();
-    private int? idActual;                       // id del espacio guardado (tras registrar pasa a modo edición)
+    private int? idActual;
     private string estadoOriginal = "";
     private List<ItemInventarioDTO> inventario = new();
     private List<ItemInventarioDTO> inventarioOriginal = new();
@@ -291,16 +278,14 @@ else
     private bool cargando = true;
     private bool guardando;
     private string mensaje = "";
-    private int siguienteTemporal = -1;          // ids negativos = ítems todavía no guardados
+    private int siguienteTemporal = -1;
 
-    // Bloqueo por mantenimiento
     private string motivoMant = "Mantenimiento programado";
     private DateOnly fechaInicio = DateOnly.FromDateTime(DateTime.Today);
     private DateOnly fechaFin = DateOnly.FromDateTime(DateTime.Today);
     private TimeOnly horaInicio = new(8, 0);
     private TimeOnly horaFin = new(12, 0);
 
-    // Inventario: autocompletado contra el catálogo y control de duplicados (RF-03)
     private ItemInventarioDTO nuevoItem = new() { Cantidad = 1 };
     private string nombreItem = "";
     private ArticuloDTO? articuloReconocido;
@@ -318,7 +303,6 @@ else
         try
         {
             if (oficinas.Count == 0)
-                // El Administrador solo puede poner espacios en SUS oficinas.
                 oficinas = (await OficinaService.Listar())
                     .Where(o => o.Estado == "ACTIVO" && o.IdAdministrador == Sesion.IdAsistente).ToList();
 
@@ -387,7 +371,6 @@ else
         }
     }
 
-    // Autocompletado: consulta el catálogo maestro (solo artículos activos, máx. 15).
     private async Task AlEscribirArticulo(ChangeEventArgs e)
     {
         nombreItem = e.Value?.ToString() ?? "";
@@ -405,8 +388,6 @@ else
             Catalogos.Normalizar(a.Nombre) == Catalogos.Normalizar(nombreItem));
     }
 
-    // Alerta preventiva: antes de añadir se comprueba si el artículo ya está
-    // en el inventario del espacio (sin tildes, mayúsculas ni plurales).
     private void AgregarItem()
     {
         avisoInventario = "";
@@ -442,7 +423,6 @@ else
             Estado = "DISPONIBLE"
         });
 
-        // Si no está en el catálogo, el backend lo crea al guardar ("Sin clasificar").
         if (articuloReconocido is null)
             avisoInventario = $"{nombreFinal} se registrará también en el catálogo de artículos al guardar.";
 
@@ -532,7 +512,7 @@ else
             if (esNuevo)
             {
                 var creado = await EspacioService.Registrar(peticion);
-                idActual = creado.IdEspacio;     // si un paso posterior falla, un reintento edita en vez de duplicar
+                idActual = creado.IdEspacio;
             }
             else
             {
@@ -542,14 +522,10 @@ else
 
             await SincronizarInventario(id);
 
-            // Al entrar en mantenimiento el bloqueo va primero: el backend lo rechaza si hay
-            // eventos pedidos o aprobados en ese horario, y así el espacio no queda a medias.
-            // Al salir de ese estado se cancelan los bloqueos después de cambiar el estado.
             var entraAMantenimiento = espacio.Estado == "EN_MANTENIMIENTO";
             if (entraAMantenimiento)
                 await SincronizarMantenimiento(id);
 
-            // Estado: el backend valida la baja (eventos futuros) y devuelve el motivo.
             if (espacio.Estado != estadoOriginal)
                 await EspacioService.CambiarEstado(id, espacio.Estado);
 
@@ -571,7 +547,6 @@ else
         catch (ServicioException ex)
         {
             errores = new() { ex.Message };
-            // Si algo ya se guardó, se refleja el estado real del servidor.
             if (idActual is int idGuardado)
             {
                 try
@@ -588,7 +563,6 @@ else
         }
     }
 
-    // Diferencias entre el inventario del servidor y el de la pantalla.
     private async Task SincronizarInventario(int idEspacio)
     {
         var idsActuales = inventario.Where(i => i.IdItem > 0).Select(i => i.IdItem).ToHashSet();
@@ -609,7 +583,6 @@ else
         }
     }
 
-    // EN_MANTENIMIENTO programa (o ajusta) el bloqueo; al salir de ese estado se cancelan los activos.
     private async Task SincronizarMantenimiento(int idEspacio)
     {
         if (espacio.Estado == "EN_MANTENIMIENTO")

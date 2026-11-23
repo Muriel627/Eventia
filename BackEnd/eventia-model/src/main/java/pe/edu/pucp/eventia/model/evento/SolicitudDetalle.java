@@ -5,10 +5,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
-/**
- * Detalle de una solicitud: edicion, comprobante y seguimiento (sp_obtener_solicitud
- * + sp_listar_pasos_aprobacion). Los datos de actas son null si aun no existen.
- */
 public record SolicitudDetalle(
         String idEvento,
         String nombre,

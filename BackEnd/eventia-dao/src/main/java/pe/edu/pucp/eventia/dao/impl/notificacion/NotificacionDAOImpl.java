@@ -37,7 +37,7 @@ public class NotificacionDAOImpl implements NotificacionDAO {
             } else {
                 cs.setNull(6, java.sql.Types.VARCHAR);
             }
-            cs.setString(7, notificacion.getRol());   // null = ASISTENTE
+            cs.setString(7, notificacion.getRol());
 
             try (ResultSet rs = cs.executeQuery()) {
                 if (rs.next()) {
@@ -156,14 +156,6 @@ public class NotificacionDAOImpl implements NotificacionDAO {
         return notificaciones;
     }
 
-    /**
-     * Reconstruye un objeto Notificacion a partir de una fila del ResultSet
-     * de la tabla real NOTIFICACION (columnas camelCase, columna idEvento
-     * nullable con ON DELETE SET NULL).
-     * Destinatario (Asistente) y Evento relacionado se reconstruyen como
-     * "shell" (solo con su ID); la capa BL/superior debe rehidratarlos
-     * completos si lo necesita.
-     */
     private Notificacion mapearNotificacion(ResultSet rs) throws SQLException {
         Asistente destinatarioShell = new Asistente(rs.getInt("idDestinatario"));
 

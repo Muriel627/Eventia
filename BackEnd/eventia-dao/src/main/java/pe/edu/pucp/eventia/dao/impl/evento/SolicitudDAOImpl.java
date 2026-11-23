@@ -81,7 +81,6 @@ public class SolicitudDAOImpl implements SolicitudDAO {
         }
     }
 
-    /** Parametros comunes de registrar y actualizar: fecha ... requisitos (10 parametros desde 'desde'). */
     private static void llenarDatos(CallableStatement cs, int desde, SolicitudReserva s) throws SQLException {
         cs.setDate(desde, Date.valueOf(s.fecha()));
         cs.setTime(desde + 1, Time.valueOf(s.horaInicio()));

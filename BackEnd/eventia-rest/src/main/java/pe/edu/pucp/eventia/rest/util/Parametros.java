@@ -8,10 +8,6 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 
-/**
- * Lectura estricta de parametros de la URL (?desde=, ?hasta=...). Un valor vacio significa
- * "sin filtro" (null); un valor mal escrito es un error del cliente (400), no se descarta en silencio.
- */
 public final class Parametros {
 
     private Parametros() {
@@ -28,7 +24,6 @@ public final class Parametros {
         }
     }
 
-    /** Acepta "aaaa-mm-dd" (inicio o fin del dia segun finDeDia) o "aaaa-mm-ddThh:mm[:ss]". */
     public static LocalDateTime fechaHora(String nombre, String valor, boolean finDeDia) throws ValidacionException {
         if (valor == null || valor.isBlank()) {
             return null;
@@ -45,11 +40,6 @@ public final class Parametros {
         }
     }
 
-    /**
-     * Estado ACTIVO/INACTIVO de un cuerpo JSON. Vacio = el valor indicado (ACTIVO al crear, el actual al
-     * editar); un texto desconocido es 400. Antes cualquier valor distinto de "INACTIVO" se tomaba como
-     * ACTIVO, asi que un PUT sin 'estado' reactivaba el registro sin avisar.
-     */
     public static TipoEstado estado(String valor, TipoEstado porDefecto) throws ValidacionException {
         if (valor == null || valor.isBlank()) {
             return porDefecto;
@@ -61,7 +51,6 @@ public final class Parametros {
         }
     }
 
-    /** desde no puede ser posterior a hasta (cuando ambos vienen). */
     public static <T extends Comparable<? super T>> void rango(T desde, T hasta) throws ValidacionException {
         if (desde != null && hasta != null && desde.compareTo(hasta) > 0) {
             throw new ValidacionException("La fecha 'desde' no puede ser posterior a 'hasta'.");

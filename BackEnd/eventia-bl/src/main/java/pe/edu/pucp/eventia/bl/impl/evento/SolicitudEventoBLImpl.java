@@ -7,7 +7,7 @@ import pe.edu.pucp.eventia.bl.impl.notificacion.NotificacionBLImpl;
 import pe.edu.pucp.eventia.bl.impl.usuario.AutoridadBLImpl;
 import pe.edu.pucp.eventia.bl.impl.usuario.OrganizadorBLImpl;
 import pe.edu.pucp.eventia.bl.usuario.AutoridadBL;
-import pe.edu.pucp.eventia.bl.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.error.BusinessLogicException;
 import pe.edu.pucp.eventia.bl.espacio.EspacioBL;
 import pe.edu.pucp.eventia.bl.notificacion.NotificacionBL;
 import pe.edu.pucp.eventia.bl.usuario.OrganizadorBL;
@@ -40,14 +40,10 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
     private final AuditoriaBL auditoriaBL = new AuditoriaBLImpl();
     private final NotificacionBL notificacionBL = new NotificacionBLImpl();
 
-    // ------------------------------------------------------------------
-    // Paso 0: el organizador solicita el evento
-    // ------------------------------------------------------------------
     @Override
     public Evento solicitarEvento(Evento evento, int idAutoridad) throws BusinessLogicException {
         validarDatosEvento(evento);
 
-        // RF-05: el tipo de usuario debe poder reservar y el organizador debe tener "oportunidad"
         Organizador organizador = organizadorBL.obtenerPorId(evento.getOrganizador().getIdAsistente());
         if (!organizador.getCategoriaUsuario().isPuedeReservar()) {
             throw new BusinessLogicException("La categoria " + organizador.getCategoriaUsuario()
@@ -74,18 +70,15 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
 
         evento.setOrganizador(organizador);
         evento.setEspacioEvento(espacio);
-        evento.setTipoEstadoEvento(TipoEstadoEvento.PENDIENTE);   // RF-05: nadie puede inscribirse aun
+        evento.setTipoEstadoEvento(TipoEstadoEvento.PENDIENTE);
 
-        // RF-08: el nivel de prioridad de la categoria decide por donde empieza el flujo
-        //  - Nivel 4 (agrupacion estudiantil, el minimo que reserva): AUTORIDAD y luego ADMINISTRADOR
-        //  - Nivel 1 a 3 (cargos administrativos en adelante): directo al ADMINISTRADOR del espacio
         RegistroAprobacion primerPaso;
         if (organizador.getCategoriaUsuario().isRequiereVistoBuenoAutoridad()) {
             if (idAutoridad <= 0) {
                 throw new BusinessLogicException("La categoria " + organizador.getCategoriaUsuario()
                         + " requiere el visto bueno de una autoridad: debe indicar a cual.");
             }
-            autoridadBL.obtenerPorId(idAutoridad);   // lanza error si no existe
+            autoridadBL.obtenerPorId(idAutoridad);
             primerPaso = nuevaAprobacion(evento, TipoAprobacion.AUTORIDAD, idAutoridad);
         } else {
             primerPaso = nuevaAprobacion(evento, TipoAprobacion.ADMINISTRADOR_ESPACIO, idAdmin);
@@ -94,8 +87,8 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
         TransaccionalContext tx = new TransaccionalContext();
         try {
             tx.iniciarTransaccion();
-            eventoDAO.save(evento, tx.getConexion());                         // EVENTO + REQUISITOS
-            aprobacionDAO.save(primerPaso, tx.getConexion());                 // AUTORIDAD o ADMINISTRADOR
+            eventoDAO.save(evento, tx.getConexion());
+            aprobacionDAO.save(primerPaso, tx.getConexion());
             auditoriaBL.registrarAccion(AuditoriaBL.USUARIO_SISTEMA, "SOLICITAR_EVENTO", "Evento", 0,
                     null, TipoEstadoEvento.PENDIENTE.name(),
                     "Evento " + evento.getIdEvento() + " enviado a " + primerPaso.getTipoAprobacion()
@@ -113,16 +106,11 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
         return evento;
     }
 
-    // ------------------------------------------------------------------
-    // Aprobar: si aprueba la AUTORIDAD se crea el paso del administrador;
-    // si aprueba el ADMINISTRADOR el evento queda APROBADO (sirve para ambos flujos)
-    // ------------------------------------------------------------------
     @Override
     public void aprobar(int idAprobacion, int idResponsable) throws BusinessLogicException {
         RegistroAprobacion ap = validarQuePuedeResponder(idAprobacion, idResponsable);
         Evento evento = eventoDAO.load(ap.getEventoRelacionado().getIdEvento());
 
-        // Paso 1 aprobado -> el sistema identifica al administrador de la oficina duena del espacio
         RegistroAprobacion pasoAdministrador = null;
         if (ap.getTipoAprobacion() == TipoAprobacion.AUTORIDAD) {
             int idAdmin = aprobacionDAO.obtenerAdministradorDeEspacio(evento.getEspacioEvento().getIdEspacio());
@@ -137,7 +125,7 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
             tx.iniciarTransaccion();
             aprobacionDAO.actualizarEstadoAprobacion(idAprobacion, EstadoAprobacion.APROBADO, null, tx.getConexion());
             if (pasoAdministrador != null) {
-                aprobacionDAO.save(pasoAdministrador, tx.getConexion());                          // paso 2
+                aprobacionDAO.save(pasoAdministrador, tx.getConexion());
             } else {
                 eventoDAO.cambiarEstado(evento.getIdEvento(), TipoEstadoEvento.APROBADO, tx.getConexion());
             }
@@ -158,9 +146,6 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Rechazo (en cualquiera de los dos pasos)
-    // ------------------------------------------------------------------
     @Override
     public void rechazar(int idAprobacion, int idResponsable, String motivo) throws BusinessLogicException {
         if (motivo == null || motivo.isBlank()) {
@@ -189,9 +174,6 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
                 "Tu evento '" + evento.getNombre() + "' fue RECHAZADO. Motivo: " + motivo.trim());
     }
 
-    // ------------------------------------------------------------------
-    // Consultas
-    // ------------------------------------------------------------------
     @Override
     public List<RegistroAprobacion> listarPendientesDe(int idResponsable) {
         List<RegistroAprobacion> pendientes = new ArrayList<>();
@@ -208,9 +190,6 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
         return aprobacionDAO.listarPorEvento(idEvento);
     }
 
-    // ------------------------------------------------------------------
-    // Apoyo
-    // ------------------------------------------------------------------
     private RegistroAprobacion validarQuePuedeResponder(int idAprobacion, int idResponsable) throws BusinessLogicException {
         RegistroAprobacion ap = aprobacionDAO.load(idAprobacion);
         if (ap == null) {
@@ -268,7 +247,6 @@ public class SolicitudEventoBLImpl implements SolicitudEventoBL {
         }
     }
 
-    /** Las notificaciones no deben tumbar el flujo: si fallan solo se avisa por consola. */
     private void notificar(Organizador destinatario, Evento evento, String asunto, String mensaje) {
         try {
             notificacionBL.enviarNotificacion(asunto, mensaje, destinatario, evento);

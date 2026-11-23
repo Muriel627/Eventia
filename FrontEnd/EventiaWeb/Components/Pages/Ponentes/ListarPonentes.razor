@@ -4,11 +4,6 @@
 @inject ISolicitudService Solicitudes
 @inject IEventoGestionService Eventos
 
-@* =====================================================================
-   PONENTES DEL EVENTO (RF-05) — Lab 11: GET/POST/PUT/DELETE
-   /eventos/{id}/ponentes. La foto viaja en Base64 (máx. 2 MB, imagen).
-   ===================================================================== *@
-
 @if (cargando)
 {
     <PageTitle>Ponentes - Eventia</PageTitle>
@@ -235,8 +230,6 @@ else
 
                 try
         {
-            // Se reduce en el navegador a 400x400 JPEG (~50 KB) antes de enviarla:
-            // así no se satura la conexión de Blazor ni la base de datos.
             var reducida = await archivo.RequestImageFileAsync("image/jpeg", 400, 400);
             using var flujo = reducida.OpenReadStream(TamanoMaximoFoto);
             using var memoria = new MemoryStream();
@@ -271,7 +264,6 @@ else
         try
         {
             var nuevo = formulario.IdPonente == 0;
-            // Al editar sin elegir otra foto se envía null: el backend conserva la actual.
             var original = ponentes.FirstOrDefault(p => p.IdPonente == formulario.IdPonente);
             var envio = formulario;
             if (!nuevo && original is not null && original.FotoBase64 == formulario.FotoBase64 && !formulario.QuitarFoto)
@@ -286,8 +278,6 @@ else
                                Id, "", "", guardado.Nombre);
             mensaje = nuevo ? $"Se registró a {guardado.Nombre} como ponente." : $"Se guardaron los cambios de {guardado.Nombre}.";
 
-            // El servidor devuelve el ponente completo (con foto): se actualiza la tabla al instante, sin volver a
-            // descargar toda la lista (con todas las fotos en Base64), que era lo que hacía tardar el cambio.
             var posicion = ponentes.FindIndex(p => p.IdPonente == guardado.IdPonente);
             if (posicion >= 0) ponentes[posicion] = guardado;
             else ponentes.Add(guardado);
@@ -295,7 +285,6 @@ else
         }
         catch (ServicioException ex)
         {
-            // El modal ya se cerró: se reabre con el mensaje del backend.
             errorFormulario = ex.Message;
             mostrarFormulario = true;
         }

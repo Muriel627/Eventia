@@ -64,7 +64,7 @@ public class ArticuloDAOImpl implements ArticuloDAO {
     @Override
     public boolean remove(Integer id) {
         boolean exito = false;
-        String sql = "{CALL sp_eliminar_articulo(?)}"; // Borrado fisico; el SQL lo impide si esta en un inventario
+        String sql = "{CALL sp_eliminar_articulo(?)}";
         try (Connection conn = DBManager.getInstance().getConnection();
              CallableStatement cs = conn.prepareCall(sql)) {
 

@@ -38,7 +38,7 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
             if (idUsuario > 0) {
                 cs.setInt(2, idUsuario);
             } else {
-                cs.setNull(2, Types.INTEGER);   // accion del sistema
+                cs.setNull(2, Types.INTEGER);
             }
             cs.setString(3, auditoria.getAccionRealizada());
             cs.setString(4, auditoria.getEntidadAfectada());
@@ -54,11 +54,6 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
         return auditoria;
     }
 
-    /**
-     * Fila de USUARIO de esta persona. La bitacora guarda USUARIO (no ASISTENTE) y esa fila solo existia para quien habia
-     * iniciado sesion en esta base: si faltaba, la accion quedaba sin autor y la pantalla mostraba "Sistema". Ahora se
-     * crea en el momento (INSERT IGNORE: no pisa a nadie ni falla si ya existe).
-     */
     @Override
     public int idUsuarioDeAsistente(int idAsistente) {
         if (idAsistente <= 0) {
@@ -101,14 +96,12 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
         }
     }
 
-    /** La bitacora no se modifica. */
     @Override
     public RegistroAuditoria update(RegistroAuditoria auditoria) {
         System.err.println("La bitacora de auditoria es inmutable: no se permite modificar registros.");
         return null;
     }
 
-    /** La bitacora no se borra. */
     @Override
     public boolean remove(Integer idRegistro) {
         System.err.println("La bitacora de auditoria es inmutable: no se permite eliminar registros.");
@@ -160,7 +153,7 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
         } catch (SQLException e) {
             System.err.println("Error en sp_verificar_auditoria (ejecute sql/MySQL/procedimientos-auditoria.sql): " + e.getMessage());
         }
-        return null;   // no se pudo verificar: NO se afirma que este integra
+        return null;
     }
 
     @Override
@@ -204,7 +197,6 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
             }
         } catch (SQLException e) {
             System.err.println("Error en sp_listar_auditorias_filtro: " + e.getMessage());
-            // Fallback: listar con SP simple si sp_listar_auditorias_filtro aun no corre
             try (Connection conn = conectar();
                  CallableStatement cs = conn.prepareCall("{call sp_listar_auditorias()}");
                  ResultSet rs = cs.executeQuery()) {
@@ -228,7 +220,6 @@ public class RegistroAuditoriaDAOImpl implements RegistroAuditoriaDAO {
         return lista;
     }
 
-    // Los nombres de columna son los que devuelve sp_listar_auditorias (camelCase)
     private RegistroAuditoria mapearResultSet(ResultSet rs) throws SQLException {
         RegistroAuditoria aud = new RegistroAuditoria();
         aud.setIdRegistro(rs.getInt("idRegistro"));

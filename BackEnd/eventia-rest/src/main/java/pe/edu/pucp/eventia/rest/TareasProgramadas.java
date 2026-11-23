@@ -10,13 +10,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
-/**
- * Corre las automatizaciones (sp_ejecutar_automatizaciones) mientras el servidor esta arriba:
- * borradores de actas de entrada y de salida, recordatorios, avisos de acta sin firmar y encuestas.
- * Cada vuelta es idempotente (no repite avisos ni borradores), asi que reiniciar el servidor no duplica nada.
- *
- * Intervalo: -Deventia.automatizaciones.minutos=N (por defecto 5). Con 0 se desactivan.
- */
 @WebListener
 public class TareasProgramadas implements ServletContextListener {
 
@@ -37,7 +30,6 @@ public class TareasProgramadas implements ServletContextListener {
             hilo.setDaemon(true);
             return hilo;
         });
-        // scheduleWithFixedDelay: una vuelta lenta nunca se solapa con la siguiente.
         planificador.scheduleWithFixedDelay(automatizacion::ejecutar, 1, minutos, TimeUnit.MINUTES);
         LOG.info("Automatizaciones programadas cada " + minutos + " minuto(s).");
     }

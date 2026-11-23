@@ -2,7 +2,7 @@ package pe.edu.pucp.eventia.bl.impl.notificacion;
 
 import pe.edu.pucp.eventia.dao.notificacion.NotificacionDAO;
 import pe.edu.pucp.eventia.dao.impl.notificacion.NotificacionDAOImpl;
-import pe.edu.pucp.eventia.bl.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.error.BusinessLogicException;
 import pe.edu.pucp.eventia.model.enums.EstadoNotificacion;
 import pe.edu.pucp.eventia.model.evento.Evento;
 import pe.edu.pucp.eventia.model.notificacion.Notificacion;
@@ -40,7 +40,6 @@ public class NotificacionBLImpl implements NotificacionBL {
         Notificacion notificacion = new Notificacion(asunto, mensaje, destinatario, eventoRelacionado);
         notificacion.setFechaEnvio(LocalDateTime.now());
         notificacion.setEstadoNotificacion(EstadoNotificacion.ENVIADA);
-        // Un Organizador recibe este aviso como organizador; cualquier otra persona, como asistente.
         notificacion.setRol(destinatario instanceof pe.edu.pucp.eventia.model.usuario.Organizador ? "ORGANIZADOR" : "ASISTENTE");
 
         return notificacionDAO.save(notificacion);

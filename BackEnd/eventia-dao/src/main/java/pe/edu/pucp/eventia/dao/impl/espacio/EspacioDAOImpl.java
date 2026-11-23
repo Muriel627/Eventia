@@ -46,7 +46,7 @@ public class EspacioDAOImpl implements EspacioDAO {
         } catch (SQLException ex) {
             throw new RuntimeException(ex.getMessage(), ex);
         }
-        return load(espacio.getIdEspacio());   // incluye nombreOficina
+        return load(espacio.getIdEspacio());
     }
 
     @Override
@@ -71,10 +71,9 @@ public class EspacioDAOImpl implements EspacioDAO {
         } catch (SQLException ex) {
             throw new RuntimeException(ex.getMessage(), ex);
         }
-        return load(espacio.getIdEspacio());   // incluye nombreOficina
+        return load(espacio.getIdEspacio());
     }
 
-    /** Baja logica; el SQL la rechaza si hay eventos futuros pendientes o aprobados. */
     @Override
     public boolean remove(Integer id) {
         String sql = "{call sp_eliminar_espacio(?)}";
@@ -210,9 +209,6 @@ public class EspacioDAOImpl implements EspacioDAO {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Utilitarios
-    // ------------------------------------------------------------------
     @FunctionalInterface
     private interface ParamSetter {
         void set(CallableStatement cs) throws SQLException;
@@ -268,7 +264,6 @@ public class EspacioDAOImpl implements EspacioDAO {
         if (!rs.wasNull()) {
             Oficina oficina = new Oficina();
             oficina.setIdOficina(oficinaId);
-            // los listados con filtros y disponibles traen el nombre de la oficina
             if (tieneColumna(rs, "nombreOficina")) {
                 oficina.setNombre(rs.getString("nombreOficina"));
             }

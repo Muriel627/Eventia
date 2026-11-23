@@ -63,7 +63,6 @@ public class AuditoriaBLImpl implements AuditoriaBL {
             try {
                 numero = Integer.parseInt(idEvento == null ? "" : idEvento.replaceAll("\\D", ""));
             } catch (NumberFormatException ignorada) {
-                // sin numero: se guarda con id 0
             }
             if (registrarAccionDeIdentificador(identificador, accion, "EVENTO", numero,
                     estadoAnterior, estadoNuevo, motivo) == null) {

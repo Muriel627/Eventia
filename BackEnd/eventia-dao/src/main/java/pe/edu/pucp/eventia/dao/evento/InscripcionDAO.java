@@ -12,22 +12,15 @@ import java.util.List;
 
 public interface InscripcionDAO extends BaseDAO<Inscripcion, Integer> {
 
-    /** Cancelación lógica (sp_cancelar_inscripcion). No borra el registro. */
     boolean cancelar(int idInscripcion);
 
-    /** Lista todas las inscripciones de un evento (sp_listar_inscripciones_por_evento). */
     List<Inscripcion> listarPorEvento(String idEvento);
-
-    // =========================================================================
-    // Métodos para Integrante 6 (RF-06, RF-07)
-    // =========================================================================
 
     List<CatalogoEvento> listarCatalogo(String organizador, String facultad, String lugar,
                                        String tipo, String modalidad, String texto) throws SQLException;
 
     CatalogoEvento obtenerCatalogoPorId(String idEvento) throws SQLException;
 
-    /** Panel del administrador: eventos de todos los estados (estado vacio = todos). */
     List<CatalogoEvento> listarEventosPanel(String estado) throws SQLException;
 
     ResultadoInscripcion inscribir(String identificador, String idEvento) throws SQLException;

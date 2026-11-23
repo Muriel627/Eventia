@@ -50,7 +50,6 @@ public class BandejaNotificacionBLImpl implements BandejaNotificacionBL {
         validar(identificador);
         try {
             if (!dao.marcarLeida(idNotificacion, identificador.trim())) {
-                // No existe o no es del usuario: para el usuario es lo mismo.
                 throw new NoEncontradoException("No existe la notificacion " + idNotificacion + ".");
             }
         } catch (SQLException ex) {
@@ -82,7 +81,6 @@ public class BandejaNotificacionBLImpl implements BandejaNotificacionBL {
 
     private static final java.util.Set<String> ROLES = java.util.Set.of("ASISTENTE", "ORGANIZADOR", "AUTORIDAD", "ADMINISTRADOR");
 
-    /** Cada rol tiene su bandeja: el rol activo es obligatorio (no distingue mayusculas). */
     private static String rolValido(String rol) throws ValidacionException {
         String r = rol == null ? "" : rol.trim().toUpperCase(java.util.Locale.ROOT);
         if (!ROLES.contains(r)) {

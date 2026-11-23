@@ -2,12 +2,6 @@ using EventiaWeb.Models;
 
 namespace EventiaWeb.Data;
 
-// =====================================================================
-// CATÁLOGOS Y ETIQUETAS
-// Valores fijos que comparten las pantallas: listas de tipos y estados (los mismos
-// enums del backend Java), la apariencia de cada rol y el texto con tildes de cada
-// valor. NO contiene datos de ejemplo: todo lo demás se pide al servidor.
-// =====================================================================
 public static class Catalogos
 {
     public static readonly string[] Estados = { "ACTIVO", "INACTIVO" };
@@ -20,9 +14,6 @@ public static class Catalogos
 
     public static readonly string[] TiposEvento = { "TALLER", "CHARLA", "CONGRESO", "FERIA", "HACKATON" };
     public static readonly string[] Modalidades = { "PRESENCIAL", "HIBRIDO", "VIRTUAL" };
-    // RF-03: la tipología debe coincidir exactamente con el catálogo de requisitos
-    // y con el enum TipoEspacio de Java / el ENUM de la tabla ESPACIO.
-    // Observación del Lab 9 ("Ajustar tipos"): faltaban CANCHA_DEPORTIVA y SALA_ESTUDIO.
     public static readonly string[] TiposEspacio =
     {
         "SALON", "LABORATORIO", "AUDITORIO", "CANCHA_DEPORTIVA",
@@ -37,7 +28,6 @@ public static class Catalogos
     };
     public static readonly string[] Roles = { "Asistente", "Organizador", "Autoridad", "Administrador" };
 
-    // Tipos de usuario de la pantalla inicial (cada uno con su color).
     public static readonly List<TemaRol> Temas = new()
     {
         new("Asistente", "rol-asistente", "bi-person-badge", "Asistente",
@@ -56,8 +46,6 @@ public static class Catalogos
 
     public static TemaRol Tema(string rol) => Temas.FirstOrDefault(t => t.Rol == rol) ?? Temas[0];
 
-    // Normaliza un nombre para comparar sin importar mayúsculas, tildes ni
-    // espacios de más. Se usa para detectar artículos duplicados.
     public static string Normalizar(string? texto)
     {
         if (string.IsNullOrWhiteSpace(texto)) return "";
@@ -73,7 +61,6 @@ public static class Catalogos
                 limpio.Append(c);
         }
 
-        // "Computadoras" y "computadora" deben considerarse el mismo artículo.
         var resultado = limpio.ToString().Normalize(System.Text.NormalizationForm.FormC);
         while (resultado.Contains("  ")) resultado = resultado.Replace("  ", " ");
         if (resultado.EndsWith("es") && resultado.Length > 4) resultado = resultado[..^2];
@@ -81,7 +68,6 @@ public static class Catalogos
         return resultado;
     }
 
-    // Nivel de prioridad de cada CategoriaUsuario (igual que el enum Java: 1 = mayor prioridad).
     public static int NivelPrioridad(string categoria) => categoria switch
     {
         "ALTAS_AUTORIDADES" => 1,
@@ -91,8 +77,6 @@ public static class Catalogos
         _ => 5
     };
 
-    // Texto para mostrar los valores de los enums de Java con tildes y ñ.
-    // El valor interno no cambia (por ejemplo DANIADO), para que coincida con el backend.
     private static readonly Dictionary<string, string> textos = new()
     {
         ["DANIADO"] = "Dañado",

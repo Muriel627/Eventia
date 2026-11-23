@@ -1,5 +1,4 @@
 @page "/inscripciones/registrar/{Id}"
-@using EventiaWeb.Services.Rest
 @inject NavigationManager Nav
 @inject SesionUsuario Sesion
 @inject ICatalogoService CatalogoService
@@ -203,7 +202,7 @@ else
         }
         catch
         {
-            yaInscrito = false;   // el backend vuelve a validar el duplicado al confirmar
+            yaInscrito = false;
             enEspera = false;
         }
     }
@@ -218,7 +217,6 @@ else
         }
         catch
         {
-            // se conserva el mensaje de error original
         }
     }
 
@@ -240,7 +238,7 @@ else
         catch (ServicioException ex)
         {
             errorMensaje = ex.Message;
-            await RefrescarEstadoAsync();   // el cupo o la inscripción pudieron cambiar mientras estaba en la página
+            await RefrescarEstadoAsync();
         }
         catch (Exception ex)
         {

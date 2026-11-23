@@ -1,5 +1,6 @@
 @page "/reportes/ver"
-@inject EventiaWeb.Services.Rest.IReporteService ReporteService
+@inject EventiaWeb.Services.Reportes.IReporteService ReporteService
+@inject IJSRuntime JS
 @using EventiaWeb.DTOs
 
 <PageTitle>Reportes - Eventia</PageTitle>
@@ -54,7 +55,8 @@ else if (asistencia is not null && ocupacion is not null && volumen is not null)
         <div class="col-6 col-md-4 col-xl"><div class="metrica"><span>Aforo ocupado promedio</span><strong>@asistencia.AforoPromedio%</strong></div></div>
     </div>
 
-    <ul class="nav nav-pills mb-3" role="tablist">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <ul class="nav nav-pills" role="tablist">
         <li class="nav-item" role="presentation">
             <button type="button" role="tab" class="nav-link @(pestana == "asistencia" ? "active" : "")" aria-selected="@(pestana == "asistencia")" @onclick='() => pestana = "asistencia"'>
                 <i class="bi bi-people me-1"></i>Tasa de asistencia
@@ -71,6 +73,10 @@ else if (asistencia is not null && ocupacion is not null && volumen is not null)
             </button>
         </li>
     </ul>
+    <button type="button" class="btn btn-outline-primary" @onclick="DescargarPdf" disabled="@descargando">
+        <i class="bi bi-file-earmark-pdf me-1"></i>@(descargando ? "Generando PDF…" : "Descargar PDF")
+    </button>
+    </div>
 
     @if (pestana == "asistencia")
     {
@@ -141,7 +147,6 @@ else if (asistencia is not null && ocupacion is not null && volumen is not null)
     }
     else if (pestana == "volumen")
     {
-        @* RF-12: volumen de eventos, el tercer reporte que pide el catálogo. *@
         @if (volumen.EvolucionMensual.Count == 0)
         {
             <div class="alert alert-info" role="status">No hay eventos con esos filtros.</div>
@@ -293,6 +298,7 @@ else if (asistencia is not null && ocupacion is not null && volumen is not null)
     private string oficina = "";
     private string pestana = "asistencia";
     private bool cargando = true;
+    private bool descargando;
     private string error = "";
 
     private ReporteAsistenciaDTO? asistencia;
@@ -304,7 +310,6 @@ else if (asistencia is not null && ocupacion is not null && volumen is not null)
 
     private async Task Aplicar()
     {
-        // El servidor responde 400 con un rango invertido; se avisa antes de llamarlo.
         if (desde is not null && hasta is not null && desde > hasta)
         {
             error = "La fecha «Desde» no puede ser posterior a «Hasta».";
@@ -324,7 +329,6 @@ else if (asistencia is not null && ocupacion is not null && volumen is not null)
             ocupacion = await tareaOcupacion;
             volumen = await tareaVolumen;
 
-            // Las oficinas del filtro salen de la propia base (el reporte lista todas las que tienen espacios).
             if (oficina == "")
             {
                 oficinas = ocupacion.UsoOficinas.Select(o => o.Oficina).Distinct().OrderBy(o => o).ToList();
@@ -332,7 +336,6 @@ else if (asistencia is not null && ocupacion is not null && volumen is not null)
         }
         catch (ServicioException ex)
         {
-            // Sin datos de relleno: si el servidor falla, se dice y no se muestran cifras inventadas.
             error = ex.Message;
             asistencia = null;
             ocupacion = null;
@@ -341,6 +344,26 @@ else if (asistencia is not null && ocupacion is not null && volumen is not null)
         finally
         {
             cargando = false;
+        }
+    }
+
+    private async Task DescargarPdf()
+    {
+        descargando = true;
+        error = "";
+        try
+        {
+            var pdf = await ReporteService.DescargarPdf(pestana, desde, hasta, oficina);
+            var periodo = $"{(desde?.ToString("yyyy-MM-dd") ?? "inicio")}_{(hasta?.ToString("yyyy-MM-dd") ?? "hoy")}";
+            await JS.InvokeVoidAsync("eventiaDescargarArchivo", $"reporte-{pestana}-{periodo}.pdf", "application/pdf", Convert.ToBase64String(pdf));
+        }
+        catch (ServicioException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            descargando = false;
         }
     }
 

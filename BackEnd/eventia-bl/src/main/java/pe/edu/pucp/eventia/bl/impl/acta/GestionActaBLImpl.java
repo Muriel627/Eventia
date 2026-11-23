@@ -46,9 +46,6 @@ public class GestionActaBLImpl implements GestionActaBL {
     private final pe.edu.pucp.eventia.bl.auditoria.AuditoriaBL auditoriaBL =
             new pe.edu.pucp.eventia.bl.impl.auditoria.AuditoriaBLImpl();
 
-    // ------------------------------------------------------------------
-    // Consultas
-    // ------------------------------------------------------------------
     @Override
     public List<EventoParaActa> listarEventosParaActa() throws BLException {
         try {
@@ -108,7 +105,7 @@ public class GestionActaBLImpl implements GestionActaBL {
         if (idEvento == null || idEvento.isBlank()) {
             throw new ValidacionException("Indique el evento.");
         }
-        obtenerEventoParaActa(idEvento);   // 404 si el evento no existe
+        obtenerEventoParaActa(idEvento);
         return listar().stream()
                 .filter(a -> idEvento.equals(a.idEvento()))
                 .toList();
@@ -123,9 +120,6 @@ public class GestionActaBLImpl implements GestionActaBL {
                 .toList();
     }
 
-    // ------------------------------------------------------------------
-    // Registro (lo hace el administrador del espacio)
-    // ------------------------------------------------------------------
     @Override
     public ActaResumen registrarRecepcion(NuevaActa datos, String identificadorAdministrador) throws BLException {
         EventoParaActa evento = validarComun(datos);
@@ -157,7 +151,6 @@ public class GestionActaBLImpl implements GestionActaBL {
         EventoParaActa evento = validarComun(datos);
         CuentaEventia admin = validarAdministrador(identificadorAdministrador, evento);
 
-        // Primero los datos del formulario, luego el estado del evento.
         if (datos.puntaje() < 0 || datos.puntaje() > 5) {
             throw new ValidacionException("El puntaje del organizador debe estar entre 0 y 5.");
         }
@@ -197,9 +190,6 @@ public class GestionActaBLImpl implements GestionActaBL {
         return obtener(idActa);
     }
 
-    // ------------------------------------------------------------------
-    // Firma del organizador (o de la Autoridad que organiza el evento)
-    // ------------------------------------------------------------------
     @Override
     public ActaResumen firmarComoOrganizador(String idActa, String identificadorOrganizador, String observacion,
                                              String codigoConfirmacion) throws BLException {
@@ -209,7 +199,6 @@ public class GestionActaBLImpl implements GestionActaBL {
         if (cuenta.idAsistente() != acta.idOrganizador()) {
             throw new ValidacionException("Solo " + acta.organizador() + " puede firmar esta acta como organizador.");
         }
-        // Con codigo PUCP, quien firma debe escribir su propio codigo (no solo marcar una casilla).
         if (!cuenta.esOrganizacion()
                 && (codigoConfirmacion == null
                     || !codigoConfirmacion.trim().equalsIgnoreCase(String.valueOf(cuenta.codigoPUCP())))) {
@@ -222,7 +211,6 @@ public class GestionActaBLImpl implements GestionActaBL {
             throw new ValidacionException("Ya firmaste esta acta.");
         }
 
-        // Una Autoridad firma como responsable de su unidad (ej. Facultad de Derecho).
         String cargo = "Autoridad".equals(cuenta.rolMasAlto())
                 ? "Autoridad responsable (" + acta.organizador() + ")"
                 : "Organizador responsable";
@@ -250,9 +238,6 @@ public class GestionActaBLImpl implements GestionActaBL {
         return obtener(idActa);
     }
 
-    // ------------------------------------------------------------------
-    // Reglas comunes
-    // ------------------------------------------------------------------
     private EventoParaActa validarComun(NuevaActa datos) throws BLException {
         if (datos == null || datos.idEvento() == null || datos.idEvento().isBlank()) {
             throw new ValidacionException("Indique el evento del acta.");
@@ -281,23 +266,15 @@ public class GestionActaBLImpl implements GestionActaBL {
         return obtenerEventoParaActa(datos.idEvento());
     }
 
-    // ------------------------------------------------------------------
-    // Conteo de inventario: el servidor decide contra que se compara
-    // ------------------------------------------------------------------
-    private static final int MAX_CANTIDAD = 65535;      // ACTA_ITEM.cantidad* es SMALLINT UNSIGNED
-    private static final int MAX_NOMBRE_ITEM = 80;      // ACTA_ITEM.nombreArticulo
-    private static final int MAX_OBSERVACION_ITEM = 255; // ACTA_ITEM.observacion
-    private static final int MAX_EQUIPAMIENTO = 100;    // ACTA_SALIDA.estadoEquipamientoFinal
+    private static final int MAX_CANTIDAD = 65535;
+    private static final int MAX_NOMBRE_ITEM = 80;
+    private static final int MAX_OBSERVACION_ITEM = 255;
+    private static final int MAX_EQUIPAMIENTO = 100;
 
     private static String clave(String nombre) {
         return nombre == null ? "" : nombre.trim().toLowerCase(Locale.ROOT);
     }
 
-    /**
-     * Lo que se esperaba contar. En la entrada: el inventario registrado del espacio. En la salida: lo que se
-     * VERIFICO en la entrada (si esa acta no tiene conteo, el inventario del espacio). Antes el servidor aceptaba
-     * la cantidad esperada que mandara el cliente, asi que un cliente podia igualarla a lo contado y esconder un faltante.
-     */
     private List<ItemActa> baseDelConteo(EventoParaActa evento, boolean salida) throws BLException {
         if (salida && evento.tieneRecepcion()) {
             List<ItemActa> deEntrada = obtener(evento.idActaRecepcion()).items();
@@ -313,10 +290,6 @@ public class GestionActaBLImpl implements GestionActaBL {
         return inventarioDeEvento(evento.idEvento());
     }
 
-    /**
-     * Comprueba el conteo contra la referencia y devuelve el acta con los datos del articulo tomados del servidor.
-     * Todo lo que falla aqui es un 400 con un mensaje claro (antes algunos casos terminaban en un 500 de la base).
-     */
     private NuevaActa conteoVerificado(NuevaActa datos, EventoParaActa evento, boolean salida) throws BLException {
         if (datos.estadoEquipamientoFinal() != null && datos.estadoEquipamientoFinal().trim().length() > MAX_EQUIPAMIENTO) {
             throw new ValidacionException("El estado final del equipamiento admite hasta " + MAX_EQUIPAMIENTO + " caracteres.");
@@ -360,7 +333,6 @@ public class GestionActaBLImpl implements GestionActaBL {
                 }
             }
             contados.add(clave(nombre));
-            // idArticulo y nombre salen de la referencia: se evita una clave foranea invalida o un nombre distinto.
             corregidos.add(new ItemActa(ref.idArticulo(), ref.nombreArticulo(), ref.cantidadEsperada(),
                     item.cantidadVerificada(), item.estado(), item.observacion()));
         }
@@ -383,10 +355,8 @@ public class GestionActaBLImpl implements GestionActaBL {
                 datos.puntaje(), datos.vistado(), corregidos);
     }
 
-    /** Solo el administrador de la oficina duena del espacio registra sus actas. */
     private CuentaEventia validarAdministrador(String identificador, EventoParaActa evento) throws BLException {
         CuentaEventia admin = cuenta(identificador);
-        // Un administrador puede tener varias oficinas: se comprueba la del evento, no solo una de ellas.
         if (!admin.administraOficina()) {
             throw new ValidacionException("Solo un administrador de espacios puede registrar actas.");
         }
@@ -422,7 +392,6 @@ public class GestionActaBLImpl implements GestionActaBL {
         }
     }
 
-    /** Los SIGNAL de los procedimientos traen un mensaje pensado para el usuario. */
     private static BLException traducir(SQLException ex, String mensajeGeneral) {
         if ("45000".equals(ex.getSQLState())) {
             return new ValidacionException(ex.getMessage());
@@ -430,7 +399,6 @@ public class GestionActaBLImpl implements GestionActaBL {
         return new BLException(mensajeGeneral, ex);
     }
 
-    /** Un aviso que no se pudo enviar no debe deshacer el acta: solo se registra en el log. */
     private void avisar(int idDestinatario, String rol, String asunto, String mensaje, String idEvento, String enlace) {
         try {
             notificacionDAO.notificar(idDestinatario, asunto, mensaje, idEvento, enlace, "bi-pen", rol);
@@ -439,10 +407,6 @@ public class GestionActaBLImpl implements GestionActaBL {
         }
     }
 
-    /**
-     * Codigo de verificacion de la firma: SHA-256 del acta, el firmante, el
-     * cargo y el instante. Si cambia cualquiera de ellos, cambia el codigo.
-     */
     static String codigoVerificacion(String idActa, String firmante, String cargo) {
         try {
             String texto = idActa + "|" + firmante + "|" + cargo + "|" + LocalDateTime.now();

@@ -1,0 +1,40 @@
+﻿<th scope="col" aria-sort="@AriaSort" class="text-nowrap">
+    <button type="button" class="btn-orden @(prioridad > 0 ? "activo" : "")" @onclick="AlClic"
+            title="Clic: ordenar por @Texto · Mayús + clic: agregar como criterio">
+        <span>@Texto</span>
+        <i class="bi @Icono"></i>
+        @if (prioridad > 0 && Ordenador.Criterios.Count > 1)
+        {
+            <span class="orden-prioridad">@prioridad</span>
+        }
+    </button>
+</th>
+
+@code {
+    [Parameter, EditorRequired] public string Texto { get; set; } = "";
+    [Parameter, EditorRequired] public string Columna { get; set; } = "";
+    [Parameter, EditorRequired] public IOrdenable Ordenador { get; set; } = default!;
+    [Parameter] public EventCallback OnCambio { get; set; }
+
+    private int prioridad => Ordenador.Prioridad(Columna);
+
+    private string Icono => Ordenador.EsDescendente(Columna) switch
+    {
+        true => "bi-sort-down",
+        false => "bi-sort-up",
+        null => "bi-arrow-down-up text-muted opacity-50"
+    };
+
+    private string AriaSort => Ordenador.EsDescendente(Columna) switch
+    {
+        true => "descending",
+        false => "ascending",
+        null => "none"
+    };
+
+    private async Task AlClic(MouseEventArgs e)
+    {
+        Ordenador.Alternar(Columna, e.ShiftKey || e.CtrlKey || e.MetaKey);
+        await OnCambio.InvokeAsync();
+    }
+}

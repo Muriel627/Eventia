@@ -19,9 +19,6 @@ import java.util.List;
 
 public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
 
-    // ------------------------------------------------------------------
-    // Escrituras: version normal (abre su conexion) -> delega en la transaccional
-    // ------------------------------------------------------------------
     @Override
     public RegistroAprobacion save(RegistroAprobacion aprobacion) {
         try (Connection conn = conectar()) {
@@ -61,12 +58,8 @@ public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Escrituras transaccionales
-    // ------------------------------------------------------------------
     @Override
     public RegistroAprobacion save(RegistroAprobacion ap, Connection conn) throws SQLException {
-        // Orden de parametros = sp_insertar_aprobacion (7 parametros)
         String sql = "{call sp_insertar_aprobacion(?, ?, ?, ?, ?, ?, ?)}";
         try (CallableStatement cs = conn.prepareCall(sql)) {
             cs.registerOutParameter(1, Types.INTEGER);
@@ -160,9 +153,6 @@ public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Lecturas
-    // ------------------------------------------------------------------
     @Override
     public RegistroAprobacion load(Integer idAprobacion) {
         List<RegistroAprobacion> lista = consultar("{call sp_obtener_aprobacion_por_id(?)}", String.valueOf(idAprobacion), true);
@@ -200,9 +190,6 @@ public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
         return 0;
     }
 
-    // ------------------------------------------------------------------
-    // Apoyo
-    // ------------------------------------------------------------------
     private List<RegistroAprobacion> consultar(String sql, String parametro, boolean parametroEntero) {
         List<RegistroAprobacion> lista = new ArrayList<>();
         try (Connection conn = conectar();
@@ -225,14 +212,11 @@ public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
         return lista;
     }
 
-    // Los nombres de columna son los que devuelven los SP (camelCase)
     private RegistroAprobacion mapear(ResultSet rs) throws SQLException {
         RegistroAprobacion ap = new RegistroAprobacion();
         ap.setIdAprobacion(rs.getInt("idAprobacion"));
         ap.setEventoRelacionado(new Evento(rs.getString("idEvento")));
         ap.setTipoAprobacion(TipoAprobacion.valueOf(rs.getString("tipoAprobacion")));
-        // sp_listar_aprobaciones y sp_obtener_aprobacion devuelven el estado como "estado"; los demas, como
-        // "estadoAprobacion". Antes solo se leia el segundo: la bandeja de aprobaciones salia siempre vacia.
         String estado;
         try {
             estado = rs.getString("estadoAprobacion");

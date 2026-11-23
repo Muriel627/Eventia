@@ -1,9 +1,0 @@
-.selector-hora select {
-    min-width: 4.5rem;
-}
-
-/* Opciones que no se pueden elegir: gris. */
-.selector-hora option:disabled {
-    color: #9ca3af;
-    background: #e5e7eb;
-}

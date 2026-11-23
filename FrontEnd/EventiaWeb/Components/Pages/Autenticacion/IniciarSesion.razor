@@ -4,7 +4,6 @@
 
 <PageTitle>Iniciar sesión - Eventia</PageTitle>
 
-@* Login general: una sola pantalla para todos. La API PUCP valida la cuenta y luego se eligen los roles. *@
 <div class="login-page rol-pucp">
     <div class="login-split">
         <div class="login-panel">
@@ -17,7 +16,6 @@
             <h1><i class="bi bi-person-check-fill"></i>Iniciar sesión</h1>
             <p class="text-secondary mb-4">Ingresa con tu cuenta institucional PUCP o con la de tu organización estudiantil.</p>
 
-            @* <form> para que Enter también envíe; novalidate: los mensajes los da Blazor. *@
             <form @onsubmit="Ingresar" novalidate>
                 <div class="mb-3">
                     <label for="usuario" class="form-label"><i class="bi bi-person-vcard"></i>Código o correo PUCP:</label>

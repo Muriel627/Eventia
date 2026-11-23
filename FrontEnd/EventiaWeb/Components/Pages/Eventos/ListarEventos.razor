@@ -16,9 +16,6 @@ else
         </div>
     </Actions>
 </PageHeader>
-@* ========================================================================= *@
-@* RF-06: FILTRO ACTIVO POR FACULTAD O LUGAR (llega por parámetro GET)      *@
-@* ========================================================================= *@
 @if (HayFiltroPorEnlace && organizador == "")
 {
     <div class="card shadow-sm mb-4 border-primary-subtle">
@@ -43,9 +40,6 @@ else
         </div>
     </div>
 }
-@* ========================================================================= *@
-@* RF-06: FILTRO ACTIVO POR ORGANIZADOR (llega por parámetro GET)           *@
-@* ========================================================================= *@
 @if (organizador != "")
 {
     <div class="card shadow-sm mb-4 border-primary-subtle">
@@ -68,9 +62,6 @@ else
     </div>
 }
 
-@* ========================================================================= *@
-@* BÚSQUEDA INTELIGENTE ESTILO CANVA / NOTION AI (Magic Search)            *@
-@* ========================================================================= *@
 <div class="card shadow-sm mb-4 border-0" style="background: linear-gradient(135deg, #f0f7ff 0%, #faf5ff 100%); border-radius: 16px; border: 1px solid #e0e7ff !important;">
     <div class="card-body p-3 position-relative">
         <div class="d-flex align-items-center justify-content-between mb-2">
@@ -84,7 +75,6 @@ else
             </button>
         </div>
 
-        @* Barra de búsqueda predictiva con soporte para Enter en PC y móviles *@
         <div class="position-relative">
             <form @onsubmit="BuscarConIa" @onsubmit:preventDefault="true">
                 <div class="input-group input-group-lg shadow-sm" style="border-radius: 12px; overflow: visible;">
@@ -121,7 +111,6 @@ else
                 </div>
             </form>
 
-            @* Panel desplegable predictivo estilo Canva *@
             @if (mostrarSugerencias)
             {
                 <div class="card shadow-lg position-absolute start-0 end-0 mt-2 p-3 border-0"
@@ -134,7 +123,6 @@ else
                         <button type="button" class="btn-close btn-sm" aria-label="Cerrar" @onclick="() => mostrarSugerencias = false"></button>
                     </div>
 
-                    @* Chips de temas destacados *@
                     <div class="d-flex flex-wrap gap-2 mb-3">
                         @foreach (var t in TendenciasComunidad)
                         {
@@ -148,7 +136,6 @@ else
                         }
                     </div>
 
-                    @* Sugerencias predictivas dinámicas *@
                     <div class="small fw-bold text-muted mb-2">
                         <i class="bi bi-lightbulb text-warning me-1"></i>Sugerencias predictivas:
                     </div>
@@ -172,9 +159,6 @@ else
     </div>
 </div>
 
-@* ========================================================================= *@
-@* FILTROS CLÁSICOS (Colapsables)                                           *@
-@* ========================================================================= *@
 @if (mostrarFiltrosAvanzados)
 {
     <div class="card shadow-sm mb-4">
@@ -243,9 +227,6 @@ else
     </div>
 }
 
-@* ========================================================================= *@
-@* CASO 1: BÚSQUEDA CON IA ACTIVA                                           *@
-@* ========================================================================= *@
 @if (filtroIaActivo)
 {
     @if (HayCoincidenciasDirectas)
@@ -268,7 +249,6 @@ else
     }
     else
     {
-        @* Consulta sin coincidencias (ej. 'hola'): se explica en una línea y se ofrecen eventos activos. *@
         <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
             <div>
                 <strong>No encontramos eventos relacionados con "@promptIa".</strong>
@@ -282,9 +262,6 @@ else
         @Coleccion(otrosEventosSugeridos, "Eventos recomendados de la comunidad")
     }
 }
-@* ========================================================================= *@
-@* CASO 2: VISTA INICIAL O BÚSQUEDA TRADICIONAL                             *@
-@* ========================================================================= *@
 else
 {
     @if (EsVistaInicial && eventosRecomendadosPerfil.Count > 0)
@@ -323,7 +300,6 @@ else
 
     private int PaginasResultados => Math.Max(1, (int)Math.Ceiling(resultados.Count / (double)TamanoPagina));
 
-    // Si cambió el conjunto de resultados (otra búsqueda o filtro) se vuelve a la primera página.
     private List<EventoVM> PaginaResultados
     {
         get
@@ -333,8 +309,6 @@ else
         }
     }
 
-    // Una sola presentación para todos los bloques: tarjetas o tabla de 5 columnas.
-    // "afinidad" agrega el porcentaje de coincidencia de la IA junto al nombre.
     private RenderFragment Coleccion(IReadOnlyList<EventoVM> lista, string descripcion, bool afinidad = false) => __builder =>
     {
         if (!vistaLista)

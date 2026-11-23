@@ -1,10 +1,5 @@
 namespace EventiaWeb.DTOs;
 
-// =====================================================================
-// DTO del Integrante 5 (RF-10 y RF-11). Espejo exacto de los DTO de Java
-// (pe.edu.pucp.eventia.rest.dto). Fechas y horas viajan como texto ISO.
-// =====================================================================
-
 public class ItemActaDTO
 {
     public int? IdArticulo { get; set; }

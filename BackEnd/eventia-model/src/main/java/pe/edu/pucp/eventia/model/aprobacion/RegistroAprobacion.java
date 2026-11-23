@@ -16,10 +16,8 @@ public class RegistroAprobacion {
     private Boolean esObligatoria;
     private Evento eventoRelacionado;
     private TipoAprobacion tipoAprobacion;
-    /** idAsistente de quien debe responder: la Autoridad (paso 1) o el Administrador del espacio (paso 2). */
     private int idResponsable;
 
-    // Campos enriquecidos para la vista y listados
     private String nombreEvento;
     private String tipoEvento;
     private String fecha;
@@ -113,11 +111,10 @@ public class RegistroAprobacion {
 
     public boolean aprobar() {
         if (this.estadoAprobacion != EstadoAprobacion.PENDIENTE) {
-            // Ya fue resuelta antes, no se puede volver a aprobar
             return false;
         }
         this.estadoAprobacion = EstadoAprobacion.APROBADO;
-        this.motivoRechazo = null; // por si acaso, limpiamos cualquier motivo previo
+        this.motivoRechazo = null;
         this.fechaRespuesta = LocalDateTime.now();
         return true;
     }

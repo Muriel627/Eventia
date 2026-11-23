@@ -146,7 +146,6 @@ public class Espacio {
         return inicio1.isBefore(fin2) && fin1.isAfter(inicio2);
     }
 
-    /** Un evento RECHAZADO o CANCELADO no ocupa el espacio (igual que en los procedimientos SQL). */
     private boolean ocupaElEspacio(Evento e) {
         return e.getTipoEstadoEvento() != TipoEstadoEvento.RECHAZADO
                 && e.getTipoEstadoEvento() != TipoEstadoEvento.CANCELADO;
@@ -192,7 +191,7 @@ public class Espacio {
 
     public boolean estaEnMantenimiento(LocalDateTime inicio, LocalDateTime fin) {
         for (BloqueoMantenimiento mant : this.listaMantenimientos) {
-            if (mant.seCruzaCon(inicio, fin)) {   // ignora los bloqueos INACTIVO
+            if (mant.seCruzaCon(inicio, fin)) {
                 return true;
             }
         }
@@ -215,7 +214,6 @@ public class Espacio {
         return true;
     }
 
-    /** Hay eventos futuros PENDIENTE, APROBADO o REPROGRAMADO (regla de la baja en el SQL). */
     public boolean tieneEventosFuturosActivos() {
         LocalDate hoy = LocalDate.now();
         for (Evento e : eventosAgendados) {

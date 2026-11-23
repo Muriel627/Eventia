@@ -26,7 +26,7 @@ public class Evento {
     private TipoEvento tipoEvento;
     private TipoModalidad tipoModalidad;
     private TipoEstadoEvento tipoEstadoEvento;
-    private LocalDate fecha; // puse LocalDate porque es mas facil trabajar con los Local.
+    private LocalDate fecha;
     private LocalTime horaInicio;
     private LocalTime horaFin;
     private List<String> requisitos;
@@ -57,12 +57,6 @@ public class Evento {
         this.listaAprobaciones= new ArrayList<>();
     }
 
-    /**
-     * Constructor "shell": crea un Evento solo con su ID.
-     * Usado por DAOs de otras entidades (ej. InscripcionDAOImpl) para
-     * reconstruir referencias sin necesitar el EventoDAO completo.
-     * La capa BL debe rehidratar el objeto completo cuando se requiera.
-     */
     public Evento(String idEvento) {
         this.idEvento = idEvento;
         this.listaInscritos = new ArrayList<>();

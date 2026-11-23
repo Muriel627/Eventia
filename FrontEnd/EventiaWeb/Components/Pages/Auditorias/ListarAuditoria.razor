@@ -6,7 +6,6 @@
 
 <PageHeader Eyebrow="Administración" Title="Auditoría del Sistema" Subtitle="Bitácora de acciones críticas: aprobaciones, rechazos, cancelaciones y cambios de estado." />
 
-@* Resumen de la bitácora completa (no depende de los filtros). *@
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-3"><div class="metrica"><span>Registros</span><strong>@todos.Count</strong></div></div>
     <div class="col-6 col-md-3"><div class="metrica"><span>Aprobaciones</span><strong>@todos.Count(r => r.Accion.EndsWith("_APROBADO"))</strong></div></div>
@@ -148,13 +147,11 @@ else
     private DateOnly? desde;
     private DateOnly? hasta;
 
-    // 'todos' es la bitácora COMPLETA (alimenta el resumen y no cambia con los filtros);
-    // 'lista' es lo que se muestra en la tabla (con filtros).
     private IReadOnlyList<RegistroAuditoriaVM> todos = Array.Empty<RegistroAuditoriaVM>();
     private List<RegistroAuditoriaVM> lista = new();
     private bool integra = true;
-    private bool verificada = true;   // false: el servidor no pudo comprobar la cadena
-    private bool modoLocal;          // true si el servidor no respondió y se usa la bitácora de la sesión
+    private bool verificada = true;
+    private bool modoLocal;
     private bool cargando = true;
     private string error = "";
 
@@ -178,7 +175,7 @@ else
         }
         catch (ServicioException ex)
         {
-            ManejarAcceso(ex);   // 401: sesión vencida (vuelve al login). 403: sin permiso.
+            ManejarAcceso(ex);
         }
         finally
         {
@@ -202,13 +199,11 @@ else
             if (api is not null)
             {
                 lista = api.Registros.OrderByDescending(r => r.IdRegistro).ToList();
-                // El servidor verifica SIEMPRE la bitácora completa, con o sin filtros.
                 integra = api.Integra;
                 verificada = api.Verificada;
             }
             else
             {
-                // Sin respuesta del servidor: se filtra lo que hay en memoria y se avisa.
                 modoLocal = true;
                 todos = Bitacora.Registros;
                 integra = Bitacora.VerificarIntegridad();
@@ -227,7 +222,7 @@ else
 
     private void ManejarAcceso(ServicioException ex)
     {
-        if (ex.EsNoAutorizado) Sesion.CerrarSesion();   // MainLayout lleva al login
+        if (ex.EsNoAutorizado) Sesion.CerrarSesion();
         else error = ex.Message;
     }
 
@@ -250,7 +245,6 @@ else
         .OrderByDescending(r => r.IdRegistro)
         .ToList();
 
-    // Color de la etiqueta de acción (mismas clases que EstadoBadge).
     private static string ClaseAccion(string a) => a switch
     {
         "VISTO_BUENO_APROBADO" or "ESPACIO_APROBADO" => "estado-ok",

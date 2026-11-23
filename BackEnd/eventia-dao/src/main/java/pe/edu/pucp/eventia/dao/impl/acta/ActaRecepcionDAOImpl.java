@@ -17,9 +17,6 @@ import java.util.List;
 
 public class ActaRecepcionDAOImpl implements ActaRecepcionDAO {
 
-    // ------------------------------------------------------------------
-    // Escrituras: version normal (abre su conexion) -> delega en la transaccional
-    // ------------------------------------------------------------------
     @Override
     public ActaDeRecepcion save(ActaDeRecepcion acta) {
         try (Connection conn = conectar()) {
@@ -30,7 +27,6 @@ public class ActaRecepcionDAOImpl implements ActaRecepcionDAO {
         }
     }
 
-    /** El SP hace INSERT ... ON DUPLICATE KEY UPDATE, asi que sirve para modificar. */
     @Override
     public ActaDeRecepcion update(ActaDeRecepcion acta) {
         return save(acta);
@@ -46,12 +42,8 @@ public class ActaRecepcionDAOImpl implements ActaRecepcionDAO {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Escrituras transaccionales (no cierran la conexion, lanzan SQLException)
-    // ------------------------------------------------------------------
     @Override
     public ActaDeRecepcion save(ActaDeRecepcion acta, Connection conn) throws SQLException {
-        // Orden de parametros = sp_insertar_acta_recepcion (7 parametros)
         String sql = "{call sp_insertar_acta_recepcion(?, ?, ?, ?, ?, ?, ?)}";
         try (CallableStatement cs = conn.prepareCall(sql)) {
             cs.setString(1, acta.getIdActa());
@@ -75,9 +67,6 @@ public class ActaRecepcionDAOImpl implements ActaRecepcionDAO {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Lecturas
-    // ------------------------------------------------------------------
     @Override
     public ActaDeRecepcion load(String idActa) {
         return obtenerUna("{call sp_obtener_acta_recepcion_por_id(?)}", idActa);
@@ -112,9 +101,6 @@ public class ActaRecepcionDAOImpl implements ActaRecepcionDAO {
         return lista;
     }
 
-    // ------------------------------------------------------------------
-    // Apoyo
-    // ------------------------------------------------------------------
     private ActaDeRecepcion obtenerUna(String sql, String parametro) {
         try (Connection conn = conectar();
              CallableStatement cs = conn.prepareCall(sql)) {

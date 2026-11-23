@@ -1,5 +1,4 @@
 @page "/espacios/listar"
-@using EventiaWeb.Services.Rest
 @inject IEspacioService EspacioService
 @inject IOficinaService OficinaService
 
@@ -137,10 +136,8 @@ else
     private string aviso = "";
     private bool avisoEsError;
 
-    // La Autoridad solo consulta los espacios: no los registra, edita ni da de baja.
     private bool SoloLectura => Sesion.Es("Autoridad");
 
-    // El Administrador gestiona solo los espacios de SUS oficinas (el servidor lo vuelve a comprobar).
     private HashSet<int> misOficinas = new();
     private bool EsMio(EspacioDTO e) => misOficinas.Contains(e.IdOficina);
 
@@ -155,21 +152,17 @@ else
             }
             catch (ServicioException)
             {
-                // Sin la lista no se ofrecen acciones; la consulta de espacios sigue funcionando.
             }
         }
         await Buscar();
     }
 
-    // Los filtros se resuelven en el backend (GET /espacios). Se incluyen los
-    // dados de baja para que sigan visibles con su estado.
     private async Task Buscar()
     {
         cargando = true;
         try
         {
             lista = await EspacioService.Listar(texto, tipo, estado, null, incluirBaja: true);
-            // El administrador ve solo los espacios de SUS oficinas; la autoridad los ve todos.
             if (!SoloLectura)
                 lista = lista.Where(EsMio).ToList();
         }
@@ -205,8 +198,6 @@ else
         mostrarModal = true;
     }
 
-    // Baja lógica. El backend la rechaza si el espacio tiene eventos futuros
-    // pendientes o aprobados y devuelve el motivo en el mensaje.
     private async Task ConfirmarBaja()
     {
         if (seleccionado is null) return;

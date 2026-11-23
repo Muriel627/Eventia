@@ -189,8 +189,6 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
         try {
             aprobacionDAO.registrarDecision(idAprobacion, decision.toUpperCase(), motivo, idResponsable);
         } catch (RuntimeException ex) {
-            // Las reglas del procedimiento (SQLSTATE 45000: "ya fue evaluada", "motivo obligatorio"...) son errores
-            // del cliente (400), no fallos del servidor (500).
             if (ex.getCause() instanceof java.sql.SQLException sql && "45000".equals(sql.getSQLState())) {
                 throw new pe.edu.pucp.eventia.bl.error.ValidacionException(sql.getMessage());
             }
@@ -201,8 +199,6 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
         String decisionFinal = decision.toUpperCase();
         String idEvento = idEventoDe(detalle != null ? detalle : actual);
 
-        // Auditoria: UNA sola vez, desde el servidor, con la cuenta de la sesion y el evento real
-        // (antes se guardaba el id de la aprobacion como si fuera el numero del evento).
         if (auditoriaBL != null) {
             try {
                 boolean esAutoridad = actual.getTipoAprobacion() != null && actual.getTipoAprobacion().name().equals("AUTORIDAD");
@@ -224,9 +220,6 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
         return detalle;
     }
 
-    // ------------------------------------------------------------------
-    // Notificaciones de la decision (RF-10)
-    // ------------------------------------------------------------------
     private void avisarDecision(RegistroAprobacion ap, String idEvento, String decision, String motivo) {
         if (idEvento == null || idEvento.isBlank()) return;
         String nombre = ap.getNombreEvento() != null && !ap.getNombreEvento().isBlank() ? ap.getNombreEvento() : idEvento;
@@ -248,8 +241,6 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
                             && a.getEstadoAprobacion() == EstadoAprobacion.PENDIENTE);
         }
 
-        // Aprobación definitiva: el sistema deja listo el borrador del acta de entrada (con el inventario del
-        // espacio). El administrador solo lo revisa y lo firma; no tiene que crearla a mano.
         if ("APROBADO".equals(decision) && !pasaAlAdministrador) {
             try {
                 actaDAO.generarBorradores(idEvento);
@@ -302,7 +293,6 @@ public class RegistroAprobacionBLImpl implements RegistroAprobacionBL {
         return ap != null && ap.getEventoRelacionado() != null ? ap.getEventoRelacionado().getIdEvento() : null;
     }
 
-    /** "EV-005" -> 5. 0 si no tiene ese formato. */
     private static int numeroDeEvento(String idEvento) {
         if (idEvento == null) return 0;
         try {

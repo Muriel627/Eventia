@@ -14,7 +14,6 @@ public class DBManager {
 
     private static DBManager instancia;
 
-    // Lee los datos de conexion de db.properties
     private DBManager() {
         ResourceBundle db = ResourceBundle.getBundle("db");
         this.host = db.getString("db.host").trim();
@@ -32,17 +31,12 @@ public class DBManager {
     }
 
     public Connection getConnection() {
-        // Se añade sslMode=DISABLED para que GlassFish no bloquee la conexión con su keystore
         String url = "jdbc:mysql://" + host + ":" + port + "/" + esquema
                 + "?connectTimeout=10000&socketTimeout=60000"
                 + "&useSSL=false&sslMode=DISABLED&allowPublicKeyRetrieval=true"
                 + "&serverTimezone=America/Lima&characterEncoding=UTF-8"
-                // El servidor (RDS) esta en UTC: sin esto NOW() y CURDATE() devuelven la hora UTC y, desde las
-                // 19:00 de Lima, las fechas (p. ej. la de llegada de una notificacion) salen un dia adelantadas.
-                // Peru no tiene horario de verano, por eso basta el desfase fijo.
                 + "&sessionVariables=time_zone='-05:00'";
         try {
-            // LÍNEA OBLIGATORIA EN GLASSFISH: Carga el driver en memoria
             Class.forName("com.mysql.cj.jdbc.Driver");
 
             return DriverManager.getConnection(url, usuario, password);

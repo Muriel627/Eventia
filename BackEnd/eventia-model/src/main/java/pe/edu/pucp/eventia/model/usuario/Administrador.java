@@ -88,7 +88,6 @@ public class Administrador extends Asistente {
 
         evento.setActaSalida(acta);
 
-        // Si el evento tiene un organizador asignado, se actualiza su estado y rating segunel acta
         if (evento.getOrganizador() != null) {
             evento.getOrganizador().procesarResultadoActaSalida(acta);
         }

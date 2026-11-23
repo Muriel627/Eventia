@@ -62,7 +62,6 @@ public class Direccion {
         return this;
     }
 
-    /** Agrega la oficina si no es nula y no estaba ya en la lista (mismo ID). */
     public void agregarOficina(Oficina oficina) {
         if (oficina != null && buscarOficina(oficina.getIdOficina()) == null) {
             this.listaOficinas.add(oficina);
@@ -73,7 +72,6 @@ public class Direccion {
         this.listaOficinas.removeIf(o -> o.getIdOficina() == idOficina);
     }
 
-    /** Devuelve la oficina con ese ID o null. Las oficinas aun sin guardar (ID 0) no se buscan. */
     public Oficina buscarOficina(int idOficina) {
         if (idOficina <= 0) {
             return null;

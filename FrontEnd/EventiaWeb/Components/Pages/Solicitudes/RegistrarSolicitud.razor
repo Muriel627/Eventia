@@ -24,7 +24,6 @@ else
         </div>
     }
 
-    @* Indicador de pasos *@
     <div class="pasos-reserva">
         @for (int i = 1; i <= nombresPasos.Length; i++)
         {
@@ -81,7 +80,6 @@ else
                         </div>
 
                         <div class="col-md-4">
-                            @* C2: capacidad personalizada del evento (EVENTO.capacidad), nunca mayor que la del espacio. *@
                             <label for="aforo" class="form-label">Capacidad del evento</label>
                             <div class="input-group">
                                 <InputNumber id="aforo" class="form-control" min="1" max="@(CapacidadDelEspacio > 0 ? CapacidadDelEspacio : 5000)" @bind-Value="formulario.Capacidad" />
@@ -116,9 +114,6 @@ else
                         </div>
                     </div>
 
-                    @* =========================================================== *@
-                    @* RF-04: FLUJO ORDENADO ANTE UN CONFLICTO DE OCUPACIÓN        *@
-                    @* =========================================================== *@
                     @if (BloqueadoPorMantenimiento)
                     {
                         <div class="alert alert-secondary mt-4 mb-0">
@@ -297,7 +292,6 @@ else
                             </InputSelect>
                         </div>
 
-                        @* RF-05: editor WYSIWYG para la descripción del evento. *@
                         <div class="col-12">
                             <label class="form-label">Descripción <span class="text-danger" aria-hidden="true">*</span></label>
                             <EditorTexto @bind-Valor="formulario.Descripcion" IdEditor="editorDescripcionEvento"

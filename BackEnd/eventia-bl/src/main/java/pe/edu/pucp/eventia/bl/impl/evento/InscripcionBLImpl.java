@@ -1,6 +1,6 @@
 package pe.edu.pucp.eventia.bl.impl.evento;
 
-import pe.edu.pucp.eventia.bl.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.error.BusinessLogicException;
 import pe.edu.pucp.eventia.bl.error.BLException;
 import pe.edu.pucp.eventia.bl.error.NoEncontradoException;
 import pe.edu.pucp.eventia.bl.error.ValidacionException;
@@ -32,10 +32,6 @@ public class InscripcionBLImpl implements InscripcionBL {
     public InscripcionBLImpl(InscripcionDAO inscripcionDAO) {
         this.inscripcionDAO = inscripcionDAO;
     }
-
-    // =========================================================================
-    // Métodos tradicionales
-    // =========================================================================
 
     @Override
     public Inscripcion registrarInscripcion(Asistente asistente, Evento evento) throws BusinessLogicException {
@@ -105,10 +101,6 @@ public class InscripcionBLImpl implements InscripcionBL {
     public List<Inscripcion> listarTodas() {
         return inscripcionDAO.listAll();
     }
-
-    // =========================================================================
-    // Métodos para Integrante 6 (RF-06, RF-07)
-    // =========================================================================
 
     @Override
     public List<CatalogoEvento> listarCatalogo(String organizador, String facultad, String lugar,
@@ -225,7 +217,6 @@ public class InscripcionBLImpl implements InscripcionBL {
         if (msg != null && (msg.contains("no existe") || msg.contains("No se encontró"))) {
             return new NoEncontradoException(msg);
         }
-        // 1062 / 23000: clave duplicada (UNIQUE idAsistente+idEvento) cuando dos peticiones del mismo usuario compiten.
         if (e.getErrorCode() == 1062 || "23000".equals(e.getSQLState())) {
             return new ValidacionException("Ya te encuentras inscrito en este evento.");
         }

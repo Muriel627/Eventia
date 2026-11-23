@@ -1,0 +1,96 @@
+@using System.Globalization
+
+<div class="selector-fecha">
+    <button type="button" id="@Id" class="form-control text-start d-flex justify-content-between align-items-center"
+            aria-haspopup="dialog" aria-expanded="@abierto" @onclick="Alternar">
+        <span>@Value.ToString("dd/MM/yyyy")</span>
+        <i class="bi bi-calendar3" aria-hidden="true"></i>
+    </button>
+
+    @if (abierto)
+    {
+        <div class="selector-fecha-velo" @onclick="Cerrar"></div>
+        <div class="selector-fecha-panel card shadow" role="dialog" aria-label="Calendario">
+            <div class="d-flex justify-content-between align-items-center p-2 border-bottom">
+                <button type="button" class="btn btn-sm btn-light" aria-label="Mes anterior"
+                        disabled="@(!PuedeIrAtras)" @onclick="MesAnterior"><i class="bi bi-chevron-left"></i></button>
+                <strong class="text-capitalize">@mes.ToString("MMMM yyyy", cultura)</strong>
+                <button type="button" class="btn btn-sm btn-light" aria-label="Mes siguiente"
+                        @onclick="MesSiguiente"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <div class="selector-fecha-grilla p-2">
+                @foreach (var n in nombresDias)
+                {
+                    <div class="sf-cab">@n</div>
+                }
+                @for (var i = 0; i < desfase; i++)
+                {
+                    <div></div>
+                }
+                @for (var dia = 1; dia <= diasEnMes; dia++)
+                {
+                    var fecha = new DateOnly(mes.Year, mes.Month, dia);
+                    var noDisponible = NoDisponible(fecha);
+                    <button type="button"
+                            class="sf-dia @(fecha == Value ? "sel" : "") @(fecha == hoy ? "hoy" : "")"
+                            disabled="@noDisponible"
+                            title="@(noDisponible ? MotivoNoDisponible(fecha) : "")"
+                            @onclick="() => Elegir(fecha)">@dia</button>
+                }
+            </div>
+            <div class="px-2 pb-2 small text-muted d-flex align-items-center gap-2">
+                <span class="sf-leyenda"></span>No disponible (fecha pasada o espacio en mantenimiento)
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public DateOnly Value { get; set; }
+    [Parameter] public EventCallback<DateOnly> ValueChanged { get; set; }
+
+    [Parameter] public Func<DateOnly, bool>? EsNoDisponible { get; set; }
+
+    private static readonly CultureInfo cultura = new("es-PE");
+    private static readonly string[] nombresDias = { "Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do" };
+
+    private readonly DateOnly hoy = DateOnly.FromDateTime(DateTime.Today);
+    private bool abierto;
+    private DateOnly mes;
+
+    private int diasEnMes => DateTime.DaysInMonth(mes.Year, mes.Month);
+    private int desfase => ((int)mes.DayOfWeek + 6) % 7;
+    private bool PuedeIrAtras => mes > new DateOnly(hoy.Year, hoy.Month, 1);
+
+    protected override void OnInitialized() => mes = MesDe(Value);
+
+    private static DateOnly MesDe(DateOnly f) => new(f.Year, f.Month, 1);
+
+    private bool NoDisponible(DateOnly f) => f < hoy || (EsNoDisponible?.Invoke(f) ?? false);
+
+    private string MotivoNoDisponible(DateOnly f) => f < hoy ? "Fecha pasada" : "En mantenimiento";
+
+    private void Alternar()
+    {
+        abierto = !abierto;
+        if (abierto) mes = MesDe(Value < hoy ? hoy : Value);
+    }
+
+    private void Cerrar() => abierto = false;
+
+    private void MesAnterior()
+    {
+        if (PuedeIrAtras) mes = mes.AddMonths(-1);
+    }
+
+    private void MesSiguiente() => mes = mes.AddMonths(1);
+
+    private async Task Elegir(DateOnly f)
+    {
+        if (NoDisponible(f)) return;
+        abierto = false;
+        Value = f;
+        await ValueChanged.InvokeAsync(f);
+    }
+}

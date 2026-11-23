@@ -1,0 +1,8 @@
+.selector-hora select {
+    min-width: 4.5rem;
+}
+
+.selector-hora option:disabled {
+    color: #9ca3af;
+    background: #e5e7eb;
+}

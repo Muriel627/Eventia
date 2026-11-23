@@ -6,6 +6,6 @@ public enum TipoEstadoEvento {
     CANCELADO,
     REPROGRAMADO,
     PENDIENTE,
-    TERMINADO      // el evento ya se realizo (I6: encuestas y eventos asistidos)
+    TERMINADO
 }
 

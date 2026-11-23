@@ -25,7 +25,6 @@ public class BloqueoMantenimientoDAOImpl implements BloqueoMantenimientoDAO {
         return b;
     }
 
-    /** El procedimiento necesita el espacio: usar saveEnEspacio. */
     @Override
     public BloqueoMantenimiento save(BloqueoMantenimiento bloqueo) {
         throw new UnsupportedOperationException("Use saveEnEspacio(idEspacio, bloqueo)");
@@ -70,7 +69,6 @@ public class BloqueoMantenimientoDAOImpl implements BloqueoMantenimientoDAO {
         return load(bloqueo.getIdBloqueo());
     }
 
-    /** Baja logica: remove equivale a cancelar el bloqueo. */
     @Override
     public boolean remove(Integer id) {
         cancelar(id);
@@ -110,7 +108,6 @@ public class BloqueoMantenimientoDAOImpl implements BloqueoMantenimientoDAO {
         return bloqueo;
     }
 
-    /** Los bloqueos siempre se consultan por espacio: usar listarPorEspacio. */
     @Override
     public List<BloqueoMantenimiento> listAll() {
         throw new UnsupportedOperationException("Use listarPorEspacio(idEspacio)");

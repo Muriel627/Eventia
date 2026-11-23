@@ -20,13 +20,6 @@ public class AsistenteDAOImpl implements AsistenteDAO {
 
     private static final Logger LOG = Logger.getLogger(AsistenteDAOImpl.class.getName());
 
-    /**
-     * Ninguna operacion devuelve "vacio/null/false" para ocultar un fallo de la base:
-     *  - dato invalido o duplicado (SQLSTATE 45000 de los SP, 23000 UNIQUE/FK) -> IllegalArgumentException
-     *    con el motivo (la API responde 400);
-     *  - cualquier otra falla (base caida, SQL roto) -> IllegalStateException (la API responde 500).
-     * "No existe" se reserva para cuando la consulta SI funciono y no hubo fila.
-     */
     private static RuntimeException fallo(String accion, SQLException e) {
         LOG.log(Level.SEVERE, "Error al " + accion + " (SQLState " + e.getSQLState() + ")", e);
         String estado = e.getSQLState();
@@ -144,9 +137,6 @@ public class AsistenteDAOImpl implements AsistenteDAO {
         return lista;
     }
 
-    // Reutilizado por load() y listAll().
-    // OJO: CategoriaUsuario.valueOf(...) requiere que la columna "nombre"
-    // de CATEGORIA_USUARIO coincida EXACTO con las constantes del enum.
     private Asistente mapearFila(ResultSet rs) throws SQLException {
         Asistente a = new Asistente(
                 rs.getInt("idAsistente"),
@@ -164,7 +154,6 @@ public class AsistenteDAOImpl implements AsistenteDAO {
         return a;
     }
 
-    // Tolerante: si el procedimiento aun no devuelve la columna (script SQL sin actualizar), devuelve null.
     private static String columnaOpcional(ResultSet rs, String columna) {
         try {
             return rs.getString(columna);

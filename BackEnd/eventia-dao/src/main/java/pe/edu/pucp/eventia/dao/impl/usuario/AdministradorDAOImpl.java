@@ -18,8 +18,6 @@ public class AdministradorDAOImpl implements AdministradorDAO {
 
     @Override
     public Administrador save(Administrador entidad) {
-        // El idAsistente ya debe existir en ASISTENTE (creado antes con
-        // AsistenteDAO.save()); aquí solo se agrega la fila en ADMINISTRADOR.
         String sql = "{CALL sp_insertar_administrador(?,?,?)}";
         try (Connection conexion = DBManager.getInstance().getConnection();
              CallableStatement stmt = conexion.prepareCall(sql)) {
@@ -54,7 +52,6 @@ public class AdministradorDAOImpl implements AdministradorDAO {
 
     @Override
     public boolean remove(Integer id) {
-        // Solo quita el rol de administrador; el Asistente base se conserva.
         String sql = "{CALL sp_eliminar_administrador(?)}";
         try (Connection conexion = DBManager.getInstance().getConnection();
              CallableStatement stmt = conexion.prepareCall(sql)) {
@@ -106,10 +103,6 @@ public class AdministradorDAOImpl implements AdministradorDAO {
         return lista;
     }
 
-    // Reutilizado por load() y listAll(). La Oficina se arma SOLO con su ID
-    // (el procedimiento no trae más datos de ella, y así se evita un ciclo
-    // infinito Oficina -> encargadoAdministrador -> Administrador -> ...).
-    // Si se necesita la Oficina completa, se pide aparte desde la capa BL.
     private Administrador mapearFila(ResultSet rs) throws SQLException {
         Oficina oficina = new Oficina();
         oficina.setIdOficina(rs.getInt("idOficina"));

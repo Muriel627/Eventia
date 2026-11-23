@@ -1,10 +1,5 @@
 ﻿namespace EventiaWeb.DTOs;
 
-// =====================================================================
-// DTO del Integrante 1. Son el espejo exacto de los DTO de Java
-// (pe.edu.pucp.eventia.rest.dto). Las fechas viajan como texto ISO.
-// =====================================================================
-
 public class CredencialesDTO
 {
     public string Identificador { get; set; } = "";
@@ -25,8 +20,8 @@ public class CuentaDTO
     public bool AdministraOficina { get; set; }
     public string Oficina { get; set; } = "";
     public string RolMasAlto { get; set; } = "";
-    public string Token { get; set; } = "";   // sesión del servidor: solo viaja en la respuesta del login
-    public List<string> Roles { get; set; } = new();   // roles que puede usar la cuenta (los calcula el servidor)
+    public string Token { get; set; } = "";
+    public List<string> Roles { get; set; } = new();
 }
 
 public class UsuarioDTO
@@ -43,7 +38,7 @@ public class UsuarioDTO
     public string? Rol { get; set; }
     public string? Oficina { get; set; }
     public string? UltimoAcceso { get; set; }
-    public string? TipoCuenta { get; set; }   // PERSONA / ORGANIZACION_ESTUDIANTIL
+    public string? TipoCuenta { get; set; }
 }
 
 public class DireccionDTO
@@ -52,7 +47,7 @@ public class DireccionDTO
     public string Nombre { get; set; } = "";
     public string Estado { get; set; } = "ACTIVO";
     public int CantidadOficinas { get; set; }
-    public bool Gestionable { get; set; }          // la cuenta puede modificarla o darla de baja
+    public bool Gestionable { get; set; }
 }
 
 public class OficinaDTO

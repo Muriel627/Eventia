@@ -4,8 +4,6 @@
 @inject NavigationManager Nav
 @inject IAuthService Auth
 
-@* Toda la aplicación toma el color del rol actual (clase rol-*). *@
-@* Sin sesión iniciada no se muestra nada de la aplicación: se envía al login. *@
 @if (!Sesion.EstaAutenticada)
 {
     <div class="text-center text-muted py-5"><span class="spinner-border spinner-border-sm me-2"></span>Cargando tu sesión...</div>
@@ -16,12 +14,10 @@ else
         <NavMenu />
 
         <div class="app-main">
-            <!-- Barra superior: saludo y usuario -->
             <header class="app-topbar">
                 <h2>@Sesion.Saludo</h2>
 
                 <div class="d-flex align-items-center gap-3">
-                    @* RF-10: campana de notificaciones (componente del Integrante 5) *@
                     <CampanaNotificaciones />
 
                     <div class="position-relative">
@@ -68,7 +64,6 @@ else
             </header>
 
             <main class="app-content">
-                @* @key: al cambiar de cuenta la página se vuelve a crear con los datos del nuevo usuario. *@
                 <div @key="ClaveSesion">
                     @if (RolesPermitidos is { } roles && !Sesion.Es(roles))
                     {
@@ -76,8 +71,6 @@ else
                     }
                     else
                     {
-                        @* Red de seguridad: un error no controlado en cualquier pantalla muestra este aviso
-                           en lugar de dejar la aplicación sin respuesta. *@
                         <ErrorBoundary @ref="limiteErrores">
                             <ChildContent>@Body</ChildContent>
                             <ErrorContent Context="falla">
@@ -104,7 +97,6 @@ else
     private ErrorBoundary? limiteErrores;
     private string ClaveSesion => $"{Sesion.Identificador}-{Sesion.Rol}";
 
-    // Qué roles pueden abrir cada grupo de pantallas (gana la primera regla que coincide).
     private static readonly (string Prefijo, string[] Roles)[] Reglas =
     {
         ("aprobaciones/autoridad", new[] { "Autoridad" }),
@@ -112,9 +104,9 @@ else
         ("aprobaciones/", new[] { "Autoridad", "Administrador" }),
         ("panel/", new[] { "Administrador" }),
         ("espacios/buscar", new[] { "Organizador", "Administrador" }),
-        ("espacios/", new[] { "Autoridad", "Administrador" }),     // el Administrador solo gestiona el inventario
-        ("direcciones", new[] { "Autoridad" }),                    // el Administrador no crea ni modifica direcciones
-        ("oficinas", new[] { "Autoridad", "Administrador" }),      // el Administrador solo edita la oficina a su cargo
+        ("espacios/", new[] { "Autoridad", "Administrador" }),
+        ("direcciones", new[] { "Autoridad" }),
+        ("oficinas", new[] { "Autoridad", "Administrador" }),
         ("solicitudes/listar", new[] { "Organizador" }),
         ("solicitudes/", new[] { "Organizador", "Administrador" }),
         ("ponentes/", new[] { "Organizador", "Administrador" }),
@@ -136,18 +128,16 @@ else
             {
                 if (ruta.StartsWith(prefijo)) return roles;
             }
-            return null; // pantalla para todos los roles
+            return null;
         }
     }
 
-    // Cambia a otro de los roles de la misma cuenta y vuelve al inicio.
     private void CambiarRol(string rol)
     {
         menuUsuario = false;
         if (Sesion.ElegirRol(rol)) Nav.NavigateTo(Rutas.Inicio);
     }
 
-    // Cierra la sesión local y avisa al servidor para que invalide el token.
     private async Task CerrarSesion()
     {
         menuUsuario = false;
@@ -159,12 +149,10 @@ else
 
     protected override void OnInitialized()
     {
-        // No se redirige aquí: tras recargar (F5) la sesión aún no se leyó del navegador. Ver OnAfterRenderAsync.
         Sesion.OnCambio += Refrescar;
         Nav.LocationChanged += AlNavegar;
     }
 
-    // Tras recargar la página, recupera la sesión guardada en el navegador; si no hay ninguna, va al login.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender || Sesion.EstaAutenticada) return;
@@ -173,7 +161,6 @@ else
         else Nav.NavigateTo(Rutas.IniciarSesion);
     }
 
-    // Si la sesión se cerró (cierre manual o un 401 del servidor), se vuelve al login en cualquier pantalla.
     private void Refrescar() => InvokeAsync(() =>
     {
         if (!Sesion.EstaAutenticada) Nav.NavigateTo(Rutas.IniciarSesion);
@@ -182,7 +169,7 @@ else
     private void AlNavegar(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
     {
         if (!Sesion.EstaAutenticada) Nav.NavigateTo(Rutas.IniciarSesion);
-        limiteErrores?.Recover();      // al cambiar de pantalla se limpia un error anterior
+        limiteErrores?.Recover();
         InvokeAsync(StateHasChanged);
     }
 

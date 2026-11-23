@@ -5,14 +5,9 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
-/**
- * Acta completa tal como la muestra la constancia (vista vw_acta):
- * datos del acta, del evento, del espacio, las dos firmas y el conteo.
- * Los campos de recepcion o de salida quedan vacios segun tipoActa.
- */
 public record ActaResumen(
         String idActa,
-        String tipoActa,                 // RECEPCION o SALIDA
+        String tipoActa,
         String idEvento,
         String evento,
         LocalDate fechaEvento,
@@ -46,7 +41,6 @@ public record ActaResumen(
         return firmaOrganizador != null;
     }
 
-    /** Devuelve la misma acta con su conteo de inventario. */
     public ActaResumen conItems(List<ItemActa> conteo) {
         return new ActaResumen(idActa, tipoActa, idEvento, evento, fechaEvento, horaInicio, horaFin, espacio,
                 ubicacion, idOficina, idOrganizador, organizador, estadoEspacio, observaciones, fechaHoraRegistro,

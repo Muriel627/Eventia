@@ -10,7 +10,6 @@ import pe.edu.pucp.eventia.model.espacio.ItemInventario;
 import java.util.List;
 
 public class ItemInventarioBLImpl implements ItemInventarioBL {
-    /** Tope de ITEM_INVENTARIO.cantidad (SMALLINT UNSIGNED). */
     private static final int MAXIMO_CANTIDAD = 65535;
 
 
@@ -22,11 +21,10 @@ public class ItemInventarioBLImpl implements ItemInventarioBL {
         this.espacioBL = new EspacioBLImpl();
     }
 
-    /** Si el articulo ya esta en el espacio, el SQL suma la cantidad. */
     @Override
     public ItemInventario save(ItemInventario item, int idEspacio) {
         validar(item, 1, "La cantidad debe ser mayor a 0");
-        espacioBL.load(idEspacio); // 404 si no existe
+        espacioBL.load(idEspacio);
         return TraducirErrores.ejecutar(() -> itemInventarioDAO.saveEnEspacio(idEspacio, item));
     }
 

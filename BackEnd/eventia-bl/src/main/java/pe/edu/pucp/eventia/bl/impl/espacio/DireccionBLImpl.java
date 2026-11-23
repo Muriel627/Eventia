@@ -60,7 +60,6 @@ public class DireccionBLImpl implements DireccionBL {
             throw new IllegalArgumentException("La direccion con ID " + idDireccion + " ya esta desactivada.");
         }
 
-        // Regla de negocio: no se da de baja una direccion con oficinas activas.
         long activas = direccionDAO.listarOficinasPorDireccion(idDireccion).stream()
                 .filter(Oficina::estaActiva)
                 .count();
@@ -76,7 +75,6 @@ public class DireccionBLImpl implements DireccionBL {
         validarId(idDireccion);
         Direccion direccion = direccionDAO.load(idDireccion);
         if (direccion != null) {
-            // Se devuelve la direccion con sus oficinas activas ya cargadas
             for (Oficina oficina : direccionDAO.listarOficinasPorDireccion(idDireccion)) {
                 direccion.agregarOficina(oficina);
             }
@@ -122,9 +120,6 @@ public class DireccionBLImpl implements DireccionBL {
         return direccionDAO.listarOficinasPorDireccion(idDireccion);
     }
 
-    // ------------------------------------------------------------------
-    // Validaciones
-    // ------------------------------------------------------------------
     private void validar(Direccion direccion) {
         if (direccion == null) {
             throw new IllegalArgumentException("La direccion no puede ser nula.");
@@ -145,7 +140,6 @@ public class DireccionBLImpl implements DireccionBL {
         }
     }
 
-    /** El nombre es UNIQUE en la BD; se valida antes para dar un mensaje claro. */
     private void validarNombreUnico(String nombre, int idPropio) {
         for (Direccion d : direccionDAO.listAll()) {
             if (d.getIdDireccion() != idPropio && d.getNombre().equalsIgnoreCase(nombre)) {

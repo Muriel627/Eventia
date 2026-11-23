@@ -17,8 +17,6 @@ public class OrganizadorDAOImpl implements OrganizadorDAO {
 
     @Override
     public Organizador save(Organizador entidad) {
-        // El idAsistente ya debe existir en ASISTENTE (creado antes con
-        // AsistenteDAO.save()); aquí solo se agrega la fila en ORGANIZADOR.
         String sql = "{CALL sp_insertar_organizador(?,?,?,?)}";
         try (Connection conexion = conectar();
              CallableStatement stmt = conexion.prepareCall(sql)) {
@@ -38,8 +36,6 @@ public class OrganizadorDAOImpl implements OrganizadorDAO {
 
     @Override
     public Organizador update(Organizador entidad) {
-        // Solo actualiza los datos propios del rol. Los datos personales se
-        // modifican con AsistenteDAO.update().
         String sql = "{CALL sp_modificar_organizador(?,?,?,?,?)}";
         try (Connection conexion = conectar();
              CallableStatement stmt = conexion.prepareCall(sql)) {
@@ -58,7 +54,6 @@ public class OrganizadorDAOImpl implements OrganizadorDAO {
         }
     }
 
-    /** Solo quita el rol de organizador; el Asistente base se conserva. */
     @Override
     public boolean remove(Integer id) {
         String sql = "{CALL sp_eliminar_organizador(?)}";
@@ -193,7 +188,6 @@ public class OrganizadorDAOImpl implements OrganizadorDAO {
             int id = Integer.parseInt(identificador.trim());
             return obtenerHistorial(id);
         } catch (NumberFormatException ignored) {
-            // Buscar por nombre, unidad, codigo o correo
             String sql = "SELECT a.idAsistente FROM ASISTENTE a " +
                          "JOIN ORGANIZADOR org ON a.idAsistente = org.idAsistente " +
                          "WHERE a.codigoPUCP = ? OR a.correoElectronico = ? OR org.unidad = ? " +
@@ -219,7 +213,6 @@ public class OrganizadorDAOImpl implements OrganizadorDAO {
         }
     }
 
-    // telefonoContacto es NULL-able en la BD; parseInt(null) reventaría.
     private int parsearTelefono(String telefono) {
         if (telefono == null || telefono.isBlank()) return 0;
         try {

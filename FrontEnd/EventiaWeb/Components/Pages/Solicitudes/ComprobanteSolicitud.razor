@@ -28,7 +28,6 @@ else
         </Actions>
     </PageHeader>
 
-    @* Formato del correo como en el proyecto de referencia (PazCitas). *@
     <div class="card correo">
         <div class="correo-cabecera">
             <span class="avatar-iniciales"><i class="bi bi-calendar2-event"></i></span>
@@ -78,7 +77,6 @@ else
     private string CodigoComprobante =>
         $"SOL-{(evento.FechaSolicitud ?? DateTime.Today).Year}-{(evento.IdEvento.Length > 3 ? evento.IdEvento[3..] : evento.IdEvento)}";
 
-    // Lab 11: los datos salen de GET /solicitudes/{id}/seguimiento.
     protected override async Task OnParametersSetAsync()
     {
         cargando = true;

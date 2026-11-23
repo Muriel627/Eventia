@@ -4,15 +4,6 @@
 @inject NavigationManager Nav
 @inject INotificacionService Notificaciones
 
-@* =====================================================================
-   HISTORIAL COMPLETO DE NOTIFICACIONES (RF-10)
-   La campana del encabezado solo muestra las últimas; aquí está el
-   historial completo, con filtros, marcar como leídas y eliminar.
-   El estado (Enviada / Leída) ya no se muestra como etiqueta: es
-   redundante, porque las no leídas se distinguen por su fondo y su punto.
-   Conectado a la API REST (/notificaciones): cada usuario ve solo las suyas.
-   ===================================================================== *@
-
 <PageTitle>Notificaciones - Eventia</PageTitle>
 
 <PageHeader Eyebrow="Avisos" Title="Notificaciones" Subtitle="Aprobaciones, cancelaciones, reprogramaciones y recordatorios.">
@@ -153,7 +144,6 @@ else
         }
     }
 
-    // La campana también puede marcar o eliminar: se recarga para mostrar lo mismo.
     private void AlCambiar() => InvokeAsync(async () => { await Cargar(); StateHasChanged(); });
     public void Dispose() => Notificaciones.Cambiaron -= AlCambiar;
 
@@ -184,7 +174,6 @@ else
         }
     }
 
-    // Abrir el detalle también la marca como leída.
     private async Task VerDetalle(NotificacionVM n)
     {
         try
@@ -193,7 +182,6 @@ else
         }
         catch (ServicioException)
         {
-            // Si no se pudo marcar, igual se abre el detalle.
         }
         if (!string.IsNullOrWhiteSpace(n.Enlace)) Nav.NavigateTo(n.Enlace);
     }

@@ -1,5 +1,4 @@
 @page "/inicio"
-@using EventiaWeb.Services.Rest
 @inject SesionUsuario Sesion
 @inject IAprobacionService Aprobaciones
 @inject ICatalogoService Catalogo
@@ -8,7 +7,6 @@
 
 <PageHeader Eyebrow="Panel principal" Title="@($"Bienvenido a Eventia")" Subtitle="Selecciona una opción para comenzar." />
 
-@* Tarjetas de menú como en clase (menu-card), según el rol. *@
 <div class="row g-4 mb-5">
     @foreach (var a in Accesos)
     {
@@ -113,7 +111,6 @@ else
     private List<SolicitudVM> Pendientes = new();
     private List<CatalogoEventoDTO> Proximos = new();
 
-    // Organizador: "Mis próximos eventos" (los suyos ya confirmados); Asistente: los próximos de la comunidad.
     private bool EsOrganizador => Sesion.Es("Organizador");
     private string error = "";
 
@@ -129,7 +126,6 @@ else
             else
             {
                 var hoy = DateOnly.FromDateTime(DateTime.Today);
-                // El catálogo solo trae eventos confirmados (aprobados o reprogramados).
                 var eventos = (await Catalogo.ListarEventosAsync()).Where(e => e.FechaDate >= hoy);
                 if (EsOrganizador)
                     eventos = eventos.Where(e => Sesion.EsMiOrganizacion(e.IdOrganizador));
@@ -139,7 +135,7 @@ else
         }
         catch (ServicioException ex)
         {
-            error = ex.Message;   // sin datos de relleno
+            error = ex.Message;
         }
     }
 }

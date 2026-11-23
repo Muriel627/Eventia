@@ -1,7 +1,7 @@
 package pe.edu.pucp.eventia.bl.impl.usuario;
 
 import pe.edu.pucp.eventia.bl.usuario.AsistenteBL;
-import pe.edu.pucp.eventia.bl.BusinessLogicException;
+import pe.edu.pucp.eventia.bl.error.BusinessLogicException;
 import pe.edu.pucp.eventia.bl.usuario.OrganizadorBL;
 import pe.edu.pucp.eventia.dao.usuario.OrganizadorDAO;
 import pe.edu.pucp.eventia.dao.impl.usuario.OrganizadorDAOImpl;
@@ -15,15 +15,14 @@ public class OrganizadorBLImpl implements OrganizadorBL {
     private final OrganizadorDAO organizadorDAO = new OrganizadorDAOImpl();
     private final AsistenteBL asistenteService = new AsistenteBLImpl();
 
-    // Un Organizador ES un Asistente: primero se crea el Asistente y luego el rol.
     @Override
     public Organizador crear(Organizador o) throws BusinessLogicException {
         validarRol(o);
-        asistenteService.crear(o);                        // le asigna el idAsistente a o
+        asistenteService.crear(o);
 
         Organizador guardado = organizadorDAO.save(o);
         if (guardado == null) {
-            asistenteService.deshacerCreacion(o.getIdAsistente());   // evita dejar un asistente huerfano
+            asistenteService.deshacerCreacion(o.getIdAsistente());
             throw new BusinessLogicException("No se pudo registrar al organizador");
         }
         return guardado;
@@ -32,10 +31,10 @@ public class OrganizadorBLImpl implements OrganizadorBL {
     @Override
     public Organizador modificar(Organizador o) throws BusinessLogicException {
         validarRol(o);
-        obtenerPorId(o.getIdAsistente());                 // lanza error si no existe
+        obtenerPorId(o.getIdAsistente());
 
-        asistenteService.modificar(o);                    // datos personales
-        Organizador actualizado = organizadorDAO.update(o);   // datos del rol
+        asistenteService.modificar(o);
+        Organizador actualizado = organizadorDAO.update(o);
         if (actualizado == null) {
             throw new BusinessLogicException("No se pudo modificar al organizador");
         }
@@ -48,7 +47,6 @@ public class OrganizadorBLImpl implements OrganizadorBL {
         if (organizador.getEsActivo() == TipoEstado.INACTIVO) {
             throw new BusinessLogicException("El organizador ya se encuentra eliminado (inactivo).");
         }
-        // Ejecutamos la baja del rol en BD
         if (!organizadorDAO.remove(idAsistente)) {
             throw new BusinessLogicException("No se pudo eliminar el rol de organizador. Verifica si tiene eventos asociados.");
         }
