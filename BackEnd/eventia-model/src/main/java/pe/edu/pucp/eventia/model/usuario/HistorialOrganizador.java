@@ -14,6 +14,7 @@ public class HistorialOrganizador implements Serializable {
     private int nivelPrioridad;
     private boolean tieneOportunidad = true;
     private int eventosOrganizados;
+    private int eventosTerminados;
     private int actasEvaluadas;
     private int incidentesRegistrados;
     private double ratingTotal = 5.0;
@@ -47,6 +48,9 @@ public class HistorialOrganizador implements Serializable {
 
     public int getEventosOrganizados() { return eventosOrganizados; }
     public void setEventosOrganizados(int eventosOrganizados) { this.eventosOrganizados = eventosOrganizados; }
+
+    public int getEventosTerminados() { return eventosTerminados; }
+    public void setEventosTerminados(int eventosTerminados) { this.eventosTerminados = eventosTerminados; }
 
     public int getActasEvaluadas() { return actasEvaluadas; }
     public void setActasEvaluadas(int actasEvaluadas) { this.actasEvaluadas = actasEvaluadas; }

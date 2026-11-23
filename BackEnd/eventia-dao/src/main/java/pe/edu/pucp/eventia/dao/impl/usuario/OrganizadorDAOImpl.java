@@ -144,6 +144,7 @@ public class OrganizadorDAOImpl implements OrganizadorDAO {
                         historial.setNivelPrioridad(rs1.getInt("nivelPrioridad"));
                         historial.setTieneOportunidad(rs1.getBoolean("tieneOportunidad"));
                         historial.setEventosOrganizados(rs1.getInt("eventosOrganizados"));
+                        historial.setEventosTerminados(rs1.getInt("eventosTerminados"));
                         historial.setActasEvaluadas(rs1.getInt("actasEvaluadas"));
                         historial.setIncidentesRegistrados(rs1.getInt("incidentesRegistrados"));
                         historial.setRatingTotal(rs1.getDouble("ratingTotal"));

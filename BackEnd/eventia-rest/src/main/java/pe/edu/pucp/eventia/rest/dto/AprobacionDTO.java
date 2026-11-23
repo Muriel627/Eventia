@@ -19,6 +19,7 @@ public class AprobacionDTO implements Serializable {
     private String categoria;
     private int nivelPrioridad;
     private double ratingOrganizador;
+    private int actasEvaluadasOrganizador;
     private boolean tieneOportunidad = true;
     private String tipoAprobacion;
     private String estado;
@@ -85,6 +86,9 @@ public class AprobacionDTO implements Serializable {
 
     public double getRatingOrganizador() { return ratingOrganizador; }
     public void setRatingOrganizador(double ratingOrganizador) { this.ratingOrganizador = ratingOrganizador; }
+
+    public int getActasEvaluadasOrganizador() { return actasEvaluadasOrganizador; }
+    public void setActasEvaluadasOrganizador(int actasEvaluadasOrganizador) { this.actasEvaluadasOrganizador = actasEvaluadasOrganizador; }
 
     public boolean isTieneOportunidad() { return tieneOportunidad; }
     public void setTieneOportunidad(boolean tieneOportunidad) { this.tieneOportunidad = tieneOportunidad; }

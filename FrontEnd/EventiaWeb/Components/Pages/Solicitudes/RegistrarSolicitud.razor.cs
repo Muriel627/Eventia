@@ -76,7 +76,8 @@ public partial class RegistrarSolicitud
     private bool bloqueosCargados;
     private int idEspacioBloqueos;
 
-    private static DateOnly Hoy => DateOnly.FromDateTime(DateTime.Today);
+    // Hora de Perú (America/Lima), no la del servidor: ver HoraPeru.
+    private static DateOnly Hoy => HoraPeru.Hoy;
     private DateTime Dt(TimeOnly hora) => formulario.Fecha.ToDateTime(hora);
 
     private async Task CargarBloqueos()
@@ -102,7 +103,7 @@ public partial class RegistrarSolicitud
         b.Inicio <= dia.ToDateTime(TimeOnly.MinValue) && b.Fin >= dia.AddDays(1).ToDateTime(TimeOnly.MinValue));
 
     private bool InicioNoDisponible(TimeOnly hora) =>
-        (formulario.Fecha == Hoy && hora <= TimeOnly.FromDateTime(DateTime.Now))
+        (formulario.Fecha == Hoy && hora <= HoraPeru.AhoraHora)
         || bloqueos.Any(b => b.Inicio <= Dt(hora) && Dt(hora) < b.Fin);
 
     private bool FinNoDisponible(TimeOnly hora) =>
@@ -149,7 +150,7 @@ public partial class RegistrarSolicitud
         }
     }
 
-    private double HorasParaElEvento => (formulario.Fecha.ToDateTime(formulario.HoraInicio) - DateTime.Now).TotalHours;
+    private double HorasParaElEvento => (formulario.Fecha.ToDateTime(formulario.HoraInicio) - HoraPeru.Ahora).TotalHours;
     private bool ConflictoResolublePorPrioridad => HorasParaElEvento >= 48;
 
     private int CapacidadDelEspacio => EspacioElegido?.CapacidadMaxima ?? 0;
@@ -211,7 +212,7 @@ public partial class RegistrarSolicitud
                         formulario.Capacidad = origen.Capacidad;
                         // Una semana después del original (o dentro de una semana, si ya pasó).
                         var propuesta = origen.Fecha.AddDays(7);
-                        var minimo = DateOnly.FromDateTime(DateTime.Today.AddDays(7));
+                        var minimo = HoraPeru.Hoy.AddDays(7);
                         formulario.Fecha = propuesta < minimo ? minimo : propuesta;
                         avisoCopia = $"Copiamos los datos de «{origen.Nombre}». Revisa la fecha, el horario y el espacio.";
                     }
@@ -321,7 +322,7 @@ public partial class RegistrarSolicitud
             if (formulario.IdEspacio <= 0 || EspacioElegido is null) { avisoPaso = "Selecciona un espacio antes de continuar."; return; }
             if (formulario.HoraFin <= formulario.HoraInicio) { avisoPaso = "La hora de fin debe ser posterior a la hora de inicio."; return; }
             if (DuracionExcedida) { avisoPaso = $"La reserva puede durar como máximo {DuracionMaximaHoras} horas."; return; }
-            if (formulario.Fecha.ToDateTime(formulario.HoraInicio) <= DateTime.Now) { avisoPaso = "La fecha y hora del evento deben ser posteriores a este momento."; return; }
+            if (formulario.Fecha.ToDateTime(formulario.HoraInicio) <= HoraPeru.Ahora) { avisoPaso = "La fecha y hora del evento deben ser posteriores a este momento."; return; }
             if (BloqueadoPorMantenimiento) { avisoPaso = "El espacio está bloqueado por mantenimiento en esa fecha. Elige otra fecha u otro espacio."; return; }
             if (formulario.Capacidad <= 0) { avisoPaso = "La capacidad del evento debe ser mayor que cero."; return; }
             if (CapacidadExcedida) { avisoPaso = $"La capacidad del evento supera la capacidad máxima del espacio ({CapacidadDelEspacio} personas)."; return; }

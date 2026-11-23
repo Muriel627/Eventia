@@ -58,7 +58,7 @@
     private static readonly CultureInfo cultura = new("es-PE");
     private static readonly string[] nombresDias = { "Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do" };
 
-    private readonly DateOnly hoy = DateOnly.FromDateTime(DateTime.Today);
+    private readonly DateOnly hoy = HoraPeru.Hoy;   // hora de Perú, no la del servidor
     private bool abierto;
     private DateOnly mes;
 

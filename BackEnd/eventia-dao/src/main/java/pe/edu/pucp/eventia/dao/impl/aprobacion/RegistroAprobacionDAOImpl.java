@@ -275,6 +275,7 @@ public class RegistroAprobacionDAOImpl implements RegistroAprobacionDAO {
         try { ap.setCategoria(rs.getString("categoria")); } catch (SQLException ignored) {}
         try { ap.setNivelPrioridad(rs.getInt("nivelPrioridad")); } catch (SQLException ignored) {}
         try { ap.setRatingOrganizador(rs.getDouble("ratingOrganizador")); } catch (SQLException ignored) {}
+        try { ap.setActasEvaluadasOrganizador(rs.getInt("actasEvaluadasOrganizador")); } catch (SQLException ignored) {}
         try { ap.setTieneOportunidad(rs.getBoolean("tieneOportunidad")); } catch (SQLException ignored) {}
         try { ap.setResponsable(rs.getString("responsable")); } catch (SQLException ignored) {}
         try { ap.setTieneConflicto(rs.getBoolean("tieneConflicto")); } catch (SQLException ignored) {}

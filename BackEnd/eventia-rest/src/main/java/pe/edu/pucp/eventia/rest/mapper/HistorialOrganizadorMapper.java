@@ -19,6 +19,7 @@ public final class HistorialOrganizadorMapper {
         dto.setNivelPrioridad(h.getNivelPrioridad());
         dto.setTieneOportunidad(h.isTieneOportunidad());
         dto.setEventosOrganizados(h.getEventosOrganizados());
+        dto.setEventosTerminados(h.getEventosTerminados());
         dto.setActasEvaluadas(h.getActasEvaluadas());
         dto.setIncidentesRegistrados(h.getIncidentesRegistrados());
         dto.setRatingTotal(h.getRatingTotal());

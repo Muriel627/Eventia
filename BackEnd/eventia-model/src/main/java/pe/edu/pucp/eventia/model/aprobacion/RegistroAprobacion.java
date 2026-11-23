@@ -33,6 +33,7 @@ public class RegistroAprobacion {
     private String categoria;
     private int nivelPrioridad;
     private double ratingOrganizador = 5.0;
+    private int actasEvaluadasOrganizador;
     private boolean tieneOportunidad = true;
     private String responsable;
     private boolean tieneConflicto;
@@ -229,6 +230,9 @@ public class RegistroAprobacion {
 
     public double getRatingOrganizador() { return ratingOrganizador; }
     public void setRatingOrganizador(double ratingOrganizador) { this.ratingOrganizador = ratingOrganizador; }
+
+    public int getActasEvaluadasOrganizador() { return actasEvaluadasOrganizador; }
+    public void setActasEvaluadasOrganizador(int actasEvaluadasOrganizador) { this.actasEvaluadasOrganizador = actasEvaluadasOrganizador; }
 
     public boolean isTieneOportunidad() { return tieneOportunidad; }
     public void setTieneOportunidad(boolean tieneOportunidad) { this.tieneOportunidad = tieneOportunidad; }
